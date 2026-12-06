@@ -88,13 +88,17 @@ CARDS = {
     "hook": "Upstream file on the hook list (G1): add lines only, next to the anchor in "
             "upstream-paths.toml, never at the end of the file; mark the block grnetlab:H<n>; "
             "stay within the budget. Its own commit: prefix hook:, lines Hook: H<n>, "
-            "Upstream-Status:, Patch:. A test that fails when the hook is missing (T1).",
-    "core": "Core module (A1): plain Kotlin on project.jvm.library; no Android, upstream or "
-            "wallet-core imports. Rules and models only; tests next to the code (G6).",
-    "adapter": "Adapter module (A2, A4): translates to upstream and wallet-core; never imports "
+            "Upstream-Status:, Patch:. A missing hook must fail the build or the composition "
+            "test.",
+    "core": "Core module (A1): plain Kotlin; plugins { } names project.jvm.library, then "
+            "grnetlab.core (ADR-0004). No Android, upstream or wallet-core imports. Rules and "
+            "models only; tests next to the code (G6), at least 80 % of lines (T2).",
+    "adapter": "Adapter module (A2, A4): plugins { } names project.android.library, then "
+               "grnetlab.adapter. Translates to upstream and wallet-core; never imports "
                "upstream screen code; interface + Impl, Koin DSL in di/, constructor injection "
                "only (G5). Tests with the code (G6).",
-    "feature": "Screen module (A3): depends on adapters and core, uses upstream's screen "
+    "feature": "Screen module (A3): plugins { } names project.android.feature, then "
+               "grnetlab.feature. Depends on adapters and core, uses upstream's screen "
                "components; view model -> interactor -> controller; `when (profile)` only in "
                "wiring code.",
     "kotlin": "Our Kotlin: EUPL-1.2 header with 'Copyright (c) 2026 GRNET', package "
@@ -465,7 +469,7 @@ def stop(data: dict) -> int:
     reasons, notices = [], []
     try:
         run = subprocess.run([sys.executable, str(root() / "grnetlab/tools/guard.py"),
-                              "--only", "G1,G2,G3,G4,G5,G6,G8"], cwd=root(),
+                              "--only", "G1,G2,G3,G4,G5,G6,G8,A2"], cwd=root(),
                              capture_output=True, text=True, timeout=60)
         if run.returncode == 1:
             reasons.append("The guard FAILs on this branch:\n" + run.stdout.strip()[-2500:])
@@ -489,7 +493,8 @@ def stop(data: dict) -> int:
         subject = git("log", "-1", "--format=%h %s").stdout.strip()
         reasons.append(f"Fork commit {subject} is newer than the notes' last commit: if it is a "
                        f"change, add its STATUS or DECISIONS line in the notes (fork first, then "
-                       f"notes citing the fork commit), or say why not.")
+                       f"notes citing the PR number and Patch id, never a commit id), or say why "
+                       f"not.")
     out = {}
     if reasons:
         out.update(decision="block", reason="\n\n".join(reasons))
