@@ -46,3 +46,34 @@
   switching the default branch every release becomes a burden.
 - A new entry in upstream's flavour list instead of a flavour that falls back to `demo`: every
   library module would need copies of upstream's demo classes and icons.
+
+## Update 2026-12-06: hook designs and budgets; options also rejected
+Budgets in `upstream-paths.toml` are set now, so that each hook lands within its budget as a
+routine pull request:
+- H1 `settings.gradle.kts`, 2: one line in `pluginManagement { }` includes our build logic; one
+  line after `rootProject.name` applies `grnetlab/gradle/settings.gradle.kts` (ADR-0004).
+- H2 `app/build.gradle.kts`, 2: one line in `plugins { }` after upstream's recipe,
+  `id("grnetlab.app")`, our plugin for the flavour (ADR-0004).
+- H3 `AssemblyModule.kt`, 12: before `setupKoin`, a small contract (an interface listing Koin
+  modules and navigation graphs) and the contributions found through `ServiceLoader`; inside
+  `startKoin { }`, one line that loads their modules after upstream's. A line inside the block
+  works whether upstream starts Koin with the DSL or with the Koin compiler plugin; it switched
+  twice in 12 months.
+- H4 `MainActivity.kt`, 4: after upstream's graphs, the contributions' graphs.
+- H5, a Settings entry for our setup screen (Phase 3, may still be dropped): `SettingsItemUi.kt`
+  2 (one enum value), `SettingsInteractor.kt` 2 (one default method giving its route),
+  `SettingsViewModel.kt` 3 (one `when` branch emitting upstream's `SwitchScreen` effect).
+
+A missing H1 or H2 breaks the build; a missing H3 or H4 fails the composition test (Phase 1).
+No separate test per hook: G1 checks each hook's marker, size and place, and that its anchor is
+still exactly one line of the file with a block of the hook next to it.
+
+Also rejected:
+- An own app module built on upstream's modules: upstream's `Application`, `MainActivity` and
+  Koin start live in `assembly-logic`, so it would still need the same hooks, plus a copy of the
+  app's build setup (signing, build types, baseline profile) that drifts with each release.
+- Upstream as a git submodule: our hook lines would become patches applied at build time,
+  outside the reviewed series, and every build path (CI, the PC, a contributor) would need the
+  patch step.
+- An own app on wallet-core only: it loses upstream's scenarios, which the fork keeps unchanged,
+  and means maintaining a whole wallet against about 380 upstream commits a year.
