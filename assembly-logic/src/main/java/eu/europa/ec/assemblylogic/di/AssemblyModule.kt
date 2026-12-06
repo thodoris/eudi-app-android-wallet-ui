@@ -55,9 +55,21 @@ internal val eudiWalletModules: List<Module> = listOf(
     featureIssuanceModule,
 )
 
+// grnetlab:H3 a variant's contribution (Koin modules, navigation graphs), found by ServiceLoader
+@androidx.annotation.Keep
+interface AppContribution {
+    val modules: List<Module>
+    fun androidx.navigation.NavGraphBuilder.graphs(
+        navController: androidx.navigation.NavController,
+    ) = Unit
+}
+internal val appContributions: List<AppContribution> = java.util.ServiceLoader
+    .load(AppContribution::class.java, AppContribution::class.java.classLoader).toList()
+
 internal fun Application.setupKoin(): KoinApplication = startKoin {
     androidLogger()
     androidContext(this@setupKoin)
     workManagerFactory()
     modules(eudiWalletModules)
+    modules(appContributions.flatMap { it.modules }) // grnetlab:H3 after upstream's
 }
