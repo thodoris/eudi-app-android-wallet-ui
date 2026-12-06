@@ -51,6 +51,10 @@ tasks.test {
 
 gradlePlugin {
     plugins {
+        register("grnetlabApp") {
+            id = "grnetlab.app"
+            implementationClass = "gr.grnet.eudiwallet.buildlogic.AppPlugin"
+        }
         register("grnetlabCore") {
             id = "grnetlab.core"
             implementationClass = "gr.grnet.eudiwallet.buildlogic.CoreModulePlugin"
