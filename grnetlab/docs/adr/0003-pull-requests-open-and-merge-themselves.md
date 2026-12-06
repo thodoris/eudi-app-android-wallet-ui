@@ -46,14 +46,15 @@ has it and can read secrets ("Events that trigger workflows", workflow_run).
 - Required checks are matched by name (the ruleset pins their source to GitHub Actions, which
   a branch's own workflows also are). A branch's own workflow could add a job, or post a check
   run, named `guard-base` that passes, and turn on auto-merge with its own `GITHUB_TOKEN`.
-  Whether GitHub then counts the real failing check or the fake one is not verified: until it
-  is, "a flagged change never merges by itself" is an accepted risk that rests on it. The test,
-  once the opener is live: a throwaway flagged branch whose own workflow has a passing job
-  `guard-base` that ends after the real one; its pull request must stay blocked. The same test
-  covers a second unverified point: the opener turns auto-merge on with the maintainer's own
-  token (a bypass actor) for a G3 or G6 WAIT, so a throwaway pull request with a G6 WAIT and
-  auto-merge on must also stay blocked. If either does not, the guard's verdict moves to a
-  GitHub App of the maintainer's, whose key a branch cannot reach, pinned as the required
+  Tested on 2026-12-06 (pull request #6, closed unmerged): the branch's own workflow had a job
+  `guard-base` that passed ten minutes after the real one failed. GitHub listed both runs as
+  required, the rollup stayed FAILURE and the pull request stayed BLOCKED: a same-named passing
+  job does not hide the real failure. Not tested, and accepted as a small remaining risk: a
+  check run posted through the API instead of a job (expected to behave the same: GitHub
+  required both runs of that name in the test), and a G3 or G6 WAIT for which the opener turns
+  auto-merge on with the maintainer's own token, a bypass actor (expected to wait for the
+  required checks; not observed). If either is ever seen to merge, the guard's verdict moves to
+  a GitHub App of the maintainer's, whose key a branch cannot reach, pinned as the required
   check's source.
 - A token with write access to pull requests lives in an environment that only the current
   release branch may use, never code from a pull request.
