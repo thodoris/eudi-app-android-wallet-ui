@@ -5,8 +5,9 @@ own architecture is described in its [README](../../README.md) and [wiki](../../
 covers only what this fork adds. Decisions are in [adr/](adr/); commit and PR rules in
 [COMMITS.md](COMMITS.md).
 
-**State (2026-12-06):** no wallet code of ours exists yet. This file describes the structure every
-change must follow from the first module on. "Planned" marks what is not built.
+**State (2026-12-06):** the flavour `grnetlab` and our build rules exist; no wallet code of ours
+exists yet. This file describes the structure every change must follow from the first module on.
+"Planned" marks what is not built.
 
 ## Principles
 1. **Upstream stays upstream.** Upstream's code and its `demo` configuration compile unchanged.
@@ -19,14 +20,21 @@ change must follow from the first module on. "Planned" marks what is not built.
    enforces it, in CI and on every pull request.
 
 ## The build
-- One added flavour, `grnetlab` (app ID `gr.grnet.eudiwallet.lab`, name "GRNET Wallet Lab"),
-  declared only in the app module. Every library module falls back to upstream's `demo`
-  flavour, so upstream's demo classes and resources are used without copies. (Planned, Phase 1.)
-- Our Gradle scripts live in `grnetlab/gradle/`, applied by hooks H1 and H2.
-- Libraries we add go in our own version list `grnetlab/gradle/grnetlab.versions.toml`;
-  upstream's `gradle/libs.versions.toml` is never edited. (Planned.)
+- One added flavour, `grnetlab` (app ID `gr.grnet.eudiwallet.lab`, name "GRNET Wallet Lab",
+  version name `<upstream version>-grnetlab`), declared only in the app module by our plugin
+  `grnetlab.app` (hook H2). Every library module falls back to upstream's `demo` flavour, so
+  upstream's demo classes and resources are used without copies. Upstream's `demo` and `dev`
+  variants stay exactly upstream's. Our adapter and screen modules join the flavour by
+  themselves.
+- Hook H1 includes our build logic (`grnetlab/build-logic`: our plugins) and applies
+  `grnetlab/gradle/settings.gradle.kts`, which includes our modules, found by folder (ADR-0004).
+- Libraries we add go in our own version list `grnetlab/gradle/grnetlab.versions.toml`, made
+  with the first one; upstream's `gradle/libs.versions.toml` is never edited.
 - The app name comes from `tools:replace="android:label"` in
-  `app/src/grnetlab/AndroidManifest.xml`. (Planned.)
+  `app/src/grnetlab/AndroidManifest.xml`.
+- `./gradlew grnetlabCheck` runs our checks: in each of our modules, its tests (and on core
+  modules the coverage minimum). `./gradlew -p grnetlab/build-logic check` tests our build
+  logic.
 
 ## Kinds of change
 Each change belongs to one kind. The kind decides its folder, its commit lines and its place in
@@ -44,11 +52,15 @@ Series order at every port: hooks, platform, pilots, derived, lab. An experiment
 from the top without touching anything below it.
 
 ## Modules: core, adapters, screens (ADR-0002)
-| Kind of module | Name ends in | Built with (upstream's recipe) | May depend on | Holds |
+| Kind of module | Name ends in | Built with (upstream's recipe, then ours) | May depend on | Holds |
 | --- | --- | --- | --- | --- |
-| Core | `-core` | `project.jvm.library` | other core modules, Kotlin standard library, coroutines | rules and models: no Android, no upstream, no wallet-core |
-| Adapter | `-adapter` | `project.android.library` (+ Koin) | core, upstream logic modules, wallet-core | translation to upstream and wallet-core, Koin wiring, storage on the phone, restart |
-| Screens | `-feature` | `project.android.feature` | adapters, core, upstream's screen components | our screens |
+| Core | `-core` | `project.jvm.library`, `grnetlab.core` | other core modules, Kotlin standard library, kotlinx (coroutines) | rules and models: no Android, no upstream, no wallet-core |
+| Adapter | `-adapter` | `project.android.library` (+ Koin), `grnetlab.adapter` | core, adapters, upstream logic modules, wallet-core | translation to upstream and wallet-core, Koin wiring, storage on the phone, restart |
+| Screens | `-feature` | `project.android.feature`, `grnetlab.feature` | adapters, core, upstream logic modules and `:common-feature` | our screens |
+
+A module is a folder `grnetlab/platform/<name>` or `grnetlab/<pilots|derived|lab>/<unit>/<name>`
+with a `build.gradle.kts`; it becomes `:grnetlab-<name>` (ADR-0004). Its `plugins { }` block
+names upstream's recipe first, then ours.
 
 Planned platform modules (Kotlin package `gr.grnet.eudiwallet`):
 - `:grnetlab-profile-core`: profile model (closed types, stable ids), built-in profiles, the
@@ -63,9 +75,13 @@ Pilots, derived features and lab follow the same rule: a core part and, only if 
 upstream or wallet-core, an adapter part.
 
 ### Dependency directions
-- Screens → adapters → core. Core depends on nothing of upstream (enforced by the compiler: the
-  dependency is not there).
-- Pilots, derived and lab → platform → upstream. Nothing depends on pilot or lab code.
+Our build logic fails the build on any other dependency (`ModuleRules.kt`, ADR-0004):
+- Screens → adapters → core. Core depends on nothing of upstream (and the compiler refuses an
+  Android or upstream import there: the dependency is not there).
+- Upstream's recipes add `:common-feature` to adapters and screens, and `:test-feature` to
+  screens' tests; adapters must not use `:common-feature` (A2).
+- Pilots, derived and lab → platform → upstream. A pilot, derived feature or experiment uses
+  only platform modules and its own unit's. Nothing but the app depends on pilot or lab code.
 - Trust code knows nothing about profiles.
 - Only wiring code (Koin modules) decides by profile; `when (profile)` appears nowhere else.
 
@@ -81,18 +97,20 @@ and anchors, is [`upstream-paths.toml`](../upstream-paths.toml).
 
 | Id | Where | What | State |
 | --- | --- | --- | --- |
-| H1 | `settings.gradle.kts`, after `rootProject.name` | apply our settings script | planned, Phase 1 |
-| H2 | `app/build.gradle.kts` | apply our app script | planned, Phase 1 |
-| H3 | `AssemblyModule.kt` (+ a small contributor interface) | load our Koin modules after upstream's; expose upstream's module list for our graph test | planned, Phase 1 |
-| H4 | `MainActivity.kt` (+ a small contributor interface) | include contributed navigation graphs | planned, Phase 3 |
-| H5 | Settings (`SettingsInteractor` and its view model) | one enum value, one default method, one `when` branch; our Koin module wraps upstream's interactor | planned, Phase 3 |
+| H1 | `settings.gradle.kts`, in `pluginManagement { }` and after `rootProject.name` | include our build logic; apply our settings script | in |
+| H2 | `app/build.gradle.kts`, in `plugins { }` | name our plugin `grnetlab.app` (the flavour) | in |
+| H3 | `AssemblyModule.kt` | a small contract (Koin modules, navigation graphs) found through `ServiceLoader`; load the contributed Koin modules after upstream's, inside `startKoin { }` | planned, Phase 1 |
+| H4 | `MainActivity.kt` | include the contributed navigation graphs | planned, Phase 3 |
+| H5 | Settings (`SettingsItemUi`, `SettingsInteractor`, `SettingsViewModel`) | one enum value, one default method, one `when` branch; our Koin module wraps upstream's interactor | planned, Phase 3 |
+
+Designs and budgets: ADR-0001, "Update 2026-12-06".
 
 Hook rules (check G1):
-- add lines, don't edit them; anchor next to a line that does not change; never at the end of a
-  file;
+- add lines, don't edit them; next to the anchor in `upstream-paths.toml`, a whole line that
+  does not change and appears once in the file; never at the end of a file;
 - one marker comment `grnetlab:H<n>` on each changed block;
 - within the line budget in `upstream-paths.toml`, raised only through an ADR;
-- a test per hook that fails when the hook is missing.
+- a missing hook fails: H1 or H2 breaks the build, H3 or H4 fails the composition test.
 
 ## Upstream paths
 [`upstream-paths.toml`](../upstream-paths.toml) is the single list of where our work meets
@@ -124,18 +142,20 @@ Our code is stricter than some upstream code (rule G5): constructor injection on
 | --- | --- | --- | --- |
 | G1 | Upstream files change only as `upstream-paths.toml` allows, within budget, marked | guard | Phase 0.5 |
 | G2 | Commit prefix and lines; exactly one parent per commit | guard, commit-msg hook | Phase 0.5 |
-| G3 | No new suppressions, ignores, baselines or exclusions; no deleted tests; otherwise only the maintainer merges | guard, run from the base branch | Phase 0.5 |
+| G3 | No new suppressions, ignores, baselines or exclusions, no Gradle switch that turns a check off (warnings, test or lint failures, Kover bounds); no deleted tests; otherwise only the maintainer merges | guard, run from the base branch | Phase 0.5 |
 | G4 | Licence header and package in new Kotlin files | guard | Phase 0.5 |
 | G5 | No `runBlocking`, `GlobalScope`, `KoinComponent`, `inject()`, `KoinPlatform` in our code | guard, detekt | Phase 0.5 |
 | G6 | Changed code comes with changed or new tests | guard | Phase 0.5 |
 | G7 | No secrets | pre-commit hooks, in CI on our paths | Phase 0.5 |
-| G8 | The three kinds of change only the maintainer merges (ruleset bypass), not by themselves (one risk not yet ruled out, ADR 0003) | guard, run from the base branch | Phase 0.5 |
-| S1 | detekt (with its ktlint rules) on our Kotlin; no compiler warnings in our modules | `grnetlab/tools/detekt.sh` (configuration `grnetlab/quality/detekt.yml`), compiler | Phase 0.5 / 1 |
-| A1 | Core modules depend on no Android, upstream or wallet-core code | compiler, dependency check | Phase 1 |
-| A2 | Adapters never import upstream screen code | guard | Phase 1 |
-| A3 | Dependency directions and `when (profile)` only in wiring | dependency check, Konsist tests | Phase 1 |
-| A4 | Our Koin graph resolves with upstream's real module list; we replace only the expected bindings | composition tests | Phase 1 |
-| T1 | A test per hook; a test per profile that builds its final wallet configuration | unit tests | Phase 1 / 3 |
+| G8 | The three kinds of change only the maintainer merges (ruleset bypass), not by themselves (see ADR-0003, Consequences) | guard, run from the base branch | Phase 0.5 |
+| S1 | detekt (with its ktlint rules) on our Kotlin; no compiler warnings in our modules | `grnetlab/tools/detekt.sh` (configuration `grnetlab/quality/detekt.yml`); compiler, warnings as errors (our build logic) | Phase 0.5 / 1 |
+| A1 | Core modules depend on no Android, upstream or wallet-core code | compiler, our build logic | Phase 1 |
+| A2 | Adapters never use upstream screen code (`eu.europa.ec.*feature`) | guard | Phase 1 |
+| A3 | Dependency directions; `when (profile)` only in wiring | our build logic; Konsist tests (later) | Phase 1 |
+| A4 | Upstream's patterns (see "Patterns"); libraries in our own version list | review (the reviewer agent); G8 for libraries | Phase 1 |
+| A5 | Our Koin graph resolves with upstream's real module list; we replace only the expected bindings | composition test | Phase 1 |
+| T1 | A test per profile that builds its final wallet configuration | unit tests | Phase 3 |
+| T2 | Unit tests cover at least 80 % of the lines of each core module | Kover (our build logic) | Phase 1 |
 
 The guard (`python3 grnetlab/tools/guard.py`, see `--help`) prints one line per check: PASS,
 FAIL, WAIT (only the maintainer merges it, with the ruleset's bypass; in the required check
@@ -146,8 +166,9 @@ It reads only git objects, so it can check a pull request without running its co
 Pull requests open themselves and routine ones merge themselves (ADR 0003, COMMITS.md):
 `grnetlab-open-pr.yml` runs `grnetlab/tools/open_pr.py` from the default branch, using the
 token kept in the environment `grnetlab-pr` (only the current release branch may use it) under
-the name `GRNETLAB_PR_TOKEN`. It runs no code from a pull request; its tests are
-`grnetlab/tools/test_open_pr.py`.
+the name `GRNETLAB_PR_TOKEN`. It turns on auto-merge, or merges a routine pull request that is
+already green after reading its three required checks as passed. It runs no code from a pull
+request; its tests are `grnetlab/tools/test_open_pr.py`.
 
 Claude Code sessions in this repository run hooks (`.claude/settings.json`,
 `.claude/hooks/grnetlab_hooks.py`; `--help` lists each one) that apply the same rules while the
