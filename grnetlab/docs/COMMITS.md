@@ -9,13 +9,17 @@ checks all of it (checks G2 and G8 in [ARCHITECTURE.md](ARCHITECTURE.md)).
 3. The required checks run: build, unit tests, guard.
 4. Green checks: the PR merges by itself, by rebase ("Rebase and merge"), so history stays a
    straight line.
-5. Three kinds of change wait for the maintainer's label `ok-to-merge`:
+5. Three kinds of change never merge by themselves: the guard reports WAIT, the required check
+   `guard-base` fails, and the maintainer merges the PR with the ruleset's bypass (Repository
+   admin, "For pull requests only") after checking the other checks. The same holds for a G3 or
+   G6 WAIT:
    - a change to the checks: the guard and its configuration (`grnetlab/upstream-paths.toml`,
      `grnetlab/quality/`), workflows, `.claude/`, the code rules in `CLAUDE.md`;
    - a new upstream file, or a hook over its line budget;
    - a new library.
 
-Nobody pushes to `grnetlab/*` directly: a GitHub ruleset refuses it, for everyone. Only rebase
+Nobody pushes to `grnetlab/*` directly: a GitHub ruleset refuses it, for everyone (the
+maintainer's bypass applies to pull requests only). Only rebase
 merges are allowed, force-pushes and deletions are refused, and tags `grnetlab/*` cannot be
 moved or deleted.
 

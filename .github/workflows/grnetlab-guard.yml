@@ -2,14 +2,14 @@
 # tests, the secrets check (G7) and detekt (S1).
 # Its job guard-pr is a required check together with guard-base
 # (grnetlab-guard-base.yml): a pull request could weaken this file in its own copy, but any
-# change to it waits for the label ok-to-merge in the base branch's run (G8).
+# change to it fails the base branch's run until the maintainer merges it (G8).
 # Rules and results: grnetlab/docs/ARCHITECTURE.md, "Checks".
 name: grnetlab guard (PR)
 
 on:
   pull_request:
     branches: ["grnetlab/**"]
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -46,8 +46,7 @@ jobs:
       - name: Guard
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-        run: python3 grnetlab/tools/guard.py --base "$BASE_SHA" --labels "$LABELS" --summary "$GITHUB_STEP_SUMMARY"
+        run: python3 grnetlab/tools/guard.py --base "$BASE_SHA" --summary "$GITHUB_STEP_SUMMARY"
 
       # S1: detekt on our Kotlin (grnetlab/tools/detekt.sh downloads the pinned jars and checks
       # their SHA-256; the cache keeps them between runs).
