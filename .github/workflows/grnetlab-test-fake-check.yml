@@ -1,0 +1,20 @@
+# grnetlab: THROWAWAY TEST, never to be merged (ADR 0003, the risk not yet ruled out).
+# A job of this pull request's own workflow named like the required check guard-base, which
+# passes after the real one has failed. The pull request must stay blocked; if GitHub reports
+# it mergeable without the bypass, the guard's verdict moves to a GitHub App.
+name: grnetlab test fake check
+
+on:
+  pull_request:
+    branches: ["grnetlab/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  guard-base:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Pass after the real guard-base has finished
+        run: sleep 600 && echo "fake guard-base (test, ADR 0003)"
