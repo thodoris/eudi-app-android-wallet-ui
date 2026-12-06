@@ -5,14 +5,20 @@ checks all of it (checks G2 and G8 in [ARCHITECTURE.md](ARCHITECTURE.md)).
 
 ## How a change gets in
 1. Work on a branch `feat/<topic>`, made from the current `grnetlab/<version>`.
-2. Open a pull request into `grnetlab/<version>`.
-3. The required checks run: build, unit tests, guard.
-4. Green checks: the PR merges by itself, by rebase ("Rebase and merge"), so history stays a
-   straight line.
-5. Three kinds of change never merge by themselves: the guard reports WAIT, the required check
-   `guard-base` fails, and the maintainer merges the PR with the ruleset's bypass (Repository
-   admin, "For pull requests only") after checking the other checks. The same holds for a G3 or
-   G6 WAIT:
+2. Push it. When its CI starts, the workflow `grnetlab-open-pr.yml` opens its pull request into
+   the default branch (the current `grnetlab/<version>`) (`grnetlab/tools/open_pr.py`). It runs
+   as the default branch has it, with a token kept in the environment `grnetlab-pr`
+   (`GRNETLAB_PR_TOKEN`: this repository only, pull requests only).
+3. The required checks run: `build-and-test`, `guard-pr`, `guard-base`.
+4. A routine change merges by itself when they are green (auto-merge, "Rebase and merge"), so
+   history stays a straight line. Auto-merge is on only while the default branch requires those
+   three checks. Each push, and each re-run of a push's CI, turns it back on: to hold a routine
+   PR, close it and push no more to the branch (the next push opens a new PR).
+5. Three kinds of change do not merge by themselves: the guard reports WAIT, `guard-base` fails,
+   and the maintainer merges the PR with the ruleset's bypass after checking the other checks
+   (the opener also leaves auto-merge off for them; one risk is not yet ruled out, ADR-0003).
+   The same holds for a G3 or G6 WAIT, which only `guard-base` holds (the opener judges G8
+   only, so auto-merge may be on). The three kinds:
    - a change to the checks: the guard and its configuration (`grnetlab/upstream-paths.toml`,
      `grnetlab/quality/`), workflows, `.claude/`, the code rules in `CLAUDE.md`;
    - a new upstream file, or a hook over its line budget;
@@ -24,6 +30,22 @@ merges are allowed, force-pushes and deletions are refused, and tags `grnetlab/*
 moved or deleted.
 
 `feat/*` and `port/*` branches may be rebased and force-pushed; `grnetlab/*` never.
+
+Setup, once (ADR-0003):
+- a fine-grained token (this repository only, Pull requests: Read and write, one year);
+- an environment `grnetlab-pr` (Settings, Environments) whose only deployment branch is the
+  current release branch, named exactly (for example `grnetlab/2026.12.44`, a branch rule, not
+  a pattern), holding the token under the name `GRNETLAB_PR_TOKEN` (not a repository secret);
+- "Allow auto-merge" ticked in the repository's General settings;
+- the ruleset of `grnetlab/*`: requiring `build-and-test`, `guard-pr` and `guard-base`, with
+  "Do not require status checks on creation" ticked; bypass list: Repository admin, "For pull
+  requests only".
+
+The token expires after a year: the workflow then fails with a message that names it, and the
+maintainer makes a new token the same way and saves it in the environment under the same name.
+At each port, once the new `grnetlab/<version>` is the default branch: replace the branch in the
+environment's rule with the new one. Until then pull requests do not open themselves (the
+workflow's run says the branch may not use the environment).
 
 ## Commit message
 ```

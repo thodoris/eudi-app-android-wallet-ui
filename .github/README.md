@@ -32,6 +32,11 @@ listed in [grnetlab/upstream-paths.toml](../grnetlab/upstream-paths.toml).
 ## How changes get in
 - Every change is a pull request into the current `grnetlab/<release>`; nobody pushes there
   directly (a GitHub ruleset refuses it). Required checks: build, unit tests, and the guard.
+- Pushing a `feat/` branch opens its pull request. Once the branch requires its checks, a
+  routine change merges itself when they pass; changes to the checks, a new upstream file or a
+  new library fail the guard until the maintainer merges them with the ruleset's bypass
+  (ADR-0003).
+  If no pull request appears, the run of "grnetlab open PR" in the Actions tab says why.
 - Commit and pull request rules: [grnetlab/docs/COMMITS.md](../grnetlab/docs/COMMITS.md).
 - Run the guard on your branch before pushing (Python 3.11 or newer, no build needed):
   `python3 grnetlab/tools/guard.py`; `--help` explains each result. Its tests:
