@@ -317,6 +317,14 @@ class Stop(Base):
         _, out, _ = self.fork.hook("stop", {})
         self.assertEqual(out["decision"], "block")
         self.assertIn("STATUS or DECISIONS", out["reason"])
+        self.assertIn("citing the PR number and Patch id, never a commit id", out["reason"])
+
+    def test_guard_check_a2_blocks(self):
+        self.fork.commit("docs: a\n\nPatch: a", date="2026-01-01T10:00:00", **{
+            "grnetlab/platform/x-adapter/src/main/A.kt": "import eu.europa.ec.commonfeature.X\n"})
+        _, out, _ = self.fork.hook("stop", {})
+        self.assertEqual(out["decision"], "block")
+        self.assertIn("A2", out["reason"])
 
     def test_blocks_only_once(self):
         self.fork.commit("no prefix here", date="2099-01-01T10:00:00", **{"grnetlab/a.txt": "a\n"})
