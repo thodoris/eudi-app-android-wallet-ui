@@ -46,7 +46,8 @@ HEADER = """/*
 """
 
 UPSTREAM_FILES = {
-    "settings.gradle.kts": 'pluginManagement {}\nrootProject.name = "EUDI Wallet"\ninclude(":app")\ninclude(":core")\n',
+    "settings.gradle.kts": ('pluginManagement {}\nrootProject.name = "EUDI Wallet"\ninclude(":app")\n'
+                            'include(":core")\ninclude(":a")\ninclude(":b")\ninclude(":c")\n'),
     "app/build.gradle.kts": "plugins {}\nandroid {}\n",
     "core/src/main/java/Foo.kt": "package eu.europa.ec\nclass Foo\n",
     ".gitignore": "build/\n.kotlin/*",
@@ -195,6 +196,29 @@ class GuardTest(unittest.TestCase):
         _, out = self.guard(only="G1")
         self.assertIn("edits upstream lines", out)
 
+    def test_g1_hook_away_from_its_anchor_fails(self):
+        self.repo.write("settings.gradle.kts", UPSTREAM_FILES["settings.gradle.kts"].replace(
+            'include(":b")\n', 'include(":b")\napply(from = "x") // grnetlab:H1\n'))
+        self.repo.commit()
+        _, out = self.guard(only="G1")
+        self.assertIn("no block of H1 is next to its anchor", out)
+
+    def test_g1_hook_whose_anchor_is_gone_or_twice_fails(self):
+        for anchor, lines in (('include(":gone")', 0), ('include(":a")', 2)):
+            with self.subTest(anchor):
+                base = self.repo.git("rev-parse", "HEAD")
+                toml = PATHS_TOML.format(base=self.upstream).replace(
+                    """anchor = 'rootProject.name = "EUDI Wallet"'""", f"anchor = '{anchor}'")
+                block = 'apply(from = "x") // grnetlab:H1\n' if lines == 0 else '// grnetlab:H1\ninclude(":a")\n'
+                text = UPSTREAM_FILES["settings.gradle.kts"].replace(
+                    'include(":app")\n', 'include(":app")\n' + block)
+                self.repo.write("settings.gradle.kts", text)
+                self.repo.commit(**{"grnetlab__upstream-paths_toml": toml})
+                _, out = self.guard(only="G1", base=base)
+                self.assertIn(f"is on {lines} lines, not one", out)
+                self.repo.write("settings.gradle.kts", UPSTREAM_FILES["settings.gradle.kts"])
+                self.repo.commit(**{"grnetlab__upstream-paths_toml": PATHS_TOML.format(base=self.upstream)})
+
     def test_g1_hook_over_budget_fails(self):
         extra = "".join(f"// grnetlab:H1 line {i}\n" for i in range(3))
         self.repo.write("settings.gradle.kts", UPSTREAM_FILES["settings.gradle.kts"].replace(
@@ -278,6 +302,48 @@ class GuardTest(unittest.TestCase):
         _, out = self.guard(only="G3")
         self.assertIn("|| true", out)
 
+    def test_g3_file_level_suppress_waits(self):
+        self.repo.commit(grnetlab__m__src__main__A_kt='@file:Suppress("x")\npackage a\n')
+        _, out = self.guard(only="G3")
+        self.assertEqual(self.status("G3", out), "WAIT", out)
+        self.assertIn("adds @Suppress", out)
+
+    def test_g3_gradle_switches_that_weaken_checks_wait(self):
+        lines = {
+            "warnings as errors off": "compilerOptions.allWarningsAsErrors.set(false)",
+            "warnings suppressed": 'freeCompilerArgs.add("-nowarn")',
+            "ignoreFailures": "tasks.test { ignoreFailures = true }",
+            "abortOnError off": "lint { abortOnError = false }",
+            "a Kover rule": "rule { minBound(10) }",
+            "a task turned off": "tasks.named(\"grnetlabCheck\") { enabled = false }",
+            "an exclusion": "tasks.test { filter { excludeTestsMatching(\"*Slow*\") } }",
+        }
+        for name, line in lines.items():
+            with self.subTest(name):
+                base = self.repo.git("rev-parse", "HEAD")
+                self.repo.commit(**{"grnetlab__platform__x-core__build.gradle_kts": line + "\n"})
+                _, out = self.guard(only="G3", base=base)
+                self.assertIn(f"adds {name}", out)
+
+    def test_g3_more_ways_to_turn_a_check_off_wait(self):
+        for line in ('freeCompilerArgs.add("-Xwarning-level=DEPRECATION:disabled")',
+                     "tasks.test { onlyIf { false } }", "kover { filters { excludes { classes(\"*\") } } }",
+                     'tasks.test { exclude("**/Slow*") }'):
+            with self.subTest(line):
+                base = self.repo.git("rev-parse", "HEAD")
+                self.repo.commit(**{"grnetlab__gradle__app.gradle_kts": line + "\n"})
+                _, out = self.guard(only="G3", base=base)
+                self.assertEqual(self.status("G3", out), "WAIT", out)
+
+    def test_g3_gradle_patterns_apply_to_build_logic_not_app_code(self):
+        self.repo.commit(**{"grnetlab__build-logic__c__src__main__kotlin__R_kt": "rule { minBound(80) }\n"})
+        _, out = self.guard(only="G3")
+        self.assertIn("adds a Kover rule", out)
+        base = self.repo.git("rev-parse", "HEAD")
+        self.repo.commit(grnetlab__m__src__main__A_kt="val minValue = 3\nval ignoreFailures = 1\n")
+        _, out = self.guard(only="G3", base=base)
+        self.assertEqual(self.status("G3", out), "PASS", out)
+
     # --- G4 ---
     def test_g4_header_and_package_pass(self):
         self.repo.commit(grnetlab__m__src__main__A_kt=HEADER + "package gr.grnet.eudiwallet.m\nclass A\n")
@@ -355,16 +421,52 @@ class GuardTest(unittest.TestCase):
             self.guard("--labels", "ok-to-merge", "--ci", only="G8")
         self.assertEqual(refused.exception.code, 2)
 
+    def test_g8_build_rules_and_ci_switches_are_check_files(self):
+        for path in ("grnetlab__build-logic__convention__build.gradle_kts",
+                     "grnetlab__ci__abi_gradle", "grnetlab__gradle__settings.gradle_kts"):
+            with self.subTest(path):
+                base = self.repo.git("rev-parse", "HEAD")
+                self.repo.commit(**{path: "x\n"})
+                _, out = self.guard(only="G8", base=base)
+                self.assertEqual(self.status("G8", out), "WAIT", out)
+                self.assertIn("a change to the checks", out)
+
+    def test_g8_module_build_file_is_routine(self):
+        self.repo.commit(**{"grnetlab__platform__x-adapter__build.gradle_kts": 'dependencies { implementation(project(":x-core")) }\n'})
+        _, out = self.guard(only="G8")
+        self.assertEqual(self.status("G8", out), "PASS", out)
+
     def test_g8_plain_code_passes(self):
         self.repo.commit(grnetlab__m__src__main__A_kt="class A\n")
         _, out = self.guard(only="G8")
         self.assertEqual(self.status("G8", out), "PASS", out)
 
+    # --- A2 ---
+    def test_a2_adapter_using_upstream_screens_fails(self):
+        self.repo.commit(**{
+            "grnetlab__platform__x-adapter__src__main__A_kt":
+                "package gr.grnet.eudiwallet.x\nimport eu.europa.ec.commonfeature.ui.Foo\n",
+            "grnetlab__platform__x-adapter__src__main__B_kt":
+                "val f = eu.europa.ec.dashboardfeature.Bar()\n"})
+        _, out = self.guard(only="A2")
+        self.assertEqual(self.status("A2", out), "FAIL", out)
+        self.assertIn("A.kt:2: eu.europa.ec.commonfeature", out)
+        self.assertIn("B.kt:1: eu.europa.ec.dashboardfeature", out)
+
+    def test_a2_logic_imports_screens_tests_and_comments_pass(self):
+        self.repo.commit(**{
+            "grnetlab__platform__x-adapter__src__main__A_kt":
+                "import eu.europa.ec.uilogic.config.ConfigUILogic\n// not eu.europa.ec.commonfeature\n",
+            "grnetlab__platform__x-adapter__src__test__ATest_kt": "import eu.europa.ec.commonfeature.X\n",
+            "grnetlab__platform__x-feature__src__main__S_kt": "import eu.europa.ec.commonfeature.X\n"})
+        _, out = self.guard(only="A2")
+        self.assertEqual(self.status("A2", out), "PASS", out)
+
     # --- whole run ---
     def test_clean_change_passes_everything_but_g7(self):
         self.repo.commit(grnetlab__m__src__main__A_kt=HEADER + "package gr.grnet.eudiwallet.m\nclass A\n",
                          grnetlab__m__src__test__ATest_kt=HEADER + "package gr.grnet.eudiwallet.m\nclass ATest\n")
-        code, out = self.guard("--ci", only="G1,G2,G3,G4,G5,G6,G8")
+        code, out = self.guard("--ci", only="G1,G2,G3,G4,G5,G6,G8,A2")
         self.assertEqual(code, 0, out)
 
 

@@ -23,7 +23,7 @@ reads the working tree, and only when HEAD is the commit checked out.
 Each check prints one line: PASS, FAIL, WAIT (only the maintainer may merge it, with the
 ruleset's bypass) or SKIP (did not run; never counts as PASS). Exit code 1 if any check FAILs,
 or WAITs with --ci: in CI a WAIT fails the required check, so such a change does not merge by
-itself, auto-merge included (one risk is not yet ruled out: ADR 0003).
+itself, auto-merge included (see ADR-0003, Consequences).
 """
 
 from __future__ import annotations
@@ -47,10 +47,14 @@ PATCH_RE = re.compile(r"^Patch: ([a-z0-9]+(?:-[a-z0-9]+)*)$", re.M)
 HOOK_RE = re.compile(r"^Hook: (H\d+)$", re.M)
 UPSTREAM_STATUS_RE = re.compile(r"^Upstream-Status: \S", re.M)
 
-# Paths whose change is a change to the checks (G8 kind 1, G3).
+# Paths whose change is a change to the checks (G8 kind 1, G3): the guard and its tools, CI's
+# build switches, our build rules (the build logic and the settings script that includes it).
 CHECK_FILES = (
     "grnetlab/tools/**",
     "grnetlab/quality/**",
+    "grnetlab/ci/**",
+    "grnetlab/build-logic/**",
+    "grnetlab/gradle/settings.gradle.kts",
     PATHS_FILE,
     ".github/workflows/**",
     ".claude/**",
@@ -61,7 +65,7 @@ CHECK_FILES = (
 
 # Added lines that weaken a check (G3).
 WEAKENING = (
-    ("@Suppress", re.compile(r"@Suppress(?:Lint|Warnings)?\b")),
+    ("@Suppress", re.compile(r"@(?:[a-z]+:)?Suppress(?:Lint|Warnings)?\b")),
     ("@Ignore/@Disabled", re.compile(r"@(?:Ignore|Disabled)\b")),
     ("ktlint-disable", re.compile(r"ktlint-disable")),
     ("noinspection", re.compile(r"noinspection")),
@@ -70,6 +74,23 @@ WEAKENING = (
     ("continue-on-error", re.compile(r"continue-on-error:\s*true")),
     ("|| true", re.compile(r"\|\|\s*true\b")),
 )
+# Added lines in Gradle files (build scripts, gradle.properties, our build logic) that turn off
+# a check of the build: compiler warnings as errors, test or lint failures, a Kover rule (any
+# change to a bound counts: lowered or not, the maintainer reads it).
+GRADLE_WEAKENING = (
+    ("warnings as errors off", re.compile(
+        r"\b(?:allWarningsAsErrors|warningsAsErrors)\b\s*(?:=|\.set\(|\()\s*false")),
+    ("warnings suppressed", re.compile(
+        r"\bsuppressWarnings\b\s*(?:=|\.set\(|\()\s*true|-nowarn\b|-Xsuppress-warning"
+        r"|-Xwarning-level=\S*:disabled")),
+    ("a task turned off", re.compile(r"\b(?:enabled|isEnabled)\s*(?:=|\.set\()\s*false|\bonlyIf\b")),
+    ("an exclusion", re.compile(r"\bexcludeTestsMatching\b|\bexclude\s*\(|\bexcludes\s*[.{(+]")),
+    ("ignoreFailures", re.compile(r"\b(?:is)?[iI]gnoreFailures\b")),
+    ("abortOnError off", re.compile(r"\b(?:is)?[aA]bortOnError\b\s*(?:=|\.set\(|\()\s*false")),
+    ("a Kover rule", re.compile(
+        r"\b(?:minBound|maxBound|minValue|maxValue|warningInsteadOfFailure|disabledForAll)\b")),
+)
+GRADLE_FILE = re.compile(r"(\.gradle(\.kts)?|(^|/)gradle\.properties)$|^grnetlab/build-logic/")
 BASELINE_FILE = re.compile(r"(^|/)[^/]*baseline[^/]*\.(xml|json|txt)$", re.I)
 
 # Calls not allowed in our main code (G5).
@@ -85,6 +106,8 @@ HEADER_COPYRIGHT = re.compile(r"Copyright \(c\) 20\d\d GRNET")
 HEADER_LICENCE = re.compile(r"Licensed under the EUPL, Version 1\.2")
 PACKAGE_RE = re.compile(r"^package\s+gr\.grnet\.eudiwallet(\.|\s|$)", re.M)
 TEST_DIR_RE = re.compile(r"/src/(test|androidTest)[^/]*/")
+# Upstream's screen code: the packages of its *-feature modules (A2).
+UPSTREAM_SCREENS_RE = re.compile(r"\beu\.europa\.ec\.[a-z]*feature\b")
 COORDINATE_RE = re.compile(r"[\"'][\w.\-]+:[\w.\-]+:[\w.\-+]+[\"']")
 
 
@@ -229,17 +252,40 @@ def check_budget(ch: Change, r: Result, path: str, kind: str, entry: dict) -> No
     diff = git("diff", "--no-renames", "-U0", ch.upstream_base, ch.head, "--", path)
     base_text = ch.show(ch.upstream_base, path) or ""
     base_lines = len(base_text.splitlines())
+    blocks = []  # (first line, line count) of each block in the changed file
     for hunk in re.split(r"(?m)^(?=@@ )", diff):
-        m = re.match(r"@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@", hunk)
+        m = re.match(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", hunk)
         if not m:
             continue
         start, count = int(m.group(1)), int(m.group(2) or "1")
+        blocks.append((int(m.group(3)), int(m.group(4) or "1")))
         if marker not in hunk:
             r.fail(f"{path}: a block of {name} lacks the marker {marker}")
         if count == 0 and start >= base_lines:
             r.fail(f"{path}: {name} adds lines at the end of the file")
         if count > 0:
             r.fail(f"{path}: {name} edits upstream lines (hooks only add lines)")
+    check_anchor(ch, r, path, name, entry.get("anchor"), blocks)
+
+
+ANCHOR_REACH = 2  # lines between a hook's anchor and the nearest line of one of its blocks
+
+
+def check_anchor(ch: Change, r: Result, path: str, name: str, anchor: str | None,
+                 blocks: list[tuple[int, int]]) -> None:
+    """A changed hook file keeps its anchor as exactly one whole line, with a block of the hook
+    next to it. A port where upstream moved or dropped the anchor fails here."""
+    if not anchor or not blocks:
+        return
+    lines = (ch.show(ch.head, path) or "").splitlines()
+    found = [n for n, line in enumerate(lines, 1) if line.strip() == anchor.strip()]
+    if len(found) != 1:
+        r.fail(f"{path}: the anchor of {name} ({anchor}) is on {len(found)} lines, not one")
+        return
+    at = found[0]
+    if not any(first <= at + ANCHOR_REACH and first + count - 1 >= at - ANCHOR_REACH
+               for first, count in blocks if count > 0):
+        r.fail(f"{path}: no block of {name} is next to its anchor ({anchor}, line {at})")
 
 
 # --- G2: commits -------------------------------------------------------------------------------
@@ -274,7 +320,7 @@ def check_g2(ch: Change) -> Result:
 
 
 def check_g3(ch: Change) -> Result:
-    r = Result("G3", "no weakened checks (suppressions, ignores, baselines, deleted tests)")
+    r = Result("G3", "no weakened checks (suppressions, ignores, build switches, baselines, deleted tests)")
     found = []
     for status, path in ch.changed():
         if status == "D" and TEST_DIR_RE.search("/" + path) and (ch.is_own(path)):
@@ -283,8 +329,9 @@ def check_g3(ch: Change) -> Result:
             found.append(f"{path}: baseline file added or changed")
         if status == "D" or path.endswith(".md") or path.startswith("grnetlab/tools/"):
             continue  # documentation and the guard itself name these words; G8 holds guard changes
+        patterns = WEAKENING + (GRADLE_WEAKENING if GRADLE_FILE.search(path) else ())
         for line in ch.added_lines(path):
-            for name, rx in WEAKENING:
+            for name, rx in patterns:
                 if rx.search(line):
                     found.append(f"{path}: adds {name}: {line.strip()[:80]}")
     if found:
@@ -327,6 +374,27 @@ def check_g5(ch: Change) -> Result:
             for name, rx in FORBIDDEN:
                 if rx.search(line):
                     r.fail(f"{path}:{n}: {name}")
+    return r
+
+
+# --- A2: adapters and upstream's screens -------------------------------------------------------
+
+
+def check_a2(ch: Change) -> Result:
+    r = Result("A2", "adapters never use upstream's screen code (eu.europa.ec.*feature)")
+    files = git("ls-tree", "-r", "--name-only", ch.head).splitlines()
+    for path in files:
+        module = module_of(path)
+        if (not path.endswith(".kt") or not ch.is_own(path) or module is None
+                or not module.endswith("-adapter") or TEST_DIR_RE.search("/" + path)):
+            continue
+        text = ch.show(ch.head, path) or ""
+        for n, line in enumerate(text.splitlines(), 1):
+            if line.lstrip().startswith(("//", "*", "/*")):
+                continue
+            m = UPSTREAM_SCREENS_RE.search(line)
+            if m:
+                r.fail(f"{path}:{n}: {m.group(0)} (screen code belongs in a -feature module)")
     return r
 
 
@@ -428,7 +496,7 @@ def check_g8(ch: Change) -> Result:
 
 CHECKS = {
     "G1": check_g1, "G2": check_g2, "G3": check_g3, "G4": check_g4,
-    "G5": check_g5, "G6": check_g6, "G7": check_g7, "G8": check_g8,
+    "G5": check_g5, "G6": check_g6, "G7": check_g7, "G8": check_g8, "A2": check_a2,
 }
 
 
