@@ -82,7 +82,11 @@ Run the unit tests:
 ```
 Expected: `BUILD SUCCESSFUL`. Reports: `*/build/reports/tests/testDemoDebugUnitTest/index.html`.
 
-The same two commands run on every push in GitHub Actions (`.github/workflows/grnetlab-ci.yml`).
+The same two commands run on every push in GitHub Actions (`.github/workflows/grnetlab-ci.yml`),
+except on a `feat/` push or a pull request that touches only files the app build never reads
+(documentation, ADRs, the guard's tools and tests, the session hooks; list in
+`grnetlab/tools/build_needed.py`): then the check passes without a build and keeps no APK. A
+merge into `grnetlab/<version>` always builds and keeps its APK.
 There the build adds `--init-script grnetlab/ci/abi-arm64.init.gradle`, so its APK carries
 native code for `arm64-v8a` phones only (about 270 MB smaller; an x86_64 emulator cannot run it).
 

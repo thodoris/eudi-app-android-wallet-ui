@@ -171,7 +171,8 @@ as `--help` says.
 
 ## Definition of Done
 A change is done when:
-- CI is green: build, unit tests, and every guard check PASS;
+- CI is green: build, unit tests, and every guard check PASS (a pull request that touches only
+  files the app build never reads is green without a build; its merge builds);
 - the code changed comes with tests, and no check was weakened;
 - upstream files changed only within the listed hooks and budgets;
 - a decision that shapes the code is an ADR in the same PR;
