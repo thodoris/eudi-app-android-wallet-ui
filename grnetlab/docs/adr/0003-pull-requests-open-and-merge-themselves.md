@@ -1,0 +1,70 @@
+# 0003. Pull requests open and merge themselves; flagged changes are merged by hand
+
+- Status: accepted
+- Date: 2026-12-06
+
+## Context
+Every change reaches `grnetlab/<version>` by pull request (COMMITS.md). Opening each pull request
+by hand cost the maintainer a click per change and once sent one to the wrong repository: for a
+fork, GitHub's "new pull request" link points at the original repository. The machine that
+pushes the branches keeps a read-only GitHub token on purpose, so it cannot open pull requests.
+GitHub starts no checks for a pull request opened with a workflow's own token (docs.github.com,
+"Triggering a workflow from a workflow"); a `workflow_run` workflow runs as the default branch
+has it and can read secrets ("Events that trigger workflows", workflow_run).
+
+## Decision
+- `grnetlab-open-pr.yml` (workflow_run, when the CI of a push to `feat/**` starts) runs
+  `grnetlab/tools/open_pr.py` from the default branch. It opens the pull request into the
+  default branch with `GRNETLAB_PR_TOKEN`: a fine-grained token for this repository only, Pull
+  requests: Read and write, renewed yearly. The token is a secret of the environment
+  `grnetlab-pr`, whose only deployment branch is the current default branch, named exactly (a
+  branch rule, not a pattern): a repository secret would reach every workflow a pushed branch
+  runs from its own copy, and an environment secret reaches only jobs that name the environment
+  on an allowed branch ("Deployments and environments"). A pattern such as `grnetlab/*` would
+  let a pushed new `grnetlab/x` branch read it; the named branch already exists and changes only
+  by pull request. The workflow_run job runs on the default branch. At each port the
+  maintainer puts the new release branch in the rule; until then the opener does not run.
+- It turns on auto-merge (rebase) only for a routine change, and only while the default branch
+  requires `build-and-test`, `guard-pr` and `guard-base`. Routine is decided by the default
+  branch's guard (G8) on the pull request's current head, fetched as data; turning auto-merge
+  on fails if the head has moved since (`expectedHeadOid`).
+- The three flagged kinds (G8: changes to the checks, a new upstream file, a new library), and
+  G3 and G6 findings, never merge by themselves: the guard reports WAIT, and in the required
+  check `guard-base` (run with `--ci`, as the base branch has it) a WAIT fails. The maintainer
+  merges such a pull request with the ruleset's bypass (repository admin, "For pull requests
+  only"), after checking that the other checks are green. There is no label: a pushed branch's
+  own workflows can give their `GITHUB_TOKEN` write access and add a label, and events made with
+  that token start no workflow, so a label cannot be trusted.
+
+## Consequences
+- Routine changes need no click; flagged ones need two (tick the bypass, merge). Their checks
+  show a failed `guard-base` (WAIT) until then.
+- Auto-merge for a flagged change, turned on by anyone or anything, cannot merge it while the
+  required check fails (but see the next point). The opener keeps auto-merge off for one as a
+  courtesy.
+- The bypass skips every rule for that merge: the maintainer reads the checks first.
+- Required checks are matched by name (the ruleset pins their source to GitHub Actions, which
+  a branch's own workflows also are). A branch's own workflow could add a job, or post a check
+  run, named `guard-base` that passes, and turn on auto-merge with its own `GITHUB_TOKEN`.
+  Whether GitHub then counts the real failing check or the fake one is not verified: until it
+  is, "a flagged change never merges by itself" is an accepted risk that rests on it. The test,
+  once the opener is live: a throwaway flagged branch whose own workflow has a passing job
+  `guard-base` that ends after the real one; its pull request must stay blocked. The same test
+  covers a second unverified point: the opener turns auto-merge on with the maintainer's own
+  token (a bypass actor) for a G3 or G6 WAIT, so a throwaway pull request with a G6 WAIT and
+  auto-merge on must also stay blocked. If either does not, the guard's verdict moves to a
+  GitHub App of the maintainer's, whose key a branch cannot reach, pinned as the required
+  check's source.
+- A token with write access to pull requests lives in an environment that only the current
+  release branch may use, never code from a pull request.
+- Each push, and each re-run of a push's CI, turns auto-merge back on for a routine pull
+  request: to hold one, close it and push no more to the branch (the next push opens a new
+  one). Checks: the base guard, `test_open_pr.py`, `test_guard.py`.
+
+## Alternatives
+- A write token on the pushing machine: the machine's read-only rule forbids it.
+- Opening pull requests by hand: refused by the maintainer (too many clicks).
+- The label `ok-to-merge`, accepted by `guard-base` (the first design): can be forged by a
+  pushed branch's own workflow, as above.
+- The label, accepted only if the timeline shows the maintainer added it after the last push:
+  same clicks, more code in the security path.

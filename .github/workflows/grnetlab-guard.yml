@@ -1,5 +1,5 @@
-# grnetlab: the guard on the pull request's own code, plus the guard's and the Claude hooks'
-# tests, the secrets check (G7) and detekt (S1).
+# grnetlab: the guard on the pull request's own code, plus the tests of the guard, the session
+# hooks and the PR opener, the secrets check (G7) and detekt (S1).
 # Its job guard-pr is a required check together with guard-base
 # (grnetlab-guard-base.yml): a pull request could weaken this file in its own copy, but any
 # change to it fails the base branch's run until the maintainer merges it (G8).
@@ -39,6 +39,9 @@ jobs:
 
       - name: Claude hook tests
         run: python3 -m unittest discover -s .claude/hooks -p 'test_*.py' -v
+
+      - name: PR opener tests
+        run: python3 -m unittest grnetlab/tools/test_open_pr.py -v
 
       - name: pre-commit (for G7)
         run: python3 -m pip install --quiet "pre-commit==4.7.0"
