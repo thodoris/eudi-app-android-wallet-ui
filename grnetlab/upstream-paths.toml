@@ -22,43 +22,77 @@ paths = [
   ".claude/**",
 ]
 
-# Hooks: the only planned changes to upstream code (plan v5, section 2.3). A hook is added
-# lines only, next to `anchor`, each changed block marked `grnetlab:H<n>`. `budget` is the most
-# lines the hook may add or change in that file; it is raised only through an ADR. `status`:
-# planned | in (in the series).
+# Hooks: the only planned changes to upstream code (grnetlab/docs/ARCHITECTURE.md, "Extension
+# points"; designs and budgets: ADR-0001, Update 2026-12-06). A hook is added lines only, next to
+# `anchor`, each changed block marked `grnetlab:H<n>`. `budget` is the most lines the hook may add
+# or change in that file; it is raised only through an ADR. A hook that spans several files has
+# one entry per file. `status`: planned | in (in the series).
+
+# H1: one line in pluginManagement { } includes our build logic (grnetlab/build-logic: our
+# plugins); one line after rootProject.name applies grnetlab/gradle/settings.gradle.kts (our
+# modules and their rules).
 [[hook]]
 id = "H1"
 path = "settings.gradle.kts"
 anchor = 'rootProject.name = "EUDI Wallet"'
 budget = 2
-status = "planned"
+status = "in"
 upstream_status = "ours only"
 
+# H2: one line in the plugins { } block, after upstream's recipe: id("grnetlab.app"), our plugin
+# that adds the flavour grnetlab and our modules to the app.
 [[hook]]
 id = "H2"
 path = "app/build.gradle.kts"
+anchor = 'id("project.android.application.compose")'
 budget = 2
-status = "planned"
+status = "in"
 upstream_status = "ours only"
 
+# H3: before setupKoin, a small contract (interface AppContribution: Koin modules and navigation
+# graphs) and the contributions found through ServiceLoader; inside startKoin { }, one line that
+# loads their modules after upstream's. Upstream's demo and dev have none.
 [[hook]]
 id = "H3"
 path = "assembly-logic/src/main/java/eu/europa/ec/assemblylogic/di/AssemblyModule.kt"
-budget = 0  # set when the hook is written (Phase 1), through an ADR
+anchor = "modules(eudiWalletModules)"
+budget = 12
 status = "planned"
 upstream_status = "offer upstream after one release"
 
+# H4: after upstream's graphs, the contributions' navigation graphs.
 [[hook]]
 id = "H4"
 path = "assembly-logic/src/main/java/eu/europa/ec/assemblylogic/ui/MainActivity.kt"
-budget = 0  # set in Phase 3
+anchor = "featureIssuanceGraph(it)"
+budget = 4
+status = "planned"
+upstream_status = "offer upstream after one release"
+
+# H5 (Phase 3, may still be dropped): a Settings entry for our setup screen. One enum value, one
+# default method that gives its route (null upstream; our Koin module wraps upstream's
+# interactor), one `when` branch that emits upstream's SwitchScreen effect.
+[[hook]]
+id = "H5"
+path = "dashboard-feature/src/main/java/eu/europa/ec/dashboardfeature/ui/settings/model/SettingsItemUi.kt"
+anchor = 'CHANGELOG("changelogId"),'
+budget = 2
 status = "planned"
 upstream_status = "offer upstream after one release"
 
 [[hook]]
 id = "H5"
 path = "dashboard-feature/src/main/java/eu/europa/ec/dashboardfeature/interactor/SettingsInteractor.kt"
-budget = 0  # set in Phase 3; about 10 lines planned
+anchor = "fun getChangelogUrl(): String?"
+budget = 2
+status = "planned"
+upstream_status = "offer upstream after one release"
+
+[[hook]]
+id = "H5"
+path = "dashboard-feature/src/main/java/eu/europa/ec/dashboardfeature/ui/settings/SettingsViewModel.kt"
+anchor = "SettingsMenuItemType.RESET_WALLET -> setEffect { Effect.ShowBottomSheet }"
+budget = 3
 status = "planned"
 upstream_status = "offer upstream after one release"
 
@@ -105,6 +139,16 @@ ours = "the 'Upstream dev' profile copies the signing service endpoint"
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/controller/WalletCoreResetController.kt"
 id = "e84f8511e4cea627469d2cc88d1a7d3a1a71f8d6"
 ours = "the profile switch runs upstream's reset"
+
+[[watch]]
+path = "business-logic/src/main/java/eu/europa/ec/businesslogic/config/ConfigLogic.kt"
+id = "e1234b612dd6ffc96ad9feea74ef2b39fd0e2dc4"
+ours = "ProfileConfigLogic wraps it by delegation; a new setting passes through with its demo value"
+
+[[watch]]
+path = "ui-logic/src/main/java/eu/europa/ec/uilogic/config/ConfigUILogic.kt"
+id = "f94c115fa9a6dbe6fdb53a3e20a4e65f046be245"
+ours = "our wrapper of ConfigUILogicImpl implements it"
 
 [[watch]]
 path = "ui-logic/src/main/java/eu/europa/ec/uilogic/config/ConfigUILogicImpl.kt"
