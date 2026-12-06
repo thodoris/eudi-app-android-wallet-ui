@@ -23,7 +23,7 @@ and `grnetlab/docs/adr/` before changing code.
 - G6 Changed code comes with changed or new tests.
 - G7 This repository is public: no secrets, keys or member-only pilot material.
 - G8 Changes to checks (guard, workflows, `.claude/`, these rules), a new upstream file or a hook
-  over budget, and a new library wait for the maintainer's `ok-to-merge` label.
+  over budget, and a new library are merged only by the maintainer (ruleset bypass).
 - A1 Core modules (`*-core`) depend on no Android, upstream or wallet-core code.
 - A2 Adapters (`*-adapter`) translate to upstream and wallet-core and never import upstream
   screen code; our screens are `*-feature` modules.

@@ -1,6 +1,6 @@
 # Where our work meets upstream's code. Read by the guard (grnetlab/tools/guard, Phase 0.5) and
 # by the port routine (Phase 2). Format and rules: grnetlab/docs/ARCHITECTURE.md, "Upstream
-# paths". Changing this file is a change to the checks: the PR waits for `ok-to-merge`.
+# paths". Changing this file is a change to the checks: only the maintainer merges the PR.
 
 # The upstream release our series sits on. The port routine rewrites both lines.
 base_tag = "Wallet/Demo_Version=2026.12.44-Demo_Build=44"

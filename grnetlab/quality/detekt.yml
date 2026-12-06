@@ -6,7 +6,7 @@
 # Our rule is to follow upstream's style, so ktlint formatting rules that upstream's code breaks
 # by the hundreds are off here; rules it breaks only now and then stay on, and so do all of
 # detekt's quality rules (complexity, size, magic numbers, potential bugs). Changing this file
-# is a change to the checks: the pull request waits for the label ok-to-merge.
+# is a change to the checks: only the maintainer merges the pull request.
 
 ktlint:
   # Kotlin's official coding conventions, as upstream's code follows them.

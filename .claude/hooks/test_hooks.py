@@ -197,7 +197,7 @@ class PreEdit(Base):
     def test_check_file_does_not_ask_but_shows_its_card(self):
         _, first, _ = self.fork.hook("pre-edit", edit(self.fork.root / "grnetlab/tools/guard.py"))
         self.assertIsNone(decision(first))
-        self.assertIn("ok-to-merge", first["hookSpecificOutput"]["additionalContext"])
+        self.assertIn("only the maintainer merges", first["hookSpecificOutput"]["additionalContext"])
         for rel in (".claude/settings.json", "CLAUDE.md"):
             _, out, _ = self.fork.hook("pre-edit", edit(self.fork.root / rel))
             self.assertIsNone(out, rel)  # no question, and the card was already shown

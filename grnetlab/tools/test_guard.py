@@ -251,16 +251,14 @@ class GuardTest(unittest.TestCase):
         self.assertIn("2 parents", out)
 
     # --- G3 ---
-    def test_g3_suppress_waits_for_label(self):
+    def test_g3_suppress_waits_for_the_maintainer(self):
         self.repo.commit(grnetlab__m__src__main__A_kt='@Suppress("x")\nclass A\n')
         code, out = self.guard(only="G3")
         self.assertEqual(self.status("G3", out), "WAIT", out)
         self.assertEqual(code, 0)
         code, out = self.guard("--ci", only="G3")
         self.assertEqual(code, 1)
-        code, out = self.guard("--labels", "ok-to-merge", "--ci", only="G3")
-        self.assertEqual(self.status("G3", out), "PASS", out)
-        self.assertEqual(code, 0)
+        self.assertIn("ruleset bypass", out)
 
     def test_g3_ignores_markdown(self):
         self.repo.commit(grnetlab__docs__X_md="Never use @Suppress.\n")
@@ -348,6 +346,14 @@ class GuardTest(unittest.TestCase):
         self.repo.commit(**{"grnetlab__m__build.gradle_kts": 'dependencies { implementation("com.example:lib:1.0") }\n'})
         _, out = self.guard(only="G8")
         self.assertIn("a new library", out)
+
+    def test_g8_flagged_change_fails_in_ci_and_no_label_helps(self):
+        self.repo.commit(CLAUDE_md="rules\n")
+        code, out = self.guard("--ci", only="G8")
+        self.assertEqual((self.status("G8", out), code), ("WAIT", 1), out)
+        with self.assertRaises(SystemExit) as refused:  # no such option: a label cannot help
+            self.guard("--labels", "ok-to-merge", "--ci", only="G8")
+        self.assertEqual(refused.exception.code, 2)
 
     def test_g8_plain_code_passes(self):
         self.repo.commit(grnetlab__m__src__main__A_kt="class A\n")
