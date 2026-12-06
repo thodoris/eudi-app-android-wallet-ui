@@ -20,6 +20,7 @@ pluginManagement {
         id("org.gradle.toolchains.foojay-resolver-convention") version toolChainResolverVersion
     }
     includeBuild("build-logic")
+    includeBuild("grnetlab/build-logic") { name = "grnetlab-build-logic" } // grnetlab:H1 our plugins
     repositories {
         google()
         mavenCentral()
@@ -45,6 +46,7 @@ plugins {
 }
 
 rootProject.name = "EUDI Wallet"
+apply(from = "grnetlab/gradle/settings.gradle.kts") // grnetlab:H1 the fork's modules and their rules
 include(":app")
 include(":business-logic")
 include(":ui-logic")
