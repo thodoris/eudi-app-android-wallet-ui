@@ -14,7 +14,7 @@
 # With --ci a WAIT fails this check: a flagged change (G8), a weakened check (G3) or code without
 # tests (G6) does not merge by itself, auto-merge included. The maintainer merges it with the
 # ruleset's bypass ("For pull requests only"); there is no label to add, so none can be forged.
-# Not yet ruled out: a same-named passing check from the branch's own workflow (ADR 0003).
+# A same-named passing check from the branch's own workflow: see ADR-0003, Consequences.
 # It also runs on edited: a changed base is judged again.
 name: grnetlab guard (base)
 
