@@ -65,13 +65,27 @@ def commit(subject: str, sha: str = "a" * 40) -> dict:
     return {"sha": sha, "commit": {"message": f"{subject}\n\nbody\n\nPatch: x"}}
 
 
+def runs(**states) -> dict:
+    """check-runs answer: name=conclusion, or name=[conclusion, ...] for several runs."""
+    out = [{"name": n, "status": "completed", "conclusion": c}
+           for n, cs in states.items() for c in (cs if isinstance(cs, list) else [cs])]
+    return {"total_count": len(out), "check_runs": out}
+
+
+ALL_GREEN = runs(**{"build-and-test": "success", "guard-pr": "success", "guard-base": "success"})
+CLEAN = {"errors": [{"message": "Pull request Pull request is in clean status"}]}
+
+
 class FakeApi:
-    def __init__(self, open_prs=None, commits=None, rules=None, graphql=None, fail=None):
+    def __init__(self, open_prs=None, commits=None, rules=None, graphql=None, fail=None,
+                 check_runs=None, merge=None):
         self.open_prs = open_prs or []
         self.commits = [commit("docs: one")] if commits is None else commits
         self.rules = RULES_READY if rules is None else rules
         self.graphql = graphql or {"data": {}}
         self.fail = fail or {}
+        self.check_runs = ALL_GREEN if check_runs is None else check_runs
+        self.merge = {"merged": True, "sha": "c" * 40} if merge is None else merge
         self.calls = []
 
     def __call__(self, method, path, token, body=None):
@@ -90,7 +104,14 @@ class FakeApi:
             return self.rules
         if path == "/graphql":
             return self.graphql
+        if method == "GET" and "/check-runs" in path:
+            return self.check_runs
+        if method == "PUT" and path.endswith("/merge"):
+            return self.merge
         raise AssertionError(path)
+
+    def merges(self):
+        return [c for c in self.calls if c[0] == "PUT" and c[1].endswith("/merge")]
 
     def posts(self, path_end):
         return [c for c in self.calls if c[0] == "POST" and c[1].endswith(path_end)]
@@ -157,13 +178,65 @@ class OpenPr(unittest.TestCase):
         self.assertIn("Resource not accessible", lines[-1])
         self.assertIn("Contents: Read and write", lines[-1])
 
-    def test_already_green_pull_request_is_not_a_failure(self):
-        fake = FakeApi(graphql={"errors": [{"message": "Pull request Pull request is in clean "
-                                                       "status"}]})
+    def test_already_green_routine_pr_is_merged_pinned_to_the_judged_commit(self):
+        fake = FakeApi(graphql=CLEAN)
         code, lines = run_opener(ENV, fake)
         self.assertEqual(code, 0, lines)
-        self.assertIn("already green", lines[-1])
-        self.assertEqual(len(fake.posts("/graphql")), 1)  # no merge attempted
+        self.assertIn("Merged (rebase) through the REST API", lines[-1])
+        (_, path, token, body), = fake.merges()
+        self.assertEqual((path, token), (f"/repos/{REPO}/pulls/5/merge", "write-token"))
+        self.assertEqual(body, {"merge_method": "rebase", "sha": "b" * 40})
+        reads = [c for c in fake.calls if "/check-runs" in c[1]]
+        self.assertEqual([(c[1], c[2]) for c in reads],
+                         [(f"/repos/{REPO}/commits/{'b' * 40}/check-runs?filter=all&per_page=100", "read-token")])
+
+    def test_already_green_pr_is_not_merged_unless_every_required_check_passed(self):
+        cases = {
+            "guard-base failed": runs(**{"build-and-test": "success", "guard-pr": "success",
+                                         "guard-base": "failure"}),
+            "a same-named pass does not hide a failure": runs(**{
+                "build-and-test": "success", "guard-pr": "success",
+                "guard-base": ["failure", "success"]}),
+            "a check missing": runs(**{"build-and-test": "success", "guard-pr": "success"}),
+            "a check still running": {"total_count": 3, "check_runs": [
+                {"name": "build-and-test", "status": "in_progress", "conclusion": None},
+                {"name": "guard-pr", "status": "completed", "conclusion": "success"},
+                {"name": "guard-base", "status": "completed", "conclusion": "success"}]},
+            "more runs than one page": {**ALL_GREEN, "total_count": 101},
+        }
+        for name, answer in cases.items():
+            with self.subTest(name):
+                fake = FakeApi(graphql=CLEAN, check_runs=answer)
+                code, lines = run_opener(ENV, fake)
+                self.assertEqual((code, fake.merges()), (0, []), lines)
+                self.assertIn("Not merged", lines[-1])
+
+    def test_already_green_pr_is_not_merged_when_checks_cannot_be_read(self):
+        fake = FakeApi(graphql=CLEAN, fail={f"/repos/{REPO}/commits/": 403})
+        code, lines = run_opener(ENV, fake)
+        self.assertEqual((code, fake.merges()), (0, []), lines)
+        self.assertIn("could not be read", lines[-1])
+
+    def test_rest_merge_refused_names_both_token_permissions(self):
+        fake = FakeApi(graphql=CLEAN, fail={f"/repos/{REPO}/pulls/5/merge": 403})
+        code, lines = run_opener(ENV, fake)
+        self.assertEqual(code, 1, lines)
+        self.assertIn("Contents: Read and write and Pull requests: Read and write", lines[-1])
+
+    def test_rest_merge_after_the_head_moved_is_left_to_the_next_run(self):
+        fake = FakeApi(graphql=CLEAN, fail={f"/repos/{REPO}/pulls/5/merge": 409})
+        code, lines = run_opener(ENV, fake)
+        self.assertEqual(code, 0, lines)
+        self.assertIn("head moved", lines[-1])
+
+    def test_rest_merge_not_done_fails(self):
+        fake = FakeApi(graphql=CLEAN, merge={"merged": False, "message": "no"})
+        self.assertEqual(run_opener(ENV, fake)[0], 1)
+
+    def test_flagged_green_pr_is_never_merged(self):
+        fake = FakeApi(graphql=CLEAN)
+        code, lines = run_opener(ENV, fake, flagged)
+        self.assertEqual((code, fake.merges(), fake.posts("/graphql")), (0, [], []), lines)
 
     def test_clean_status_with_another_error_still_fails(self):
         fake = FakeApi(graphql={"errors": [{"message": "Pull request is in clean status"},

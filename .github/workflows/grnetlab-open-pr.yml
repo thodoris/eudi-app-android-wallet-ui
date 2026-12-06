@@ -1,9 +1,11 @@
 # grnetlab: when the CI of a push to a feat/ branch starts, opens its pull request into the
 # default branch (the current grnetlab/<release>) and turns on auto-merge for a routine change
-# once that branch requires the checks; a flagged change (G8) never auto-merges
-# (grnetlab/tools/open_pr.py; merge flow in grnetlab/docs/COMMITS.md). The safeguard is not this
-# workflow but the required check guard-base, which fails for a flagged change so that only the
-# maintainer merges it (ruleset bypass); ADR 0003 names the one risk not yet ruled out.
+# once that branch requires the checks; a routine pull request that is already green it merges
+# itself, after reading every required check as passed on the judged commit. A flagged change
+# (G8) never auto-merges (grnetlab/tools/open_pr.py; merge flow in grnetlab/docs/COMMITS.md).
+# The safeguard is not this workflow but the required check guard-base, which fails for a
+# flagged change so that only the maintainer merges it (ruleset bypass; see ADR-0003,
+# Consequences).
 #
 # Safety: workflow_run runs this file and the script as the DEFAULT branch has them, never the
 # pushed branch's copy, so a branch cannot change what is done with the token. Nothing from the
@@ -29,6 +31,7 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  checks: read  # the required checks of an already-green pull request
 
 concurrency:
   group: grnetlab-open-pr-${{ github.event.workflow_run.head_branch }}
