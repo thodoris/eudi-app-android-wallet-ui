@@ -1,0 +1,49 @@
+/*
+ * Copyright (c) 2026 GRNET
+ *
+ * Licensed under the EUPL, Version 1.2 or - as soon they will be approved by the European
+ * Commission - subsequent versions of the EUPL (the "Licence"); You may not use this work
+ * except in compliance with the Licence.
+ *
+ * You may obtain a copy of the Licence at:
+ * https://joinup.ec.europa.eu/software/page/eupl
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the Licence is distributed on an "AS IS" basis, WITHOUT WARRANTIES OR CONDITIONS OF
+ * ANY KIND, either express or implied. See the Licence for the specific language
+ * governing permissions and limitations under the Licence.
+ */
+
+package gr.grnet.eudiwallet.buildlogic
+
+// What the app's flavour grnetlab is made of (grnetlab/docs/ARCHITECTURE.md, "The build"), as
+// plain values and functions so that they are tested without a Gradle build. AppPlugin applies
+// them.
+
+/** The flavour, in upstream's one flavour dimension, falling back to upstream's demo. */
+const val FLAVOR = "grnetlab"
+const val FLAVOR_DIMENSION = "contentType"
+const val UPSTREAM_FLAVOR = "demo"
+const val APP_ID = "gr.grnet.eudiwallet.lab"
+
+/** Upstream's recipe of the app module, applied before grnetlab.app. */
+const val APP_RECIPE = "project.android.application"
+
+/** Where base_tag is: the upstream release under our series, rewritten by each port. */
+const val PATHS_FILE = "grnetlab/upstream-paths.toml"
+
+private val BASE_TAG = Regex("""(?m)^base_tag = "Wallet/Demo_Version=([0-9.]+)-""")
+
+/** The upstream version in [pathsToml]: base_tag "Wallet/Demo_Version=2026.12.44-..." gives 2026.12.44. */
+fun upstreamVersion(pathsToml: String): String =
+    requireNotNull(BASE_TAG.find(pathsToml)?.groupValues?.get(1)) {
+        "grnetlab: no base_tag = \"Wallet/Demo_Version=<version>-...\" in $PATHS_FILE"
+    }
+
+/** The app's version name in our flavour. */
+fun versionName(upstreamVersion: String): String = "$upstreamVersion-$FLAVOR"
+
+/** Does the project at [path] join the app's flavour? Our adapters and screens do; core comes with them. */
+fun joinsApp(path: String): Boolean =
+    path.startsWith(":grnetlab-") &&
+        (path.endsWith(ModuleKind.ADAPTER.suffix) || path.endsWith(ModuleKind.FEATURE.suffix))
