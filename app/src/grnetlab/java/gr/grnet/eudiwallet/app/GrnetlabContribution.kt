@@ -18,6 +18,7 @@ package gr.grnet.eudiwallet.app
 
 import androidx.annotation.Keep
 import eu.europa.ec.assemblylogic.di.AppContribution
+import gr.grnet.eudiwallet.upstream.di.upstreamAdapterModule
 import org.koin.core.module.Module
 
 /**
@@ -27,5 +28,7 @@ import org.koin.core.module.Module
  */
 @Keep
 class GrnetlabContribution : AppContribution {
-    override val modules: List<Module> = emptyList()
+    override val modules: List<Module> = listOf(
+        upstreamAdapterModule,
+    )
 }

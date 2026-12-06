@@ -11,17 +11,17 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
 ## What works today
 - Branch `grnetlab/2026.12.44` is upstream's release `2026.12.44` (tag
   `Wallet/Demo_Version=2026.12.44-Demo_Build=44`). Upstream's wallet behaves as in that release;
-  one marked hook in upstream's wallet code (H3) lets our flavour add its own Koin modules, none
-  yet.
+  one marked hook in upstream's wallet code (H3) lets our flavour add its own Koin modules.
 - Its own flavour `grnetlab` (app ID `gr.grnet.eudiwallet.lab`, name "GRNET Wallet Lab")
-  installs beside the official app and behaves like upstream's `demo` flavour. Both apps handle
+  installs beside the official app and behaves like upstream's `demo` flavour: its one profile,
+  "Upstream demo", passes every setting of upstream's configuration through. Both apps handle
   the same links (`openid4vp://`, `openid-credential-offer://`, the issuer's return link), so
   with both installed Android asks which app opens one. Upstream's `demo` and `dev` flavours are
   unchanged.
 - The safeguards come first (2026-12): every change arrives by pull request with checks; see
   "How changes get in" below.
-- Planned, not built yet: named profiles (Upstream demo, Upstream dev, APTITUDE, WE BUILD, Lab)
-  chosen in a setup screen.
+- Planned, not built yet: more profiles (Upstream dev, APTITUDE, WE BUILD, Lab) chosen in a setup
+  screen.
 
 ## Branches
 | Branch | What it is |
