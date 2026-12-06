@@ -1,15 +1,21 @@
-# grnetlab: build and unit tests of the GRNET Wallet Lab fork. Upstream's own workflows
-# (code_coverage.yml, codeql.yml, sonar.yml) are disabled in this fork's Actions settings.
-# Phase 1 switches the build to the grnetlab flavour.
+# grnetlab: build and unit tests of the GRNET Wallet Lab fork, flavour grnetlab. Upstream's own
+# workflows (code_coverage.yml, codeql.yml, sonar.yml) are disabled in this fork's Actions settings.
+#
+# It runs once per commit, on the push: there is no pull_request trigger. A required check
+# matches the commit, so the push's run of build-and-test is the one a pull request needs.
+#
+# Tests: upstream's unit tests (testDemoDebugUnitTest), the app's tests in our flavour,
+# grnetlabCheck (each of our modules' tests and coverage minimum), and the tests of our build
+# logic, run as a build of their own (grnetlab/docs/adr/0004-*).
 #
 # The debug APK (arm64-v8a only) of a green run on a grnetlab/* or feat/* branch is kept for
 # 14 days as the artifact "wallet-apk", when the repository secret DEBUG_KEYSTORE_B64 is set:
 # the debug signing key of the maintainer's PC builds, so a CI build updates an installed PC
 # build. A feat/* APK lets a change be tried on a phone before it is merged.
 #
-# On a feat/* push and on a pull request, a change that touches only files the app build never
-# reads (documentation, ADRs, the guard and its Python tests, the session hooks, the other
-# grnetlab workflows; the list is in grnetlab/tools/build_needed.py) skips Gradle: the job still
+# On a feat/* push, a change that touches only files the app build never reads (documentation,
+# ADRs, the guard and its Python tests, the session hooks, the other grnetlab workflows; the
+# list is in grnetlab/tools/build_needed.py) skips Gradle: the job still
 # passes, so the required check build-and-test reports and the PR opener (which starts with this
 # workflow) still runs. A push to grnetlab/* (a merge) always builds and keeps its APK. The
 # Gradle steps run unless the check answered build=false, so any doubt builds.
@@ -18,7 +24,6 @@ name: grnetlab CI
 on:
   push:
     branches: ["grnetlab/**", "feat/**"]
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -41,8 +46,7 @@ jobs:
         id: need
         env:
           EVENT: ${{ github.event_name }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
           REF_NAME: ${{ github.ref_name }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: python3 grnetlab/tools/build_needed.py
@@ -80,18 +84,22 @@ jobs:
 
       - name: Build the debug APK (arm64-v8a)
         if: steps.need.outputs.build != 'false'
-        run: ./gradlew --no-daemon --init-script grnetlab/ci/abi-arm64.init.gradle :app:assembleDemoDebug
+        run: ./gradlew --no-daemon --init-script grnetlab/ci/abi-arm64.init.gradle :app:assembleGrnetlabDebug
 
       - name: Unit tests
         if: steps.need.outputs.build != 'false'
-        run: ./gradlew --no-daemon testDemoDebugUnitTest
+        run: ./gradlew --no-daemon testDemoDebugUnitTest :app:testGrnetlabDebugUnitTest grnetlabCheck
+
+      - name: Build logic tests
+        if: steps.need.outputs.build != 'false'
+        run: ./gradlew --no-daemon -p grnetlab/build-logic check
 
       - name: Keep the APK (14 days)
-        if: steps.need.outputs.build != 'false' && env.HAVE_DEBUG_KEY == '1' && github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/grnetlab/') || startsWith(github.ref, 'refs/heads/feat/'))
+        if: steps.need.outputs.build != 'false' && env.HAVE_DEBUG_KEY == '1' && (startsWith(github.ref, 'refs/heads/grnetlab/') || startsWith(github.ref, 'refs/heads/feat/'))
         uses: actions/upload-artifact@v7.0.2
         with:
           name: wallet-apk
-          path: app/build/outputs/apk/demo/debug/*.apk
+          path: app/build/outputs/apk/grnetlab/debug/*.apk
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
