@@ -10,13 +10,16 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
 
 ## What works today
 - Branch `grnetlab/2026.12.44` is upstream's release `2026.12.44` (tag
-  `Wallet/Demo_Version=2026.12.44-Demo_Build=44`) with no wallet code changed yet. It builds and
-  behaves exactly like upstream's `demo` flavour.
+  `Wallet/Demo_Version=2026.12.44-Demo_Build=44`) with no wallet code changed yet.
+- Its own flavour `grnetlab` (app ID `gr.grnet.eudiwallet.lab`, name "GRNET Wallet Lab")
+  installs beside the official app and behaves like upstream's `demo` flavour. Both apps handle
+  the same links (`openid4vp://`, `openid-credential-offer://`, the issuer's return link), so
+  with both installed Android asks which app opens one. Upstream's `demo` and `dev` flavours are
+  unchanged.
 - The safeguards come first (2026-12): every change arrives by pull request with checks; see
   "How changes get in" below.
-- Planned, not built yet: an own flavour `grnetlab` (app ID `gr.grnet.eudiwallet.lab`, name
-  "GRNET Wallet Lab") that installs beside the official app, and named profiles (Upstream demo,
-  Upstream dev, APTITUDE, WE BUILD, Lab) chosen in a setup screen.
+- Planned, not built yet: named profiles (Upstream demo, Upstream dev, APTITUDE, WE BUILD, Lab)
+  chosen in a setup screen.
 
 ## Branches
 | Branch | What it is |
@@ -69,24 +72,29 @@ cd eudi-app-android-wallet-ui
 git switch grnetlab/2026.12.44
 ```
 
-Build the debug APK:
+Build the debug APK of our flavour:
 ```bash
-./gradlew :app:assembleDemoDebug
+./gradlew :app:assembleGrnetlabDebug
 ```
 Expected: `BUILD SUCCESSFUL` after several minutes; the APK is in
-`app/build/outputs/apk/demo/debug/`.
+`app/build/outputs/apk/grnetlab/debug/`. Upstream's own app: `:app:assembleDemoDebug`.
 
-Run the unit tests:
+Run the unit tests (upstream's, the app's in our flavour, and our checks):
 ```bash
-./gradlew testDemoDebugUnitTest
+./gradlew testDemoDebugUnitTest :app:testGrnetlabDebugUnitTest grnetlabCheck
 ```
-Expected: `BUILD SUCCESSFUL`. Reports: `*/build/reports/tests/testDemoDebugUnitTest/index.html`.
+```bash
+./gradlew -p grnetlab/build-logic check
+```
+Expected: `BUILD SUCCESSFUL` for both. Reports: `*/build/reports/tests/*/index.html`.
+`grnetlabCheck` runs the tests of each of our modules, with their coverage minimum; the second
+command tests our build logic (`grnetlab/docs/adr/0004-module-build-rules.md`).
 
-The same two commands run on every push in GitHub Actions (`.github/workflows/grnetlab-ci.yml`),
-except on a `feat/` push or a pull request that touches only files the app build never reads
-(documentation, ADRs, the guard's tools and tests, the session hooks; list in
-`grnetlab/tools/build_needed.py`): then the check passes without a build and keeps no APK. A
-merge into `grnetlab/<version>` always builds and keeps its APK.
+The same commands run on every push in GitHub Actions (`.github/workflows/grnetlab-ci.yml`),
+once per commit (not again for the pull request), except on a `feat/` push that touches only
+files the app build never reads (documentation, ADRs, the guard's tools and tests, the session
+hooks; list in `grnetlab/tools/build_needed.py`): then the check passes without a build and
+keeps no APK. A merge into `grnetlab/<version>` always builds and keeps its APK.
 There the build adds `--init-script grnetlab/ci/abi-arm64.init.gradle`, so its APK carries
 native code for `arm64-v8a` phones only (about 270 MB smaller; an x86_64 emulator cannot run it).
 
