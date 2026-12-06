@@ -1,0 +1,129 @@
+/*
+ * Copyright (c) 2026 GRNET
+ *
+ * Licensed under the EUPL, Version 1.2 or - as soon they will be approved by the European
+ * Commission - subsequent versions of the EUPL (the "Licence"); You may not use this work
+ * except in compliance with the Licence.
+ *
+ * You may obtain a copy of the Licence at:
+ * https://joinup.ec.europa.eu/software/page/eupl
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the Licence is distributed on an "AS IS" basis, WITHOUT WARRANTIES OR CONDITIONS OF
+ * ANY KIND, either express or implied. See the Licence for the specific language
+ * governing permissions and limitations under the Licence.
+ */
+
+package gr.grnet.eudiwallet.app
+
+import android.app.Application
+import eu.europa.ec.businesslogic.controller.storage.PrefsController
+import eu.europa.ec.corelogic.config.WalletCoreConfig
+import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.core.Koin
+import org.koin.core.KoinApplication
+import org.koin.core.annotation.KoinInternalApi
+import org.koin.core.context.loadKoinModules
+import org.koin.core.context.stopKoin
+import org.koin.core.module.Module
+import org.koin.core.module.flatten
+import org.koin.core.qualifier.Qualifier
+import org.koin.dsl.module
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.lang.reflect.Proxy
+import kotlin.reflect.KClass
+
+/**
+ * The composition test (A5): starts the wallet's Koin graph as the app does, through upstream's
+ * setupKoin with hook H3, and checks what our modules change in it. setupKoin and upstream's
+ * module list are internal to assembly-logic, so they are reached by their JVM names; a port
+ * that renames them fails here. As in upstream's own graph test, the wallet's Application is
+ * replaced by a plain one, and the encrypted preferences, which need the Android Keystore, by
+ * an inert stand-in.
+ */
+@OptIn(KoinInternalApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
+class CompositionTest {
+    private lateinit var koin: Koin
+
+    @Before
+    fun start() {
+        val setupKoin = assembly.getMethod("setupKoin", Application::class.java)
+        koin = (setupKoin.invoke(null, RuntimeEnvironment.getApplication()) as KoinApplication).koin
+        loadKoinModules(module { single<PrefsController> { inert() } })
+    }
+
+    @After
+    fun stop() {
+        stopKoin()
+    }
+
+    @Test
+    fun hookH3LoadsOurModulesAfterUpstreams() {
+        assertTrue(koin.get<WalletCoreConfig>() is ProfileWalletCoreConfig)
+    }
+
+    @Test
+    fun weReplaceExactlyTheAllowedUpstreamBindings() {
+        val upstreamModules = (assembly.getMethod("getEudiWalletModules").invoke(null) as List<*>)
+            .filterIsInstance<Module>()
+
+        assertEquals(ALLOWED_REPLACEMENTS, bindings(upstreamModules) intersect bindings(ourModules()))
+    }
+
+    @Test
+    fun everyDefinitionOfOursResolves() {
+        definitions(ourModules()).forEach { definition ->
+            val instance = koin.get<Any>(definition.primaryType, definition.qualifier)
+            assertTrue(
+                "${definition.primaryType} resolves to a wrong type",
+                definition.primaryType.isInstance(instance),
+            )
+        }
+    }
+
+    private fun ourModules(): List<Module> = GrnetlabContribution().modules
+
+    private fun definitions(modules: List<Module>) =
+        flatten(modules).flatMap { it.mappings.values }.map { it.beanDefinition }.distinct()
+
+    /** Every type a definition binds, with its qualifier: what a later module would replace. */
+    private fun bindings(modules: List<Module>): Set<Pair<KClass<*>, Qualifier?>> =
+        definitions(modules).flatMap { definition ->
+            (listOf(definition.primaryType) + definition.secondaryTypes).map { it to definition.qualifier }
+        }.toSet()
+
+    private companion object {
+        val assembly: Class<*> = Class.forName("eu.europa.ec.assemblylogic.di.AssemblyModuleKt")
+
+        /** The upstream bindings our modules replace on purpose (grnetlab/docs/ARCHITECTURE.md, A5). */
+        val ALLOWED_REPLACEMENTS: Set<Pair<KClass<*>, Qualifier?>> = setOf(WalletCoreConfig::class to null)
+
+        /**
+         * A stand-in whose methods do nothing and return null, false or zero. Suspend methods,
+         * such as all of PrefsController's, return null: nothing may call one while the graph starts.
+         */
+        inline fun <reified T : Any> inert(): T = Proxy.newProxyInstance(
+            T::class.java.classLoader,
+            arrayOf(T::class.java),
+        ) { proxy, method, args ->
+            when {
+                method.name == "equals" && method.parameterCount == 1 -> proxy === args?.get(0)
+                method.name == "hashCode" && method.parameterCount == 0 -> System.identityHashCode(proxy)
+                method.name == "toString" && method.parameterCount == 0 -> "inert ${T::class.simpleName}"
+                method.returnType.isPrimitive && method.returnType != Void.TYPE ->
+                    java.lang.reflect.Array.get(java.lang.reflect.Array.newInstance(method.returnType, 1), 0)
+                else -> null
+            }
+        } as T
+    }
+}

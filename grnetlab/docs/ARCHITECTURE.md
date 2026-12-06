@@ -98,8 +98,9 @@ Our Koin modules are listed in one place, in a fixed order: `GrnetlabContributio
 H3 loads them after upstream's; upstream's demo and dev name no contribution. A test in
 `app/src/testGrnetlab/` checks that the flavour names exactly this one. Contributors to lists
 (navigation graphs, Settings entries) have an explicit order and names; our routes start with
-`GRNETLAB_`. The composition test (A5) will list the exact upstream bindings we replace and fail
-on any other (planned, Phase 1).
+`GRNETLAB_`. The composition test (A5, `CompositionTest` in `app/src/testGrnetlab/`) starts the
+graph through upstream's `setupKoin` with H3, checks that our modules are loaded and resolve, and
+lists the exact upstream bindings we replace (now only `WalletCoreConfig`); any other fails it.
 
 ## Extension points in upstream code (hooks)
 Each hook is its own `hook:` commit at the bottom of the series. The full list, with line budgets
@@ -163,7 +164,7 @@ Our code is stricter than some upstream code (rule G5): constructor injection on
 | A2 | Adapters never use upstream screen code (`eu.europa.ec.*feature`) | guard | Phase 1 |
 | A3 | Dependency directions; `when (profile)` only in wiring | our build logic; Konsist tests (later) | Phase 1 |
 | A4 | Upstream's patterns (see "Patterns"); libraries in our own version list | review (the reviewer agent); G8 for libraries | Phase 1 |
-| A5 | Our Koin graph resolves with upstream's real module list; we replace only the expected bindings | composition test | Phase 1 |
+| A5 | Our Koin graph resolves with upstream's real module list; we replace only the expected bindings | composition test (`CompositionTest`) | Phase 1 |
 | T1 | A test per profile that builds its final wallet configuration | unit tests | Phase 3 |
 | T2 | Unit tests cover at least 80 % of the lines of each core module | Kover (our build logic) | Phase 1 |
 
