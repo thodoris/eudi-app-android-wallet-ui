@@ -5,9 +5,9 @@ own architecture is described in its [README](../../README.md) and [wiki](../../
 covers only what this fork adds. Decisions are in [adr/](adr/); commit and PR rules in
 [COMMITS.md](COMMITS.md).
 
-**State (2026-12-06):** the flavour `grnetlab` and our build rules exist; no wallet code of ours
-exists yet. This file describes the structure every change must follow from the first module on.
-"Planned" marks what is not built.
+**State (2026-12-07):** the flavour `grnetlab`, our build rules, hook H3 and the wiring point
+exist; no wallet code of ours exists yet. This file describes the structure every change must
+follow from the first module on. "Planned" marks what is not built.
 
 ## Principles
 1. **Upstream stays upstream.** Upstream's code and its `demo` configuration compile unchanged.
@@ -86,10 +86,13 @@ Our build logic fails the build on any other dependency (`ModuleRules.kt`, ADR-0
 - Only wiring code (Koin modules) decides by profile; `when (profile)` appears nowhere else.
 
 ### One wiring point
-Our Koin modules are listed in one place, in `app/src/grnetlab/`, in a fixed order, and found
-through one ServiceLoader entry (hook H3). Contributors to lists (navigation graphs, Settings
-entries) have an explicit order and names; our routes start with `GRNETLAB_`. A test lists the
-exact upstream bindings we replace and fails on any other. (Planned, Phase 1.)
+Our Koin modules are listed in one place, in a fixed order: `GrnetlabContribution` in
+`app/src/grnetlab/`, the flavour's one `META-INF/services` entry for hook H3's `AppContribution`.
+H3 loads them after upstream's; upstream's demo and dev name no contribution. A test in
+`app/src/testGrnetlab/` checks that the flavour names exactly this one. Contributors to lists
+(navigation graphs, Settings entries) have an explicit order and names; our routes start with
+`GRNETLAB_`. The composition test (A5) will list the exact upstream bindings we replace and fail
+on any other (planned, Phase 1).
 
 ## Extension points in upstream code (hooks)
 Each hook is its own `hook:` commit at the bottom of the series. The full list, with line budgets
@@ -99,7 +102,7 @@ and anchors, is [`upstream-paths.toml`](../upstream-paths.toml).
 | --- | --- | --- | --- |
 | H1 | `settings.gradle.kts`, in `pluginManagement { }` and after `rootProject.name` | include our build logic; apply our settings script | in |
 | H2 | `app/build.gradle.kts`, in `plugins { }` | name our plugin `grnetlab.app` (the flavour) | in |
-| H3 | `AssemblyModule.kt` | a small contract (Koin modules, navigation graphs) found through `ServiceLoader`; load the contributed Koin modules after upstream's, inside `startKoin { }` | planned, Phase 1 |
+| H3 | `AssemblyModule.kt` | a small contract (Koin modules, navigation graphs) found through `ServiceLoader`; load the contributed Koin modules after upstream's, inside `startKoin { }` | in (`upstream-paths.toml` still says `planned` until its next change) |
 | H4 | `MainActivity.kt` | include the contributed navigation graphs | planned, Phase 3 |
 | H5 | Settings (`SettingsItemUi`, `SettingsInteractor`, `SettingsViewModel`) | one enum value, one default method, one `when` branch; our Koin module wraps upstream's interactor | planned, Phase 3 |
 
