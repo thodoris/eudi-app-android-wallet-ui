@@ -17,6 +17,7 @@
 package gr.grnet.eudiwallet.app
 
 import eu.europa.ec.assemblylogic.di.AppContribution
+import gr.grnet.eudiwallet.upstream.di.upstreamAdapterModule
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.util.ServiceLoader
@@ -29,5 +30,10 @@ class GrnetlabContributionTest {
             .map { it.javaClass }
 
         assertEquals(listOf(GrnetlabContribution::class.java), found)
+    }
+
+    @Test
+    fun theWiringPointListsOurModulesInOrder() {
+        assertEquals(listOf(upstreamAdapterModule), GrnetlabContribution().modules)
     }
 }
