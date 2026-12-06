@@ -5,9 +5,10 @@ own architecture is described in its [README](../../README.md) and [wiki](../../
 covers only what this fork adds. Decisions are in [adr/](adr/); commit and PR rules in
 [COMMITS.md](COMMITS.md).
 
-**State (2026-12-07):** the flavour `grnetlab`, our build rules, hook H3 and the wiring point
-exist; no wallet code of ours exists yet. This file describes the structure every change must
-follow from the first module on. "Planned" marks what is not built.
+**State (2026-12-07):** the flavour `grnetlab`, our build rules, hook H3, the wiring point and the
+first platform modules exist; the only profile is "Upstream demo", which changes nothing. This
+file describes the structure every change must follow from the first module on. "Planned" marks
+what is not built.
 
 ## Principles
 1. **Upstream stays upstream.** Upstream's code and its `demo` configuration compile unchanged.
@@ -62,14 +63,18 @@ A module is a folder `grnetlab/platform/<name>` or `grnetlab/<pilots|derived|lab
 with a `build.gradle.kts`; it becomes `:grnetlab-<name>` (ADR-0004). Its `plugins { }` block
 names upstream's recipe first, then ours.
 
-Planned platform modules (Kotlin package `gr.grnet.eudiwallet`):
+Platform modules (Kotlin package `gr.grnet.eudiwallet`):
 - `:grnetlab-profile-core`: profile model (closed types, stable ids), built-in profiles, the
-  switch rules behind interfaces.
-- `:grnetlab-trust-core`: trust settings as our own types, certificate checks with
+  store's rules behind the interface `ProfileStorage`; later the switch rules. Built: the model
+  with "Upstream demo" and the store's rules.
+- Planned: `:grnetlab-trust-core`: trust settings as our own types, certificate checks with
   `java.security`; knows nothing about profiles.
 - `:grnetlab-upstream-adapter`: our `WalletCoreConfig` wrapper (delegation), our `ConfigLogic`
-  wrapper, the profile store, the restart, the profile switcher, our Koin modules.
-- `:grnetlab-setup-feature`: the setup screen, the Settings entry, the diagnostics card.
+  wrapper, the profile store on the phone, the restart, the profile switcher, our Koin modules.
+  Built: `ProfileStorageImpl` (SharedPreferences, `commit()`), `ProfileWalletCoreConfig` and
+  `upstreamAdapterModule`, which binds the active profile and replaces upstream's
+  `WalletCoreConfig`.
+- Planned: `:grnetlab-setup-feature`: the setup screen, the Settings entry, the diagnostics card.
 
 Pilots, derived features and lab follow the same rule: a core part and, only if they touch
 upstream or wallet-core, an adapter part.
@@ -83,7 +88,9 @@ Our build logic fails the build on any other dependency (`ModuleRules.kt`, ADR-0
 - Pilots, derived and lab → platform → upstream. A pilot, derived feature or experiment uses
   only platform modules and its own unit's. Nothing but the app depends on pilot or lab code.
 - Trust code knows nothing about profiles.
-- Only wiring code (Koin modules) decides by profile; `when (profile)` appears nowhere else.
+- Only wiring code decides by profile; `when (profile)` appears nowhere else. Wiring code is our
+  Koin modules and the adapters' configuration wrappers (`ProfileWalletCoreConfig`), which map a
+  profile's choices onto upstream's settings in one place.
 
 ### One wiring point
 Our Koin modules are listed in one place, in a fixed order: `GrnetlabContribution` in

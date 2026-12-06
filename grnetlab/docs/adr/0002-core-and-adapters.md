@@ -58,3 +58,13 @@ recorded in a new ADR.
 Not chosen at any step: registering our module under one of upstream's logic names. It works
 today, because only that check reads the setting, but it mislabels the module, and any later
 upstream use of the setting would treat ours as that module.
+
+## Update 2026-12-07: built as decided
+The first two platform modules follow this decision:
+- `:grnetlab-profile-core` (core) holds the profile model, "Upstream demo" and the profile
+  store's rules. The store's storage is the interface `ProfileStorage` in core (step 2 above), so
+  the rules are tested on the JVM.
+- `:grnetlab-upstream-adapter` (adapter) implements `ProfileStorage` with SharedPreferences and
+  wraps upstream's `WalletCoreConfig` by delegation. It depends on upstream's `core-logic` and
+  `resources-logic`, whose `ResourceProvider` upstream's `provideWalletCoreConfig` takes.
+- Steps 3 to 6 are not used.
