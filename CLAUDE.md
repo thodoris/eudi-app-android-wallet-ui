@@ -5,8 +5,8 @@ into this folder as `grnetlab/notes/` and loaded through `CLAUDE.local.md`; git 
 
 - If `grnetlab/notes/` is missing, the guide is not loaded. Stop and ask Thodoris to run
   `~/src/thodoris/eudi-app-android-wallet-ui-notes/tools/link-fork.sh` (after cloning that repo).
-- Until then: never run `./gradlew` on the devbox (6 GB RAM; the build needs about 10 GB), and
-  change nothing.
+- Until then: never run `./gradlew` on the devbox (6 GB RAM; Gradle asks for an 8 GB heap, about
+  10 GB free), and change nothing.
 
 ## Code rules
 Ids match the checks in `grnetlab/docs/ARCHITECTURE.md`. Read it, `grnetlab/docs/COMMITS.md`
@@ -31,6 +31,9 @@ and `grnetlab/docs/adr/` before changing code.
   `when (profile)` only in wiring code.
 - A4 Upstream's patterns: view model → interactor → controller, interface + `Impl`, Koin DSL in
   `di/`. Libraries we add go in `grnetlab/gradle/grnetlab.versions.toml`, never upstream's catalog.
+- A new module is a folder `grnetlab/platform/<name>` or `grnetlab/<area>/<unit>/<name>`
+  ending in `-core`, `-adapter` or `-feature`; its `plugins { }` names upstream's recipe, then
+  `grnetlab.<kind>` (ADR-0004), which checks A1, A3, warnings and the core coverage minimum.
 - S1 detekt (`grnetlab/quality/`) passes on our Kotlin; no compiler warnings in our modules.
 - Check a library API in its source at the pinned version, not from memory.
 
