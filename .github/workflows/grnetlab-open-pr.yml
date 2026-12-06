@@ -9,12 +9,14 @@
 # pushed branch's copy, so a branch cannot change what is done with the token. Nothing from the
 # pushed branch is checked out or run: its commits are fetched as data and judged by the default
 # branch's guard; its name is passed as data and checked by the script.
-# The token is GRNETLAB_PR_TOKEN: fine-grained, this repository only, Pull requests read and
-# write. It is a secret of the environment grnetlab-pr, whose only deployment branch is the
-# current default branch, named exactly: a workflow_run job runs on the default branch and may
-# use it; a pushed branch's own workflows may not, nor may a newly pushed grnetlab/x branch (a
-# repository secret would reach them all). A pull request opened with the workflow's own token
-# would start no checks.
+# The token is GRNETLAB_PR_TOKEN: fine-grained, this repository only, Contents and Pull requests
+# read and write. It acts as the maintainer (a bypass actor): it could push to unprotected branches,
+# make tags and releases, and merge pull requests, but not push to grnetlab/* or change workflows
+# (ADR 0003). It is a secret of the environment grnetlab-pr, whose only deployment branch is the
+# current default branch, named exactly: a workflow_run job runs on the default branch and may use
+# it; a pushed branch's own workflows may not, nor may a newly pushed grnetlab/x branch (a
+# repository secret would reach them all). A pull request opened with the workflow's own token would
+# start no checks.
 # A change to this file is a change to the checks: only the maintainer merges it (G8).
 name: grnetlab open PR
 

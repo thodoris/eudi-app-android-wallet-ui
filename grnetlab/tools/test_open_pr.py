@@ -150,10 +150,25 @@ class OpenPr(unittest.TestCase):
         self.assertIn("could not be read", lines[-1])
 
     def test_auto_merge_error_fails(self):
-        fake = FakeApi(graphql={"errors": [{"message": "Resource not accessible"}]})
+        fake = FakeApi(graphql={"errors": [{"message": "Resource not accessible by personal "
+                                                       "access token"}]})
         code, lines = run_opener(ENV, fake)
         self.assertEqual(code, 1)
         self.assertIn("Resource not accessible", lines[-1])
+        self.assertIn("Contents: Read and write", lines[-1])
+
+    def test_already_green_pull_request_is_not_a_failure(self):
+        fake = FakeApi(graphql={"errors": [{"message": "Pull request Pull request is in clean "
+                                                       "status"}]})
+        code, lines = run_opener(ENV, fake)
+        self.assertEqual(code, 0, lines)
+        self.assertIn("already green", lines[-1])
+        self.assertEqual(len(fake.posts("/graphql")), 1)  # no merge attempted
+
+    def test_clean_status_with_another_error_still_fails(self):
+        fake = FakeApi(graphql={"errors": [{"message": "Pull request is in clean status"},
+                                           {"message": "Something else"}]})
+        self.assertEqual(run_opener(ENV, fake)[0], 1)
 
     def test_auto_merge_already_on_is_left_alone(self):
         fake = FakeApi(open_prs=[AUTO_ON_PR])
