@@ -42,8 +42,8 @@ The two jars are downloaded once from GitHub's release page into
 in this script. Needs Java 17 or newer, curl and sha256sum.
 
 Moving to a new detekt version: change VERSION and both SHA-256 values (the release page lists
-them), run this script, fix or discuss the new findings. It is a change to the checks: the pull
-request waits for the label ok-to-merge.
+them), run this script, fix or discuss the new findings. It is a change to the checks: only the
+maintainer merges the pull request.
 EOF
 }
 

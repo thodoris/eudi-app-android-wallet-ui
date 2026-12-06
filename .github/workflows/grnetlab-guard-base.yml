@@ -5,17 +5,23 @@
 # code from the pull request. It checks out the base branch only, fetches the pull request's
 # commits as git objects, and the guard reads them as data (git diff, git show; G7, the only
 # check that reads files, skips here). Read-only token, no secrets, no credentials kept.
-# Any change to this file waits for the label ok-to-merge (G8).
+# A change to this file is a change to the checks: only the maintainer merges it (G8).
 #
 # GitHub runs a pull_request_target workflow as the base branch has it: it starts with the first
 # pull request whose base already contains this file and the guard. The job name guard-base is
 # the required check in the grnetlab/* ruleset.
+#
+# With --ci a WAIT fails this check: a flagged change (G8), a weakened check (G3) or code without
+# tests (G6) does not merge by itself, auto-merge included. The maintainer merges it with the
+# ruleset's bypass ("For pull requests only"); there is no label to add, so none can be forged.
+# Not yet ruled out: a same-named passing check from the branch's own workflow (ADR 0003).
+# It also runs on edited: a changed base is judged again.
 name: grnetlab guard (base)
 
 on:
   pull_request_target:
     branches: ["grnetlab/**"]
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -49,9 +55,8 @@ jobs:
           git fetch --no-tags "$REPO_URL" "+refs/pull/${PR_NUMBER}/head:refs/remotes/pr/head"
           test "$(git rev-parse refs/remotes/pr/head)" = "$HEAD_SHA"
 
-      - name: Guard (base branch's rules, labels count)
+      - name: Guard (base branch's rules; a WAIT fails)
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-        run: python3 grnetlab/tools/guard.py --base "$BASE_SHA" --head "$HEAD_SHA" --labels "$LABELS" --ci --summary "$GITHUB_STEP_SUMMARY"
+        run: python3 grnetlab/tools/guard.py --base "$BASE_SHA" --head "$HEAD_SHA" --ci --summary "$GITHUB_STEP_SUMMARY"

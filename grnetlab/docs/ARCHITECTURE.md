@@ -124,12 +124,12 @@ Our code is stricter than some upstream code (rule G5): constructor injection on
 | --- | --- | --- | --- |
 | G1 | Upstream files change only as `upstream-paths.toml` allows, within budget, marked | guard | Phase 0.5 |
 | G2 | Commit prefix and lines; exactly one parent per commit | guard, commit-msg hook | Phase 0.5 |
-| G3 | No new suppressions, ignores, baselines or exclusions; no deleted tests; no edits to checks without `ok-to-merge` | guard, run from the base branch | Phase 0.5 |
+| G3 | No new suppressions, ignores, baselines or exclusions; no deleted tests; otherwise only the maintainer merges | guard, run from the base branch | Phase 0.5 |
 | G4 | Licence header and package in new Kotlin files | guard | Phase 0.5 |
 | G5 | No `runBlocking`, `GlobalScope`, `KoinComponent`, `inject()`, `KoinPlatform` in our code | guard, detekt | Phase 0.5 |
 | G6 | Changed code comes with changed or new tests | guard | Phase 0.5 |
 | G7 | No secrets | pre-commit hooks, in CI on our paths | Phase 0.5 |
-| G8 | The three kinds of change that wait for `ok-to-merge` | guard | Phase 0.5 |
+| G8 | The three kinds of change only the maintainer merges (ruleset bypass), not by themselves (one risk not yet ruled out, ADR 0003) | guard, run from the base branch | Phase 0.5 |
 | S1 | detekt (with its ktlint rules) on our Kotlin; no compiler warnings in our modules | `grnetlab/tools/detekt.sh` (configuration `grnetlab/quality/detekt.yml`), compiler | Phase 0.5 / 1 |
 | A1 | Core modules depend on no Android, upstream or wallet-core code | compiler, dependency check | Phase 1 |
 | A2 | Adapters never import upstream screen code | guard | Phase 1 |
@@ -138,16 +138,17 @@ Our code is stricter than some upstream code (rule G5): constructor injection on
 | T1 | A test per hook; a test per profile that builds its final wallet configuration | unit tests | Phase 1 / 3 |
 
 The guard (`python3 grnetlab/tools/guard.py`, see `--help`) prints one line per check: PASS,
-FAIL, WAIT (needs the label `ok-to-merge`) or SKIP. SKIP means the check did not run; it never
-counts as PASS. It reads only git objects, so it can check a pull request without running its
-code; its tests (`grnetlab/tools/test_guard.py`) prove each check refuses a deliberate violation.
+FAIL, WAIT (only the maintainer merges it, with the ruleset's bypass; in the required check
+`guard-base` a WAIT fails) or SKIP. SKIP means the check did not run; it never counts as PASS.
+It reads only git objects, so it can check a pull request without running its code; its tests
+(`grnetlab/tools/test_guard.py`) prove each check refuses a deliberate violation.
 
 Claude Code sessions in this repository run hooks (`.claude/settings.json`,
 `.claude/hooks/grnetlab_hooks.py`; `--help` lists each one) that apply the same rules while the
 code is written, from the guard's own definitions:
 - before an edit: a question before an upstream file off the hook list, or the personal
   settings file `.claude/settings.local.json`, is changed (check files do not ask: their pull
-  request waits for `ok-to-merge`); the rules for the area, once per session;
+  request is merged only by the maintainer); the rules for the area, once per session;
 - after an edit of our Kotlin: G4, G5 and detekt on that file;
 - before a push: the report of the read-only reviewer agent
   (`.claude/agents/grnetlab-reviewer.md`) for the commit each pushed branch points to;
@@ -169,7 +170,8 @@ A change is done when:
 - upstream files changed only within the listed hooks and budgets;
 - a decision that shapes the code is an ADR in the same PR;
 - this file, `upstream-paths.toml` and the README are still true;
-- for the three flagged kinds, the maintainer added `ok-to-merge`.
+- for the three flagged kinds (and a G3 or G6 WAIT), the maintainer merges it with the ruleset's
+  bypass after reading the checks.
 
 A release (a new `grnetlab/<version>` or a port) is done when, in addition, the port routine's
 checks pass, the app passes the phone check list, and the state is tagged
