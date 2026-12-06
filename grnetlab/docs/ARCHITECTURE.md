@@ -143,6 +143,12 @@ FAIL, WAIT (only the maintainer merges it, with the ruleset's bypass; in the req
 It reads only git objects, so it can check a pull request without running its code; its tests
 (`grnetlab/tools/test_guard.py`) prove each check refuses a deliberate violation.
 
+Pull requests open themselves and routine ones merge themselves (ADR 0003, COMMITS.md):
+`grnetlab-open-pr.yml` runs `grnetlab/tools/open_pr.py` from the default branch, using the
+token kept in the environment `grnetlab-pr` (only the current release branch may use it) under
+the name `GRNETLAB_PR_TOKEN`. It runs no code from a pull request; its tests are
+`grnetlab/tools/test_open_pr.py`.
+
 Claude Code sessions in this repository run hooks (`.claude/settings.json`,
 `.claude/hooks/grnetlab_hooks.py`; `--help` lists each one) that apply the same rules while the
 code is written, from the guard's own definitions:
