@@ -82,3 +82,21 @@ has it and can read secrets ("Events that trigger workflows", workflow_run).
   pushed branch's own workflow, as above.
 - The label, accepted only if the timeline shows the maintainer added it after the last push:
   same clicks, more code in the security path.
+
+## Update 2026-12-06: already-green pull requests, and CI once per commit
+- A routine pull request that is already green when the opener runs (its checks finished
+  first; GitHub then refuses auto-merge) is merged by the opener itself: `PUT .../merge`,
+  rebase, with `sha` pinned to the commit the guard judged. The token acts as a bypass actor, so
+  GitHub would not stop that merge past a failed check. The opener therefore first reads the
+  commit's check runs (the workflow's own token, `checks: read`). It merges only if each of
+  `build-and-test`, `guard-pr` and `guard-base` has run and every run of that name succeeded.
+  Otherwise the pull request stays open. A flagged change is never merged this way: G8 judges it
+  first, and a G3 or G6 WAIT fails `guard-base`. A refused merge (403) names both permissions the
+  token needs. The previous text, "the maintainer merges it by hand", no longer holds; so the
+  opener now calls a merge itself.
+- `grnetlab-ci.yml` runs on the push only, not also on the pull request: a required check
+  matches the commit, so the push's `build-and-test` is the one the pull request needs, and each
+  commit builds once. What is given up: the build of the pull request merged with the current
+  base. A pull request green on an older base can merge and break the release branch; the
+  merge's own push build shows it at once (a push to `grnetlab/*` always builds), and the next
+  pull request fixes it. The ruleset does not require branches to be up to date.
