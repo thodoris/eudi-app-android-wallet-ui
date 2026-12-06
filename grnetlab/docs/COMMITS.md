@@ -9,18 +9,24 @@ checks all of it (checks G2 and G8 in [ARCHITECTURE.md](ARCHITECTURE.md)).
    the default branch (the current `grnetlab/<version>`) (`grnetlab/tools/open_pr.py`). It runs
    as the default branch has it, with a token kept in the environment `grnetlab-pr`
    (`GRNETLAB_PR_TOKEN`: this repository only, contents and pull requests).
-3. The required checks run: `build-and-test`, `guard-pr`, `guard-base`.
+3. The required checks run: `build-and-test` (on the push, once per commit), `guard-pr`,
+   `guard-base`.
 4. A routine change merges by itself when they are green (auto-merge, "Rebase and merge"), so
-   history stays a straight line. Auto-merge is on only while the default branch requires those
-   three checks. Each push, and each re-run of a push's CI, turns it back on: to hold a routine
-   PR, close it and push no more to the branch (the next push opens a new PR).
+   history stays a straight line. If they are already green when the opener runs, the opener
+   merges it itself, after reading all three as passed on the commit it judged. Auto-merge is
+   on only while the default branch requires those three checks. Each push, and each re-run of
+   a push's CI, turns it back on: to hold a routine PR, close it and push no more to the branch
+   (the next push opens a new PR).
 5. Three kinds of change do not merge by themselves: the guard reports WAIT, `guard-base` fails,
    and the maintainer merges the PR with the ruleset's bypass after checking the other checks
-   (the opener also leaves auto-merge off for them; one risk is not yet ruled out, ADR-0003).
+   (the opener also leaves auto-merge off for them; see ADR-0003, Consequences).
    The same holds for a G3 or G6 WAIT, which only `guard-base` holds (the opener judges G8
    only, so auto-merge may be on). The three kinds:
-   - a change to the checks: the guard and its configuration (`grnetlab/upstream-paths.toml`,
-     `grnetlab/quality/`), workflows, `.claude/`, the code rules in `CLAUDE.md`;
+   - a change to the checks: the guard and its tools (`grnetlab/tools/`), its configuration
+     (`grnetlab/upstream-paths.toml`, `grnetlab/quality/`), CI's build switches (`grnetlab/ci/`),
+     our build rules (`grnetlab/build-logic/`, `grnetlab/gradle/settings.gradle.kts`),
+     workflows, `.claude/`, the code rules in `CLAUDE.md`, `.pre-commit-config.yaml`,
+     `.secrets.baseline` (the guard's `CHECK_FILES`);
    - a new upstream file, or a hook over its line budget;
    - a new library.
 
@@ -61,7 +67,7 @@ Patch: <slug>
 | Prefix | For |
 | --- | --- |
 | `hook:` | a change in an upstream file (one hook per commit) |
-| `build:` | our Gradle scripts and version list |
+| `build:` | our Gradle scripts, build logic and version list |
 | `profile:` | profiles and the profile switch |
 | `trust:` | trust lists, anchors, verification |
 | `setup:` | the setup screen and diagnostics |
