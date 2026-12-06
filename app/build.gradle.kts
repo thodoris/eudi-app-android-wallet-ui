@@ -21,6 +21,7 @@ import project.convention.logic.getProperty
 plugins {
     id("project.android.application")
     id("project.android.application.compose")
+    id("grnetlab.app") // grnetlab:H2 the fork's flavour grnetlab and its modules
 }
 
 android {
