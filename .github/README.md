@@ -10,7 +10,9 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
 
 ## What works today
 - Branch `grnetlab/2026.12.44` is upstream's release `2026.12.44` (tag
-  `Wallet/Demo_Version=2026.12.44-Demo_Build=44`) with no wallet code changed yet.
+  `Wallet/Demo_Version=2026.12.44-Demo_Build=44`). Upstream's wallet behaves as in that release;
+  one marked hook in upstream's wallet code (H3) lets our flavour add its own Koin modules, none
+  yet.
 - Its own flavour `grnetlab` (app ID `gr.grnet.eudiwallet.lab`, name "GRNET Wallet Lab")
   installs beside the official app and behaves like upstream's `demo` flavour. Both apps handle
   the same links (`openid4vp://`, `openid-credential-offer://`, the issuer's return link), so
@@ -29,8 +31,8 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
 | `feat/<topic>` | Work in progress, merged into the current `grnetlab/<release>` by pull request (rebase) |
 
 Our changes are always `git log --oneline <upstream tag>..grnetlab/<release>`. Everything of
-ours lives in `grnetlab/`, `app/src/grnetlab/` and a few small marked changes in upstream files,
-listed in [grnetlab/upstream-paths.toml](../grnetlab/upstream-paths.toml).
+ours lives in `grnetlab/`, `app/src/grnetlab/`, `app/src/testGrnetlab/` and a few small marked
+changes in upstream files, listed in [grnetlab/upstream-paths.toml](../grnetlab/upstream-paths.toml).
 
 ## How changes get in
 - Every change is a pull request into the current `grnetlab/<release>`; nobody pushes there

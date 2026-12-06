@@ -1,0 +1,31 @@
+/*
+ * Copyright (c) 2026 GRNET
+ *
+ * Licensed under the EUPL, Version 1.2 or - as soon they will be approved by the European
+ * Commission - subsequent versions of the EUPL (the "Licence"); You may not use this work
+ * except in compliance with the Licence.
+ *
+ * You may obtain a copy of the Licence at:
+ * https://joinup.ec.europa.eu/software/page/eupl
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the Licence is distributed on an "AS IS" basis, WITHOUT WARRANTIES OR CONDITIONS OF
+ * ANY KIND, either express or implied. See the Licence for the specific language
+ * governing permissions and limitations under the Licence.
+ */
+
+package gr.grnet.eudiwallet.app
+
+import androidx.annotation.Keep
+import eu.europa.ec.assemblylogic.di.AppContribution
+import org.koin.core.module.Module
+
+/**
+ * The fork's one wiring point (grnetlab/docs/ARCHITECTURE.md, "One wiring point"). Hook H3
+ * finds it through META-INF/services in this flavour only and loads [modules] after upstream's,
+ * in this order. Our Koin modules are listed here and nowhere else.
+ */
+@Keep
+class GrnetlabContribution : AppContribution {
+    override val modules: List<Module> = emptyList()
+}
