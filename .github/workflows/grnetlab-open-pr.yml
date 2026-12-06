@@ -1,0 +1,60 @@
+# grnetlab: when the CI of a push to a feat/ branch starts, opens its pull request into the
+# default branch (the current grnetlab/<release>) and turns on auto-merge for a routine change
+# once that branch requires the checks; a flagged change (G8) never auto-merges
+# (grnetlab/tools/open_pr.py; merge flow in grnetlab/docs/COMMITS.md). The safeguard is not this
+# workflow but the required check guard-base, which fails for a flagged change so that only the
+# maintainer merges it (ruleset bypass); ADR 0003 names the one risk not yet ruled out.
+#
+# Safety: workflow_run runs this file and the script as the DEFAULT branch has them, never the
+# pushed branch's copy, so a branch cannot change what is done with the token. Nothing from the
+# pushed branch is checked out or run: its commits are fetched as data and judged by the default
+# branch's guard; its name is passed as data and checked by the script.
+# The token is GRNETLAB_PR_TOKEN: fine-grained, this repository only, Pull requests read and
+# write. It is a secret of the environment grnetlab-pr, whose only deployment branch is the
+# current default branch, named exactly: a workflow_run job runs on the default branch and may
+# use it; a pushed branch's own workflows may not, nor may a newly pushed grnetlab/x branch (a
+# repository secret would reach them all). A pull request opened with the workflow's own token
+# would start no checks.
+# A change to this file is a change to the checks: only the maintainer merges it (G8).
+name: grnetlab open PR
+
+on:
+  workflow_run:
+    workflows: ["grnetlab CI"]
+    types: [requested]
+    branches: ["feat/**"]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: grnetlab-open-pr-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  open-pr:
+    if: github.event.workflow_run.event == 'push'
+    environment: grnetlab-pr
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the default branch (never the pushed branch)
+        # Pinned to the commit of v7.0.1: this job holds a write-capable secret.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The runner's own python3 (3.11 or newer) runs the script and the guard.
+
+      - name: Open the pull request, turn on auto-merge
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_TOKEN: ${{ secrets.GRNETLAB_PR_TOKEN }}
+          REPO: ${{ github.repository }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: python3 grnetlab/tools/open_pr.py
