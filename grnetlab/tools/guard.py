@@ -20,8 +20,10 @@ It reads only git objects (commits, trees, diffs) and grnetlab/upstream-paths.to
 the change itself, so it can check a pull request without running any of its code. Only G7
 reads the working tree, and only when HEAD is the commit checked out.
 
-Each check prints one line: PASS, FAIL, WAIT (needs the label ok-to-merge) or SKIP (did not
-run; never counts as PASS). Exit code 1 if any check FAILs, or WAITs with --ci.
+Each check prints one line: PASS, FAIL, WAIT (only the maintainer may merge it, with the
+ruleset's bypass) or SKIP (did not run; never counts as PASS). Exit code 1 if any check FAILs,
+or WAITs with --ci: in CI a WAIT fails the required check, so such a change does not merge by
+itself, auto-merge included (one risk is not yet ruled out: ADR 0003).
 """
 
 from __future__ import annotations
@@ -37,7 +39,7 @@ import tomllib
 from dataclasses import dataclass, field
 
 PATHS_FILE = "grnetlab/upstream-paths.toml"
-LABEL = "ok-to-merge"
+BYPASS = "the maintainer merges it (ruleset bypass)"
 
 PREFIXES = ("hook", "build", "profile", "trust", "setup", "brand", "guard", "ci", "docs", "meta")
 SUBJECT_RE = re.compile(r"^(?:(?:fixup|squash|amend)! )?(" + "|".join(PREFIXES) + r"): \S")
@@ -138,13 +140,8 @@ class Change:
 
     base: str
     head: str
-    labels: set[str]
     config: dict
     upstream_base: str
-
-    @property
-    def labelled(self) -> bool:
-        return LABEL in self.labels
 
     def commits(self) -> list[str]:
         return git("rev-list", "--reverse", f"{self.base}..{self.head}").split()
@@ -291,9 +288,9 @@ def check_g3(ch: Change) -> Result:
                 if rx.search(line):
                     found.append(f"{path}: adds {name}: {line.strip()[:80]}")
     if found:
-        r.status = "PASS" if ch.labelled else "WAIT"
+        r.status = "WAIT"
         r.notes += found
-        r.notes.append(f"allowed by the label {LABEL}" if ch.labelled else f"needs the label {LABEL}")
+        r.notes.append(BYPASS)
     return r
 
 
@@ -355,9 +352,9 @@ def check_g6(ch: Change) -> Result:
             code.setdefault(module, []).append(path)
     missing = [m for m in code if m not in tests]
     if missing:
-        r.status = "PASS" if ch.labelled else "WAIT"
+        r.status = "WAIT"
         r.notes += [f"{m}: code changed, no test changed" for m in missing]
-        r.notes.append(f"allowed by the label {LABEL}" if ch.labelled else f"needs the label {LABEL}")
+        r.notes.append(BYPASS)
     return r
 
 
@@ -383,11 +380,11 @@ def check_g7(ch: Change) -> Result:
     return r
 
 
-# --- G8: changes that wait for the label -------------------------------------------------------
+# --- G8: changes only the maintainer merges ----------------------------------------------------
 
 
 def check_g8(ch: Change) -> Result:
-    r = Result("G8", f"the three kinds of change that wait for {LABEL}")
+    r = Result("G8", "the three kinds of change only the maintainer merges")
     reasons = []
     for status, path in ch.changed():
         if matches(path, CHECK_FILES):
@@ -423,9 +420,9 @@ def check_g8(ch: Change) -> Result:
                 if COORDINATE_RE.search(line):
                     reasons.append(f"{path}: a new library: {line.strip()[:80]}")
     if reasons:
-        r.status = "PASS" if ch.labelled else "WAIT"
+        r.status = "WAIT"
         r.notes += sorted(set(reasons))
-        r.notes.append(f"label {LABEL} present" if ch.labelled else f"waits for the label {LABEL}")
+        r.notes.append(BYPASS)
     return r
 
 
@@ -452,13 +449,13 @@ def run(argv: list[str] | None = None) -> int:
         epilog="Examples:\n"
                "  python3 grnetlab/tools/guard.py                 # this branch against the newest grnetlab/<version>\n"
                "  python3 grnetlab/tools/guard.py --only G1,G2    # some checks\n"
-               "  python3 grnetlab/tools/guard.py --base <sha> --head <sha> --labels ok-to-merge --ci\n"
-               "Results: PASS; FAIL (fix it); WAIT (needs the label ok-to-merge); SKIP (did not run;\n"
-               "never a PASS). The tests are in grnetlab/tools/test_guard.py.",
+               "  python3 grnetlab/tools/guard.py --base <sha> --head <sha> --ci\n"
+               "Results: PASS; FAIL (fix it); WAIT (only the maintainer merges it, with the ruleset's\n"
+               "bypass; fails with --ci); SKIP (did not run; never a PASS).\n"
+               "The tests are in grnetlab/tools/test_guard.py.",
         formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--base", help="PR base (default: newest origin/grnetlab/<version>)")
     parser.add_argument("--head", default="HEAD", help="the change to check (default: HEAD)")
-    parser.add_argument("--labels", default="", help="comma-separated PR labels")
     parser.add_argument("--only", default="", help="comma-separated check ids (default: all)")
     parser.add_argument("--ci", action="store_true", help="WAIT counts as failure")
     parser.add_argument("--summary", help="also write a Markdown table to this file")
@@ -473,14 +470,13 @@ def run(argv: list[str] | None = None) -> int:
         if not upstream:
             raise GuardError(f"{PATHS_FILE}: no base_commit_id")
         upstream = git("rev-parse", "--verify", f"{upstream}^{{commit}}").strip()
-        labels = {l.strip() for l in args.labels.split(",") if l.strip()}
-        ch = Change(base=base, head=head, labels=labels, config=config, upstream_base=upstream)
+        ch = Change(base=base, head=head, config=config, upstream_base=upstream)
     except GuardError as e:
         print(f"guard: {e}", file=sys.stderr)
         return 2
 
     only = [c.strip().upper() for c in args.only.split(",") if c.strip()] or list(CHECKS)
-    print(f"guard: {base[:12]}..{head[:12]}, upstream base {upstream[:12]}, labels: {', '.join(sorted(labels)) or 'none'}")
+    print(f"guard: {base[:12]}..{head[:12]}, upstream base {upstream[:12]}")
     results = []
     for cid in only:
         if cid not in CHECKS:
@@ -503,7 +499,8 @@ def run(argv: list[str] | None = None) -> int:
             f.write("| Check | Result | Rule |\n| --- | --- | --- |\n")
             for res in results:
                 f.write(f"| {res.check} | {res.status} | {res.title} |\n")
-            f.write("\nWAIT needs the label `ok-to-merge`; SKIP did not run and is never a PASS.\n")
+            f.write("\nWAIT: only the maintainer merges it (ruleset bypass); SKIP did not run "
+                    "and is never a PASS.\n")
     return 1 if failed else 0
 
 

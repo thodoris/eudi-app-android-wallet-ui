@@ -43,7 +43,7 @@ Claude Code runs these hooks in this repository (.claude/settings.json):
   pre-edit       before Edit/Write: refuses while the notes are missing; asks the maintainer
                  before an edit to an upstream file not on the hook list or to
                  .claude/settings.local.json; adds the rule card for the area (check files
-                 do not ask: their pull request waits for ok-to-merge)
+                 do not ask: only the maintainer merges their pull request)
   post-edit      after Edit/Write of our Kotlin: header, package, forbidden calls (G4, G5)
                  and detekt (S1) on that file; findings go back to Claude
   pre-push       before `git push` in this repository: refuses until the reviewer agent's
@@ -74,7 +74,7 @@ The hooks need a POSIX machine (Linux, macOS, WSL) with python3 and bash.
 
 If a hook gets in the way by mistake: start Claude with
   claude --settings '{"disableAllHooks": true}'
-fix the hook in a pull request (it waits for the label ok-to-merge), and say so to the
+fix the hook in a pull request (only the maintainer merges it), and say so to the
 maintainer. Tests: python3 -m unittest discover -s .claude/hooks -p 'test_*.py'
 """
 
@@ -101,9 +101,9 @@ CARDS = {
               "gr.grnet.eudiwallet (G4); no runBlocking, GlobalScope, KoinComponent, inject(), "
               "KoinPlatform (G5); tests with the change (G6); detekt clean (S1).",
     "gradle": "Gradle: libraries we add go in grnetlab/gradle/grnetlab.versions.toml, never "
-              "upstream's catalog (A4); a new library waits for ok-to-merge (G8). Check the "
+              "upstream's catalog (A4); only the maintainer merges a new library (G8). Check the "
               "library's API in its source at the pinned version.",
-    "checks": "A check file (G8): the pull request waits for the label ok-to-merge. Never "
+    "checks": "A check file (G8): only the maintainer merges the pull request. Never "
               "reach green by weakening a check: no new suppression, ignore, baseline or "
               "exclusion, no deleted test (G3).",
 }
@@ -242,7 +242,7 @@ def pre_edit(data: dict) -> int:
     own = guard.matches(rel, config.get("own", {}).get("paths", []))
     listed = any(e["path"] == rel for k in ("hook", "edit") for e in config.get(k, []))
     ask = None
-    # Check files do not ask: their pull request waits for the label ok-to-merge (G8), and the
+    # Check files do not ask: only the maintainer merges their pull request (G8), and the
     # rule card says so. An upstream file outside the hook list asks, and so does the personal
     # settings file: it can turn the hooks off and never reaches a pull request.
     if rel == ".claude/settings.local.json":
