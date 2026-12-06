@@ -37,6 +37,11 @@ listed in [grnetlab/upstream-paths.toml](../grnetlab/upstream-paths.toml).
   `python3 grnetlab/tools/guard.py`; `--help` explains each result. Its tests:
   `python3 -m unittest grnetlab/tools/test_guard.py`. detekt on our Kotlin (Java 17 or newer):
   `grnetlab/tools/detekt.sh`, see `--help`.
+- Claude Code sessions here run hooks that apply the same rules while working (asking before
+  an upstream file outside the hook list is edited, detekt after each Kotlin edit, a review
+  before each push):
+  `python3 .claude/hooks/grnetlab_hooks.py --help`. They are set up for the maintainer's
+  sessions and refuse edits without his private notes; `--help` says how to turn them off.
 - Architecture, rules and the checks that enforce them:
   [grnetlab/docs/ARCHITECTURE.md](../grnetlab/docs/ARCHITECTURE.md); decisions:
   [grnetlab/docs/adr/](../grnetlab/docs/adr/).

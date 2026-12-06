@@ -142,6 +142,26 @@ FAIL, WAIT (needs the label `ok-to-merge`) or SKIP. SKIP means the check did not
 counts as PASS. It reads only git objects, so it can check a pull request without running its
 code; its tests (`grnetlab/tools/test_guard.py`) prove each check refuses a deliberate violation.
 
+Claude Code sessions in this repository run hooks (`.claude/settings.json`,
+`.claude/hooks/grnetlab_hooks.py`; `--help` lists each one) that apply the same rules while the
+code is written, from the guard's own definitions:
+- before an edit: a question before an upstream file off the hook list, or the personal
+  settings file `.claude/settings.local.json`, is changed (check files do not ask: their pull
+  request waits for `ok-to-merge`); the rules for the area, once per session;
+- after an edit of our Kotlin: G4, G5 and detekt on that file;
+- before a push: the report of the read-only reviewer agent
+  (`.claude/agents/grnetlab-reviewer.md`) for the commit each pushed branch points to;
+- before the session stops on a `feat/` or `port/` branch: the guard (without G7);
+- project settings changed during a session are not reloaded.
+
+They help; CI still decides. They are written for the maintainer's sessions, which load his
+private notes (`grnetlab/notes/`, a local link outside git): without the notes every edit is
+refused, as the `CLAUDE.md` stub says, and the stop hook reminds him to record a change there.
+The hooks check that the link exists and compare commit times; nothing reads the notes' content.
+Only the stub, the hooks and the documents that describe them (this file, the reviewer agent)
+name the notes. Git worktrees are not covered. Contributors without the notes turn the hooks off
+as `--help` says.
+
 ## Definition of Done
 A change is done when:
 - CI is green: build, unit tests, and every guard check PASS;
