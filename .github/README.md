@@ -40,8 +40,8 @@ listed in [grnetlab/upstream-paths.toml](../grnetlab/upstream-paths.toml).
 - Claude Code sessions here run hooks that apply the same rules while working (asking before
   an upstream file outside the hook list is edited, detekt after each Kotlin edit, a review
   before each push):
-  `python3 .claude/hooks/grnetlab_hooks.py --help`, which also says how to turn them off if one
-  misbehaves.
+  `python3 .claude/hooks/grnetlab_hooks.py --help`. They are set up for the maintainer's
+  sessions and refuse edits without his private notes; `--help` says how to turn them off.
 - Architecture, rules and the checks that enforce them:
   [grnetlab/docs/ARCHITECTURE.md](../grnetlab/docs/ARCHITECTURE.md); decisions:
   [grnetlab/docs/adr/](../grnetlab/docs/adr/).
