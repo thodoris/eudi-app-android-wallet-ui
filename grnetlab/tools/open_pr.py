@@ -37,6 +37,8 @@ own workflows cannot read it.
   one).
 - It judges the pull request's head as it is when it runs; turning auto-merge on fails if the
   head has moved since (expectedHeadOid).
+- A pull request whose checks finished before it ran (already green) gets no auto-merge:
+  GitHub refuses it. It says so and exits 0; the maintainer merges it by hand.
 
 Environment: REPO, HEAD_REPO, BRANCH, HEAD_SHA, BASE, GITHUB_TOKEN (reads), PR_TOKEN (writes),
 optional GITHUB_API_URL, GITHUB_STEP_SUMMARY. Exit code 1 when something needed failed.
@@ -162,8 +164,8 @@ def graphql(call, token: str, name: str, node_id: str, head: str = "") -> list[s
 def token_hint(e: ApiError) -> str:
     if e.status == 401:
         return (" (the token GRNETLAB_PR_TOKEN is wrong or expired: make a new fine-grained token, "
-                "this repository only, Pull requests: Read and write, and replace the secret in "
-                "the environment grnetlab-pr)")
+                "this repository only, Contents and Pull requests: Read and write, and "
+                "replace the secret in the environment grnetlab-pr)")
     return ""
 
 
@@ -240,8 +242,16 @@ def run(env: dict, call=api, classify=guard_g8) -> tuple[int, list[str]]:
         errors = graphql(call, write, "enablePullRequestAutoMerge", pr["node_id"], head)
     except ApiError as e:
         return 1, out + [f"FAIL: auto-merge could not be turned on: {e}{token_hint(e)}"]
+    if errors and all("clean status" in e for e in errors):
+        # GitHub turns auto-merge on only while checks are pending: the pull request is already
+        # green (a late re-run). It is not merged from here: the maintainer merges it.
+        return 0, out + ["Auto-merge not turned on: the pull request is already green (GitHub "
+                         "turns auto-merge on only while checks are pending). Merge it by hand "
+                         "(Rebase and merge), or push again"]
     if errors:
-        return 1, out + [f"FAIL: auto-merge could not be turned on: {'; '.join(errors)}"]
+        hint = (" (the token GRNETLAB_PR_TOKEN needs Contents: Read and write and Pull requests: "
+                "Read and write)" if any("not accessible" in e for e in errors) else "")
+        return 1, out + [f"FAIL: auto-merge could not be turned on: {'; '.join(errors)}{hint}"]
     return 0, out + [f"Auto-merge (rebase) is on: it merges when {', '.join(REQUIRED)} pass"]
 
 

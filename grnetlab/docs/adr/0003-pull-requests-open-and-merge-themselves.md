@@ -14,16 +14,17 @@ has it and can read secrets ("Events that trigger workflows", workflow_run).
 
 ## Decision
 - `grnetlab-open-pr.yml` (workflow_run, when the CI of a push to `feat/**` starts) runs
-  `grnetlab/tools/open_pr.py` from the default branch. It opens the pull request into the
-  default branch with `GRNETLAB_PR_TOKEN`: a fine-grained token for this repository only, Pull
-  requests: Read and write, renewed yearly. The token is a secret of the environment
-  `grnetlab-pr`, whose only deployment branch is the current default branch, named exactly (a
-  branch rule, not a pattern): a repository secret would reach every workflow a pushed branch
-  runs from its own copy, and an environment secret reaches only jobs that name the environment
-  on an allowed branch ("Deployments and environments"). A pattern such as `grnetlab/*` would
-  let a pushed new `grnetlab/x` branch read it; the named branch already exists and changes only
-  by pull request. The workflow_run job runs on the default branch. At each port the
-  maintainer puts the new release branch in the rule; until then the opener does not run.
+  `grnetlab/tools/open_pr.py` from the default branch. It opens the pull request into the default
+  branch with `GRNETLAB_PR_TOKEN`: a fine-grained token for this repository only, Contents and Pull
+  requests: Read and write, renewed yearly. (Pull requests alone was refused for turning auto-merge
+  on, on the first real run, PR #7.) The token is a secret of the environment `grnetlab-pr`, whose
+  only deployment branch is the current default branch, named exactly (a branch rule, not a
+  pattern): a repository secret would reach every workflow a pushed branch runs from its own copy,
+  and an environment secret reaches only jobs that name the environment on an allowed branch
+  ("Deployments and environments"). A pattern such as `grnetlab/*` would let a pushed new
+  `grnetlab/x` branch read it; the named branch already exists and changes only by pull request. The
+  workflow_run job runs on the default branch. At each port the maintainer puts the new release
+  branch in the rule; until then the opener does not run.
 - It turns on auto-merge (rebase) only for a routine change, and only while the default branch
   requires `build-and-test`, `guard-pr` and `guard-base`. Routine is decided by the default
   branch's guard (G8) on the pull request's current head, fetched as data; turning auto-merge
@@ -56,8 +57,20 @@ has it and can read secrets ("Events that trigger workflows", workflow_run).
   required checks; not observed). If either is ever seen to merge, the guard's verdict moves to
   a GitHub App of the maintainer's, whose key a branch cannot reach, pinned as the required
   check's source.
-- A token with write access to pull requests lives in an environment that only the current
-  release branch may use, never code from a pull request.
+- A token with write access to contents and pull requests lives in an environment that only
+  the current release branch may use, never code from a pull request. It acts as the
+  maintainer, a bypass actor. Code holding it could: push to, create and delete branches the
+  ruleset does not protect (`main`, `feat/*`, `port/*`), and such a push starts workflows;
+  create or delete tags outside `grnetlab/*`, publish releases, write files through the
+  contents API; open, change and merge pull requests, including past the rules. It cannot push
+  to `grnetlab/*` (the bypass is for pull requests only) or change `.github/workflows/` (no
+  Workflows permission). Only the opener holds it; the opener calls no merge itself, but the
+  auto-merge it turns on merges as the maintainer (the untested case above). Any change to the
+  opener is merged by the maintainer.
+- A pull request that is already green when the opener runs gets no auto-merge (GitHub refuses
+  it), whenever its checks finished first: a late re-run, or a docs-only change whose
+  build-and-test skips Gradle and ends in seconds. The opener says so; the maintainer merges it
+  by hand or pushes again.
 - Each push, and each re-run of a push's CI, turns auto-merge back on for a routine pull
   request: to hold one, close it and push no more to the branch (the next push opens a new
   one). Checks: the base guard, `test_open_pr.py`, `test_guard.py`.

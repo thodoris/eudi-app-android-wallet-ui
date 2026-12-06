@@ -8,7 +8,7 @@ checks all of it (checks G2 and G8 in [ARCHITECTURE.md](ARCHITECTURE.md)).
 2. Push it. When its CI starts, the workflow `grnetlab-open-pr.yml` opens its pull request into
    the default branch (the current `grnetlab/<version>`) (`grnetlab/tools/open_pr.py`). It runs
    as the default branch has it, with a token kept in the environment `grnetlab-pr`
-   (`GRNETLAB_PR_TOKEN`: this repository only, pull requests only).
+   (`GRNETLAB_PR_TOKEN`: this repository only, contents and pull requests).
 3. The required checks run: `build-and-test`, `guard-pr`, `guard-base`.
 4. A routine change merges by itself when they are green (auto-merge, "Rebase and merge"), so
    history stays a straight line. Auto-merge is on only while the default branch requires those
@@ -32,7 +32,8 @@ moved or deleted.
 `feat/*` and `port/*` branches may be rebased and force-pushed; `grnetlab/*` never.
 
 Setup, once (ADR-0003):
-- a fine-grained token (this repository only, Pull requests: Read and write, one year);
+- a fine-grained token (this repository only, Contents and Pull requests: Read and write, one
+  year);
 - an environment `grnetlab-pr` (Settings, Environments) whose only deployment branch is the
   current release branch, named exactly (for example `grnetlab/2026.12.44`, a branch rule, not
   a pattern), holding the token under the name `GRNETLAB_PR_TOKEN` (not a repository secret);
