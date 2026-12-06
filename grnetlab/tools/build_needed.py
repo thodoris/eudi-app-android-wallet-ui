@@ -20,7 +20,8 @@ Runs in .github/workflows/grnetlab-ci.yml before the build. When every changed f
 the app build never reads (NO_BUILD below: documentation, the guard and its tests, the session
 hooks, the other workflows), the job skips Gradle and still passes, so the required check
 build-and-test reports and the PR opener (which starts with this workflow) still runs. Any
-doubt means a build: an unknown event, a new branch, a git error, an empty or too large diff.
+doubt means a build: another event, a push outside feat/, a git error, an empty or too large
+diff.
 
 What is compared:
 - pull_request: the pull request's base commit ... its head (merge base);
