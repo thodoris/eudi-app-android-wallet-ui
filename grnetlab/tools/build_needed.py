@@ -24,14 +24,14 @@ doubt means a build: another event, a push outside feat/, a git error, an empty 
 diff.
 
 What is compared:
-- pull_request: the pull request's base commit ... its head (merge base);
-- push to feat/*: the default branch ... the pushed commit (the whole branch);
-- push to grnetlab/* (a merge) and anything else (workflow_dispatch): always a build, so the
+- push to feat/*: the default branch ... the pushed commit (the whole branch); the workflow
+  runs on pushes only, so this run is the one a pull request's required check uses;
+- push to grnetlab/* (a merge) and any other event (workflow_dispatch): always a build, so the
   release branch's tip is always built and keeps its APK (a skipped run there could hide an
   earlier merge whose run was cancelled or failed).
 
-Environment: EVENT, HEAD_SHA, PR_BASE_SHA, REF_NAME, DEFAULT_BRANCH, optional
-GITHUB_OUTPUT (gets build=true or build=false). Prints the reason; exit code 0.
+Environment: EVENT, HEAD_SHA, REF_NAME, DEFAULT_BRANCH, optional GITHUB_OUTPUT (gets build=true
+or build=false). Prints the reason; exit code 0.
 """
 
 from __future__ import annotations
@@ -41,8 +41,9 @@ import re
 import subprocess
 import sys
 
-# Paths the app build never reads. Kotlin tests, Gradle files, grnetlab/ci/ and
-# grnetlab-ci.yml itself are not here: a change to them builds.
+# Paths the app build never reads. Kotlin tests, Gradle files, grnetlab/ci/, grnetlab-ci.yml
+# itself and grnetlab/upstream-paths.toml (the app's version name comes from its base_tag) are
+# not here: a change to them builds.
 NO_BUILD_SUFFIXES = (".md",)  # Markdown anywhere except under a src/ folder (assets, res)
 NO_BUILD_PREFIXES = (
     "grnetlab/docs/",     # design notes, ADRs
@@ -53,7 +54,6 @@ NO_BUILD_PREFIXES = (
 # file, so that a helper of another kind the build might call from there still builds.
 TOOLS_PREFIX, TOOLS_SUFFIXES = "grnetlab/tools/", (".py", ".sh", ".md")
 NO_BUILD_FILES = (
-    "grnetlab/upstream-paths.toml",
     ".github/workflows/grnetlab-guard.yml",
     ".github/workflows/grnetlab-guard-base.yml",
     ".github/workflows/grnetlab-open-pr.yml",
@@ -93,9 +93,6 @@ def range_of(env: dict) -> tuple[str | None, str]:
     event, head = env.get("EVENT", ""), env.get("HEAD_SHA", "")
     if not SHA_RE.match(head):
         return None, f"no valid head commit ({head!r})"
-    if event == "pull_request":
-        base = env.get("PR_BASE_SHA", "")
-        return (f"{base}...{head}", "") if SHA_RE.match(base) else (None, "no valid PR base")
     if event == "push":
         ref = env.get("REF_NAME", "")
         if not ref.startswith("feat/"):

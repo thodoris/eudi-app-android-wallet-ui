@@ -39,7 +39,6 @@ sys.modules["build_needed"] = build_needed
 spec.loader.exec_module(build_needed)
 
 A, B = "a" * 40, "b" * 40
-PR = {"EVENT": "pull_request", "HEAD_SHA": B, "PR_BASE_SHA": A}
 FEAT = {"EVENT": "push", "HEAD_SHA": B, "REF_NAME": "feat/x",
         "DEFAULT_BRANCH": "grnetlab/2026.12.44"}
 RELEASE = {"EVENT": "push", "HEAD_SHA": B, "REF_NAME": "grnetlab/2026.12.44"}
@@ -54,7 +53,7 @@ class Paths(unittest.TestCase):
         for path in ("README.md", "grnetlab/docs/adr/0004-x.md", "grnetlab/docs/notes.txt",
                      "grnetlab/tools/guard.py", "grnetlab/tools/test_guard.py",
                      "grnetlab/quality/detekt.yml", ".claude/hooks/grnetlab_hooks.py",
-                     ".github/workflows/grnetlab-guard-base.yml", "grnetlab/upstream-paths.toml",
+                     ".github/workflows/grnetlab-guard-base.yml",
                      ".devbox", "CLAUDE.md", ".gitignore", "grnetlab/tools/detekt.sh"):
             self.assertFalse(build_needed.needs_build(path), path)
 
@@ -63,6 +62,8 @@ class Paths(unittest.TestCase):
                      "build.gradle.kts", "gradle/libs.versions.toml",
                      "grnetlab/ci/abi-arm64.init.gradle",
                      ".github/workflows/grnetlab-ci.yml", "grnetlab/gradle/grnetlab.versions.toml",
+                     "grnetlab/upstream-paths.toml", "grnetlab/gradle/settings.gradle.kts",
+                     "grnetlab/build-logic/convention/build.gradle.kts",
                      "app/src/main/res/values/strings.xml", "grnetlab/docs-not/x.kt",
                      "app/src/grnetlab/assets/terms.md", "grnetlab/m/src/main/res/raw/a.md",
                      "grnetlab/tools/generator.kts", "grnetlab/tools/data.json"):
@@ -70,20 +71,25 @@ class Paths(unittest.TestCase):
 
 
 class Decide(unittest.TestCase):
-    def test_docs_only_pull_request_skips(self):
-        build, why = build_needed.decide(PR, files("grnetlab/docs/adr/0003.md", "README.md"))
+    def test_docs_only_feat_push_skips(self):
+        build, why = build_needed.decide(FEAT, files("grnetlab/docs/adr/0003.md", "README.md"))
         self.assertFalse(build, why)
 
     def test_one_code_file_builds(self):
-        build, why = build_needed.decide(PR, files("README.md", "app/src/main/java/A.kt"))
+        build, why = build_needed.decide(FEAT, files("README.md", "app/src/main/java/A.kt"))
         self.assertTrue(build)
         self.assertIn("app/src/main/java/A.kt", why)
 
-    def test_ranges(self):
+    def test_range(self):
         seen = []
-        for env in (PR, FEAT):
-            build_needed.decide(env, lambda spec: seen.append(spec) or ["README.md"])
-        self.assertEqual(seen, [f"{A}...{B}", f"origin/grnetlab/2026.12.44...{B}"])
+        build_needed.decide(FEAT, lambda spec: seen.append(spec) or ["README.md"])
+        self.assertEqual(seen, [f"origin/grnetlab/2026.12.44...{B}"])
+
+    def test_pull_request_event_is_no_longer_compared_and_builds(self):
+        env = {"EVENT": "pull_request", "HEAD_SHA": B, "PR_BASE_SHA": A}
+        build, why = build_needed.decide(env, files("README.md"))
+        self.assertTrue(build)
+        self.assertIn("always builds", why)
 
     def test_release_push_always_builds(self):
         build, why = build_needed.decide(RELEASE, files("README.md"))
@@ -94,12 +100,11 @@ class Decide(unittest.TestCase):
         cases = [
             ({"EVENT": "workflow_dispatch", "HEAD_SHA": B}, files("README.md")),
             ({**FEAT, "REF_NAME": "port/x"}, files("README.md")),
-            ({**PR, "PR_BASE_SHA": "main"}, files("README.md")),
-            ({**PR, "HEAD_SHA": "HEAD"}, files("README.md")),
+            ({**FEAT, "HEAD_SHA": "HEAD"}, files("README.md")),
             ({**FEAT, "DEFAULT_BRANCH": "main"}, files("README.md")),
-            (PR, lambda spec: None),
-            (PR, files()),
-            (PR, files(*["README.md"] * (build_needed.MAX_FILES + 1))),
+            (FEAT, lambda spec: None),
+            (FEAT, files()),
+            (FEAT, files(*["README.md"] * (build_needed.MAX_FILES + 1))),
         ]
         for env, files_of in cases:
             build, why = build_needed.decide(env, files_of)
@@ -129,12 +134,12 @@ class Main(unittest.TestCase):
         return code, out.read_text(), printed.getvalue()
 
     def test_writes_false_for_docs_only(self):
-        code, out, printed = self.run_main(PR, files("README.md"))
+        code, out, printed = self.run_main(FEAT, files("README.md"))
         self.assertEqual((code, out), (0, "build=false\n"))
         self.assertIn("No build:", printed)
 
     def test_writes_true_for_code(self):
-        code, out, printed = self.run_main(PR, files("app/src/main/java/A.kt"))
+        code, out, printed = self.run_main(FEAT, files("app/src/main/java/A.kt"))
         self.assertEqual((code, out), (0, "build=true\n"))
         self.assertIn("Build:", printed)
 
