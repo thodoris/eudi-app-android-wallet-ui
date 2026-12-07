@@ -42,8 +42,8 @@ import subprocess
 import sys
 
 # Paths the app build never reads. Kotlin tests, Gradle files, grnetlab/ci/, grnetlab-ci.yml
-# itself and grnetlab/upstream-paths.toml (the app's version name comes from its base_tag) are
-# not here: a change to them builds.
+# itself, grnetlab/upstream-paths.toml and grnetlab/upstream-base.toml (the app's version name
+# comes from its base_tag) are not here: a change to them builds.
 NO_BUILD_SUFFIXES = (".md",)  # Markdown anywhere except under a src/ folder (assets, res)
 NO_BUILD_PREFIXES = (
     "grnetlab/docs/",     # design notes, ADRs
