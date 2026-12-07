@@ -110,7 +110,7 @@ and anchors, is [`upstream-paths.toml`](../upstream-paths.toml).
 | --- | --- | --- | --- |
 | H1 | `settings.gradle.kts`, in `pluginManagement { }` and after `rootProject.name` | include our build logic; apply our settings script | in |
 | H2 | `app/build.gradle.kts`, in `plugins { }` | name our plugin `grnetlab.app` (the flavour) | in |
-| H3 | `AssemblyModule.kt` | a small contract (Koin modules, navigation graphs) found through `ServiceLoader`; load the contributed Koin modules after upstream's, inside `startKoin { }` | in (`upstream-paths.toml` still says `planned` until its next change) |
+| H3 | `AssemblyModule.kt` | a small contract (Koin modules, navigation graphs) found through `ServiceLoader`; load the contributed Koin modules after upstream's, inside `startKoin { }` | in |
 | H4 | `MainActivity.kt` | include the contributed navigation graphs | planned, Phase 3 |
 | H5 | Settings (`SettingsItemUi`, `SettingsInteractor`, `SettingsViewModel`) | one enum value, one default method, one `when` branch; our Koin module wraps upstream's interactor | planned, Phase 3 |
 
