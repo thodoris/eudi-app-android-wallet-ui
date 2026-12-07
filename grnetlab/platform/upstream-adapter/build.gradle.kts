@@ -15,7 +15,7 @@
  */
 
 // grnetlab: the profile store on the phone, upstream's configuration under the active profile,
-// and our Koin module for them.
+// Wallet Core's log with the causes of its errors, and our Koin module for them.
 import com.android.build.api.dsl.LibraryExtension
 
 plugins {
@@ -32,5 +32,7 @@ dependencies {
     implementation(project(":core-logic"))
     // provideWalletCoreConfig's ResourceProvider; core-logic does not pass it on.
     implementation(project(":resources-logic"))
+    // provideWalletCoreLogController's LogController; core-logic does not pass it on either.
+    implementation(project(":business-logic"))
     testImplementation(project(":test-logic"))
 }
