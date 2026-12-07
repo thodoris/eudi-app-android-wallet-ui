@@ -24,7 +24,8 @@
 - A port proves itself (Phase 2 of the plan, `grnetlab/tools/port.sh`): the series is tidied
   first and the tidy is proven to change nothing; after the move, our own files must be
   byte-identical, every `Patch:` id must survive, each hook's change is compared before and after
-  ("diff of diffs"), and every changed watched path must be acknowledged.
+  ("diff of diffs"), and every changed watched path must be acknowledged. (Changed by the
+  update of 2026-12-08 below.)
 - A weekly job moves the series onto upstream `main` in CI to warn early; it never pushes.
 - Hooks are planned as permanent: upstream may build its own equivalent, and then the hook
   leaves the series.
@@ -77,3 +78,34 @@ Also rejected:
   patch step.
 - An own app on wallet-core only: it loses upstream's scenarios, which the fork keeps unchanged,
   and means maintaining a whole wallet against about 380 upstream commits a year.
+
+## Update 2026-12-08: the port routine as built (Phase 2)
+The routine is `grnetlab/tools/port.py` with its library `grnetlab/tools/portlib/`, in Python
+rather than shell, so its proofs are tested on throwaway repositories like the guard
+(`test_port.py`, `test_port_plan.py`). It runs git only, never Gradle. Steps and recovery:
+`grnetlab/docs/PORT-ROUTINE.md`. What changed from the decision above:
+- **One proof over every path** replaces the per-hook "diff of diffs": our own files keep the
+  same blob after every commit; each commit changes upstream files as it did before the move;
+  each upstream file we change is the new release's text plus exactly our lines, with none of
+  upstream's lost (this catches a wrong conflict resolution); every other path is the new
+  release's. `git range-diff` stays, as a report.
+- **Watched paths are a report, not a gate**: they carry no object ids, and the port reports the
+  ones that changed between the two releases. The build and tests of the port branch are the
+  gate (decided 2026-12-06).
+- **The base in its own file**, `grnetlab/upstream-base.toml`, changed only by the port commit
+  (`Patch: upstream-base`), so port commits fold into one at the next port. The port commit
+  changes nothing else; a proof checks that, and it records the old tip (`Ported-From:`).
+- **The tidy** sorts the five kinds by their paths and folds the commits of one `Patch:` id into
+  one, but never moves a commit past one that touches the same file, so it cannot conflict; the
+  tidied series is proven to give the same tree.
+- **Open work** is a `feat/` branch on origin with a commit that no release branch on origin has,
+  by history or by content (`git cherry`). Every release branch counts, because a port folds
+  fixes and old release branches stay. Not by `Patch:` id: an unmerged fix carries the id of the
+  change it fixes. A branch left out on purpose is named with `--parked` (a `Parked:` line in the
+  port commit).
+- **`--retire <id>=<reason>`** drops a `Patch:` id on purpose (a hook upstream took, a dropped
+  experiment), recorded as a `Retired:` line. A commit that becomes empty stops the move instead
+  of vanishing.
+- git's behaviour is fixed for each run (no autosquash, no moving other branches, `rerere` on
+  without staging a replayed resolution), and a dry run works in a throwaway clone, so its
+  remembered resolutions never reach a real port.

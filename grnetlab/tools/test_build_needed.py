@@ -54,6 +54,7 @@ class Paths(unittest.TestCase):
                      "grnetlab/tools/guard.py", "grnetlab/tools/test_guard.py",
                      "grnetlab/quality/detekt.yml", ".claude/hooks/grnetlab_hooks.py",
                      ".github/workflows/grnetlab-guard-base.yml",
+                     "grnetlab/tools/portlib/steps.py",
                      ".devbox", "CLAUDE.md", ".gitignore", "grnetlab/tools/detekt.sh"):
             self.assertFalse(build_needed.needs_build(path), path)
 
