@@ -18,7 +18,8 @@
 
 Run: python3 -m unittest grnetlab/tools/test_guard.py -v
 Each test builds a throwaway git repository (an "upstream" commit, our release commit with
-grnetlab/upstream-paths.toml, then the change under test) in a temporary folder.
+grnetlab/upstream-paths.toml and grnetlab/upstream-base.toml, then the change under test) in a
+temporary folder.
 """
 
 import contextlib
@@ -53,9 +54,11 @@ UPSTREAM_FILES = {
     ".gitignore": "build/\n.kotlin/*",
 }
 
-PATHS_TOML = """base_tag = "T1"
+BASE_TOML = """base_tag = "T1"
 base_commit_id = "{base}"
-[own]
+"""
+
+PATHS_TOML = """[own]
 paths = ["grnetlab/**", "app/src/grnetlab/**", "CLAUDE.md", ".github/workflows/grnetlab-*.yml"]
 [[hook]]
 id = "H1"
@@ -118,7 +121,8 @@ class GuardTest(unittest.TestCase):
             self.repo.write(path, text)
         self.upstream = self.repo.commit("upstream release")
         self.repo.git("tag", "T1")
-        self.repo.write("grnetlab/upstream-paths.toml", PATHS_TOML.format(base=self.upstream))
+        self.repo.write("grnetlab/upstream-paths.toml", PATHS_TOML)
+        self.repo.write("grnetlab/upstream-base.toml", BASE_TOML.format(base=self.upstream))
         self.release = self.repo.commit("guard: paths\n\nPatch: paths\n")
 
     def tearDown(self):
@@ -237,6 +241,13 @@ class GuardTest(unittest.TestCase):
         self.repo.commit(**{"grnetlab__upstream-paths_toml": toml, "app__build.gradle_kts": "changed\n"})
         _, out = self.guard(only="G1")
         self.assertIn("listed as ours but exists upstream", out)
+
+    def test_base_lines_in_the_paths_file_are_refused(self):
+        self.repo.commit(**{"grnetlab__upstream-paths_toml":
+                            BASE_TOML.format(base=self.upstream) + PATHS_TOML})
+        code, out = self.guard(only="G1")
+        self.assertEqual(code, 2, out)
+        self.assertIn("belong in grnetlab/upstream-base.toml", out)
 
     def test_g1_wrong_base_tag_fails(self):
         self.repo.git("tag", "-f", "T1", self.release)
@@ -399,6 +410,13 @@ class GuardTest(unittest.TestCase):
         _, out = self.guard(only="G8")
         self.assertEqual(self.status("G8", out), "WAIT", out)
         self.assertIn("a change to the checks", out)
+
+    def test_g8_base_file_is_a_check_file(self):
+        self.repo.commit(**{"grnetlab__upstream-base_toml":
+                            BASE_TOML.format(base=self.upstream) + "# moved\n"})
+        _, out = self.guard(only="G8")
+        self.assertEqual(self.status("G8", out), "WAIT", out)
+        self.assertIn("grnetlab/upstream-base.toml: a change to the checks", out)
 
     def test_g8_new_hook_and_budget_raise_wait(self):
         toml = PATHS_TOML.format(base=self.upstream).replace("budget = 3", "budget = 9")
