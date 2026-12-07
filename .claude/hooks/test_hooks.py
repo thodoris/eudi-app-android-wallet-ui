@@ -35,10 +35,12 @@ HERE = Path(__file__).resolve().parent
 FORK = HERE.parents[1]
 HOOKS = HERE / "grnetlab_hooks.py"
 
-PATHS_TOML = """\
+BASE_TOML = """\
 base_tag = ""
 base_commit_id = "BASE"
+"""
 
+PATHS_TOML = """\
 [own]
 paths = ["grnetlab/**", ".claude/**", "CLAUDE.md"]
 
@@ -83,7 +85,8 @@ class Fork:
         detekt = self.root / "grnetlab/tools/detekt.sh"
         detekt.write_text("#!/bin/sh\necho fake detekt finding; exit 1\n")
         detekt.chmod(0o755)
-        self.write("grnetlab/upstream-paths.toml", PATHS_TOML.replace("BASE", base))
+        self.write("grnetlab/upstream-paths.toml", PATHS_TOML)
+        self.write("grnetlab/upstream-base.toml", BASE_TOML.replace("BASE", base))
         (self.root / ".claude/hooks").mkdir(parents=True)
         shutil.copy(HOOKS, self.root / ".claude/hooks/grnetlab_hooks.py")
         self.git("add", "-A")

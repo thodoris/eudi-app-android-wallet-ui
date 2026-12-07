@@ -29,15 +29,15 @@ const val APP_ID = "gr.grnet.eudiwallet.lab"
 /** Upstream's recipe of the app module, applied before grnetlab.app. */
 const val APP_RECIPE = "project.android.application"
 
-/** Where base_tag is: the upstream release under our series, rewritten by each port. */
-const val PATHS_FILE = "grnetlab/upstream-paths.toml"
+/** Where base_tag is: the upstream release under our series, rewritten by each port (port.py). */
+const val BASE_FILE = "grnetlab/upstream-base.toml"
 
 private val BASE_TAG = Regex("""(?m)^base_tag = "Wallet/Demo_Version=([0-9.]+)-""")
 
-/** The upstream version in [pathsToml]: base_tag "Wallet/Demo_Version=2026.12.44-..." gives 2026.12.44. */
-fun upstreamVersion(pathsToml: String): String =
-    requireNotNull(BASE_TAG.find(pathsToml)?.groupValues?.get(1)) {
-        "grnetlab: no base_tag = \"Wallet/Demo_Version=<version>-...\" in $PATHS_FILE"
+/** The upstream version in [baseToml]: base_tag "Wallet/Demo_Version=2026.12.44-..." gives 2026.12.44. */
+fun upstreamVersion(baseToml: String): String =
+    requireNotNull(BASE_TAG.find(baseToml)?.groupValues?.get(1)) {
+        "grnetlab: no base_tag = \"Wallet/Demo_Version=<version>-...\" in $BASE_FILE"
     }
 
 /** The app's version name in our flavour. */
