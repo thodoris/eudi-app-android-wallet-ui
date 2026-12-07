@@ -255,6 +255,12 @@ class GuardTest(unittest.TestCase):
         self.assertIn("base_tag T1", out)
 
     # --- G2 ---
+    def test_g2_port_and_platform_prefixes_pass(self):
+        self.repo.commit("port: the series onto T2\n\nPorted-From: abc\nPatch: upstream-base\n")
+        self.repo.commit("platform: the wiring point\n\nPatch: wiring-point\n")
+        _, out = self.guard(only="G2")
+        self.assertEqual(self.status("G2", out), "PASS", out)
+
     def test_g2_good_commit_passes(self):
         self.repo.commit()
         _, out = self.guard(only="G2")
