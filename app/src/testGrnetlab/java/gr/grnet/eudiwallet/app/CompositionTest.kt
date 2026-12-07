@@ -19,7 +19,9 @@ package gr.grnet.eudiwallet.app
 import android.app.Application
 import eu.europa.ec.businesslogic.controller.storage.PrefsController
 import eu.europa.ec.corelogic.config.WalletCoreConfig
+import eu.europa.ec.corelogic.controller.WalletCoreLogController
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
+import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -70,6 +72,7 @@ class CompositionTest {
     @Test
     fun hookH3LoadsOurModulesAfterUpstreams() {
         assertTrue(koin.get<WalletCoreConfig>() is ProfileWalletCoreConfig)
+        assertTrue(koin.get<WalletCoreLogController>() is CauseLoggingWalletCoreLogController)
     }
 
     @Test
@@ -106,7 +109,10 @@ class CompositionTest {
         val assembly: Class<*> = Class.forName("eu.europa.ec.assemblylogic.di.AssemblyModuleKt")
 
         /** The upstream bindings our modules replace on purpose (grnetlab/docs/ARCHITECTURE.md, A5). */
-        val ALLOWED_REPLACEMENTS: Set<Pair<KClass<*>, Qualifier?>> = setOf(WalletCoreConfig::class to null)
+        val ALLOWED_REPLACEMENTS: Set<Pair<KClass<*>, Qualifier?>> = setOf(
+            WalletCoreConfig::class to null,
+            WalletCoreLogController::class to null,
+        )
 
         /**
          * A stand-in whose methods do nothing and return null, false or zero. Suspend methods,
