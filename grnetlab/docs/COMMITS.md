@@ -72,8 +72,10 @@ Patch: <slug>
 | `trust:` | trust lists, anchors, verification |
 | `setup:` | the setup screen and diagnostics |
 | `brand:` | name, icon, logo, Greek |
+| `platform:` | other code of ours that no prefix above fits |
 | `guard:` | the guard, its configuration, detekt, `.claude/` |
 | `ci:` | GitHub Actions workflows |
+| `port:` | the port commit, which `port.py` makes (the series onto a new upstream release) |
 | `docs:` | documentation |
 | `meta:` | devbox and repository files |
 
