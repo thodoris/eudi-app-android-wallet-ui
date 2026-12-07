@@ -1,0 +1,6 @@
+# The upstream release our series sits on. Only a port changes this file: grnetlab/tools/port.py
+# rewrites both lines in its port commit (`Patch: upstream-base`), so port commits fold into
+# one. Read by the guard (G1), the app build (the version name) and port.py. Changing it is a
+# change to the checks: only the maintainer merges the PR.
+base_tag = "Wallet/Demo_Version=2026.12.44-Demo_Build=44"
+base_commit_id = "267e08b9a32ccaa69b60fce26d29c7dd1722db31"

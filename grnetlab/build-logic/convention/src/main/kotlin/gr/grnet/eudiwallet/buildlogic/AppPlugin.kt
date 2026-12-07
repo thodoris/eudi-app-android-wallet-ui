@@ -37,7 +37,7 @@ class AppPlugin : Plugin<Project> {
                 """grnetlab: in ${target.path}, id("$APP_RECIPE") comes before id("grnetlab.app") in plugins { }"""
             )
         }
-        val version = upstreamVersion(target.rootDir.resolve(PATHS_FILE).readText())
+        val version = upstreamVersion(target.rootDir.resolve(BASE_FILE).readText())
         target.extensions.configure<ApplicationExtension> {
             productFlavors {
                 create(FLAVOR) {

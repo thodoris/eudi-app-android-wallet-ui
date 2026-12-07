@@ -1,10 +1,7 @@
-# Where our work meets upstream's code. Read by the guard (grnetlab/tools/guard, Phase 0.5) and
-# by the port routine (Phase 2). Format and rules: grnetlab/docs/ARCHITECTURE.md, "Upstream
-# paths". Changing this file is a change to the checks: only the maintainer merges the PR.
-
-# The upstream release our series sits on. The port routine rewrites both lines.
-base_tag = "Wallet/Demo_Version=2026.12.44-Demo_Build=44"
-base_commit_id = "267e08b9a32ccaa69b60fce26d29c7dd1722db31"
+# Where our work meets upstream's code. Read by the guard (grnetlab/tools/guard.py) and by the
+# port routine (grnetlab/tools/port.py). Format and rules: grnetlab/docs/ARCHITECTURE.md,
+# "Upstream paths". The upstream release under the series is in grnetlab/upstream-base.toml.
+# Changing this file is a change to the checks: only the maintainer merges the PR.
 
 # Our own paths: our folders, and our files outside them. None of them exists upstream; if
 # upstream ever adds one, the guard reports it. `*` stops at `/`, `**` crosses folders.
