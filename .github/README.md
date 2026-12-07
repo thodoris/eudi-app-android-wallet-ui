@@ -16,8 +16,9 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   installs beside the official app and behaves like upstream's `demo` flavour: its one profile,
   "Upstream demo", passes every setting of upstream's configuration through. Both apps handle
   the same links (`openid4vp://`, `openid-credential-offer://`, the issuer's return link), so
-  with both installed Android asks which app opens one. Upstream's `demo` and `dev` flavours are
-  unchanged.
+  with both installed Android asks which app opens one. One difference: it logs Wallet Core's
+  errors with their causes, where upstream's log keeps only the message (ADR-0005). Upstream's
+  `demo` and `dev` flavours are unchanged.
 - The safeguards come first (2026-12): every change arrives by pull request with checks; see
   "How changes get in" below.
 - Planned, not built yet: more profiles (Upstream dev, APTITUDE, WE BUILD, Lab) chosen in a setup

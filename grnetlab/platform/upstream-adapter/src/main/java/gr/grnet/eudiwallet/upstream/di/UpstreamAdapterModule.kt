@@ -17,18 +17,23 @@
 package gr.grnet.eudiwallet.upstream.di
 
 import android.content.Context
+import eu.europa.ec.businesslogic.controller.log.LogController
 import eu.europa.ec.corelogic.config.WalletCoreConfig
+import eu.europa.ec.corelogic.controller.WalletCoreLogController
 import eu.europa.ec.corelogic.di.provideWalletCoreConfig
+import eu.europa.ec.corelogic.di.provideWalletCoreLogController
 import gr.grnet.eudiwallet.profile.ProfileStorage
 import gr.grnet.eudiwallet.profile.ProfileStore
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
+import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
 import gr.grnet.eudiwallet.upstream.storage.ProfileStorageImpl
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
 /**
- * Loaded after upstream's modules (hook H3), so its WalletCoreConfig replaces upstream's
- * binding. The active profile is read once, when Koin starts.
+ * Loaded after upstream's modules (hook H3), so its WalletCoreConfig and WalletCoreLogController
+ * replace upstream's bindings (the composition test lists them). The active profile is read once,
+ * when Koin starts.
  */
 val upstreamAdapterModule = module {
     single<ProfileStorage> {
@@ -37,5 +42,10 @@ val upstreamAdapterModule = module {
     single(createdAtStart = true) { ProfileStore(get()).active() }
     single<WalletCoreConfig> {
         ProfileWalletCoreConfig(base = provideWalletCoreConfig(get(), get()), active = get())
+    }
+    factory<WalletCoreLogController> {
+        val logController = get<LogController>()
+        val config = get<WalletCoreConfig>()
+        CauseLoggingWalletCoreLogController { provideWalletCoreLogController(logController, config) }
     }
 }

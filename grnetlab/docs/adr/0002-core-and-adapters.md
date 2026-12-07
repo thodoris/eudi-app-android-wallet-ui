@@ -66,5 +66,7 @@ The first two platform modules follow this decision:
   the rules are tested on the JVM.
 - `:grnetlab-upstream-adapter` (adapter) implements `ProfileStorage` with SharedPreferences and
   wraps upstream's `WalletCoreConfig` by delegation. It depends on upstream's `core-logic` and
-  `resources-logic`, whose `ResourceProvider` upstream's `provideWalletCoreConfig` takes.
+  `resources-logic`, whose `ResourceProvider` upstream's `provideWalletCoreConfig` takes, and
+  `business-logic`, whose `LogController` upstream's `provideWalletCoreLogController` takes
+  (ADR-0005).
 - Steps 3 to 6 are not used.
