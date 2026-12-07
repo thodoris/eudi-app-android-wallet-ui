@@ -57,7 +57,7 @@ id = "H3"
 path = "assembly-logic/src/main/java/eu/europa/ec/assemblylogic/di/AssemblyModule.kt"
 anchor = "modules(eudiWalletModules)"
 budget = 12
-status = "planned"
+status = "in"
 upstream_status = "offer upstream after one release"
 
 # H4: after upstream's graphs, the contributions' navigation graphs.
