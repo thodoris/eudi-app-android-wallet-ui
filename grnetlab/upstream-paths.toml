@@ -99,100 +99,81 @@ path = ".gitignore"
 budget = 6  # the devbox block at the top: upstream only ever changes the end of this file
 why = "devbox standard ignores: .env, CLAUDE.local.md, .claude/settings.local.json, .claude/worktrees/"
 
-# Watched paths: upstream code our work depends on, with its git object id at base_commit_id.
-# When an id changes at a port, the port cannot finish until a commit acknowledges it (and
-# updates our copy or wrapper if needed). Folders are compared by tree id.
+# Watched paths: upstream code our work depends on. A port and the weekly drift job report each
+# one that changed between the two releases: a report to read, not a gate (the tests are the
+# gate, the composition test first). Folders count as one path.
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/config/WalletCoreConfig.kt"
-id = "ea5462bd601037ecf8800001f53a68621d0cdc42"
 ours = "our wallet configuration wraps it by delegation; a new setting passes through with its demo value"
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/di/LogicCoreModule.kt"
-id = "0eb88ef92be89d7095ca27a0242a92fb809c1e2e"
 ours = "we call provideWalletCoreConfig and provideWalletCoreLogController and replace both bindings"
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/controller/WalletCoreLogController.kt"
-id = "e0b7948920cbfb2b395f1cabd9229061065407da"
 ours = "CauseLoggingWalletCoreLogController wraps upstream's logger and adds the causes of errors (ADR-0005)"
 
 [[watch]]
 path = "business-logic/src/main/java/eu/europa/ec/businesslogic/controller/log/LogController.kt"
-id = "20b59f2cc405987c39277f5c18b316156f88a5fd"
 ours = "it drops the causes of exceptions (ADR-0005); when it logs them, drop our wrapper"
 
 [[watch]]
 path = "core-logic/src/demo"
-id = "542b7a250c8b04c0defa4e804407191ecf1a70ac"
 ours = "the 'Upstream demo' profile and the trust settings our profiles restate"
 
 [[watch]]
 path = "core-logic/src/dev"
-id = "fa7239a478b3d459b0eb7976c189a8e2d6032d6c"
 ours = "the 'Upstream dev' profile copies these values"
 
 [[watch]]
 path = "business-logic/src/demo"
-id = "71dfb9ac9596c3e5b471e0642a09ce370427d6ab"
 ours = "ConfigLogic values our profiles inherit"
 
 [[watch]]
 path = "business-logic/src/dev"
-id = "961395bd4bf253e60c9a1d37ae320774bc812287"
 ours = "the 'Upstream dev' profile copies the signing service endpoint"
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/controller/WalletCoreResetController.kt"
-id = "e84f8511e4cea627469d2cc88d1a7d3a1a71f8d6"
 ours = "the profile switch runs upstream's reset"
 
 [[watch]]
 path = "business-logic/src/main/java/eu/europa/ec/businesslogic/config/ConfigLogic.kt"
-id = "e1234b612dd6ffc96ad9feea74ef2b39fd0e2dc4"
 ours = "ProfileConfigLogic wraps it by delegation; a new setting passes through with its demo value"
 
 [[watch]]
 path = "ui-logic/src/main/java/eu/europa/ec/uilogic/config/ConfigUILogic.kt"
-id = "f94c115fa9a6dbe6fdb53a3e20a4e65f046be245"
 ours = "our wrapper of ConfigUILogicImpl implements it"
 
 [[watch]]
 path = "ui-logic/src/main/java/eu/europa/ec/uilogic/config/ConfigUILogicImpl.kt"
-id = "a9c037bbe1fa3ba84749bc9e267420d12d97a314"
 ours = "our setup screen joins the protected-screen list by wrapping it"
 
 [[watch]]
 path = "assembly-logic/src/main/AndroidManifest.xml"
-id = "838def3b4e5793cfd3b26f1e868cad6e400b4506"
 ours = "our manifest replaces the app name; link schemes shared with the official app"
 
 [[watch]]
 path = "dashboard-feature/src/main/java/eu/europa/ec/dashboardfeature/di/FeatureDashboardModule.kt"
-id = "314afb45cdde35fa69c4e0a1b8c481b963e237cf"
 ours = "H5: our module wraps provideSettingsInteractor"
 
 [[watch]]
 path = "build-logic/convention/src/main/kotlin/AndroidLibraryConventionPlugin.kt"
-id = "92177cd6e101c64e50c743d125ed8158ad35c2c2"
 ours = "ADR-0002: adds :common-feature to modules it does not know; our adapters keep it unused"
 
 [[watch]]
 path = "build-logic/convention/src/main/kotlin/JvmLibraryConventionPlugin.kt"
-id = "ae1222ea2645fd07455d6033c8c495161c6312b6"
 ours = "ADR-0002: the recipe of our core modules"
 
 [[watch]]
 path = "build-logic/convention/src/main/kotlin/AndroidFeatureConventionPlugin.kt"
-id = "c36f2c0d16ef279e0dccd2f5a8951847415060c1"
 ours = "ADR-0002: the recipe of our screen modules"
 
 [[watch]]
 path = "build-logic/convention/src/main/kotlin/project/convention/logic/KotlinAndroid.kt"
-id = "abf5fae4f26d460f2bb1447b2a5872f7ff8eea81"
 ours = "ADR-0002: SDK levels and Java version our modules inherit"
 
 [[watch]]
 path = "build-logic/convention/src/main/kotlin/project/convention/logic/config/LibraryPluginConfig.kt"
-id = "6a76d0453f6faba1dd327be6ff7bcc2b255e59cd"
 ours = "ADR-0002: the list of upstream logic modules that decides the :common-feature dependency"

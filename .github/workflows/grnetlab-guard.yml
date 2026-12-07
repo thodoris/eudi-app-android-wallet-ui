@@ -46,6 +46,9 @@ jobs:
       - name: CI build check tests
         run: python3 -m unittest grnetlab/tools/test_build_needed.py -v
 
+      - name: Port routine tests
+        run: python3 -m unittest grnetlab/tools/test_port_plan.py grnetlab/tools/test_port.py -v
+
       - name: pre-commit (for G7)
         run: python3 -m pip install --quiet "pre-commit==4.7.0"
 
