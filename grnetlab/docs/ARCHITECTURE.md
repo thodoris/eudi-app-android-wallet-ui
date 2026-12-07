@@ -71,9 +71,10 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
   `java.security`; knows nothing about profiles.
 - `:grnetlab-upstream-adapter`: our `WalletCoreConfig` wrapper (delegation), our `ConfigLogic`
   wrapper, the profile store on the phone, the restart, the profile switcher, our Koin modules.
-  Built: `ProfileStorageImpl` (SharedPreferences, `commit()`), `ProfileWalletCoreConfig` and
-  `upstreamAdapterModule`, which binds the active profile and replaces upstream's
-  `WalletCoreConfig`.
+  Built: `ProfileStorageImpl` (SharedPreferences, `commit()`), `ProfileWalletCoreConfig`,
+  `CauseLoggingWalletCoreLogController` (Wallet Core's errors logged with their causes,
+  ADR-0005) and `upstreamAdapterModule`, which binds the active profile and replaces upstream's
+  `WalletCoreConfig` and `WalletCoreLogController`.
 - Planned: `:grnetlab-setup-feature`: the setup screen, the Settings entry, the diagnostics card.
 
 Pilots, derived features and lab follow the same rule: a core part and, only if they touch
@@ -100,7 +101,8 @@ H3 loads them after upstream's; upstream's demo and dev name no contribution. A 
 (navigation graphs, Settings entries) have an explicit order and names; our routes start with
 `GRNETLAB_`. The composition test (A5, `CompositionTest` in `app/src/testGrnetlab/`) starts the
 graph through upstream's `setupKoin` with H3, checks that our modules are loaded and resolve, and
-lists the exact upstream bindings we replace (now only `WalletCoreConfig`); any other fails it.
+lists the exact upstream bindings we replace (now `WalletCoreConfig` and `WalletCoreLogController`);
+any other fails it.
 
 ## Extension points in upstream code (hooks)
 Each hook is its own `hook:` commit at the bottom of the series. The full list, with line budgets

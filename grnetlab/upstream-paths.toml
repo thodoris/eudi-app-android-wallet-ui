@@ -113,7 +113,17 @@ ours = "our wallet configuration wraps it by delegation; a new setting passes th
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/di/LogicCoreModule.kt"
 id = "0eb88ef92be89d7095ca27a0242a92fb809c1e2e"
-ours = "we call provideWalletCoreConfig and replace the WalletCoreConfig binding"
+ours = "we call provideWalletCoreConfig and provideWalletCoreLogController and replace both bindings"
+
+[[watch]]
+path = "core-logic/src/main/java/eu/europa/ec/corelogic/controller/WalletCoreLogController.kt"
+id = "e0b7948920cbfb2b395f1cabd9229061065407da"
+ours = "CauseLoggingWalletCoreLogController wraps upstream's logger and adds the causes of errors (ADR-0005)"
+
+[[watch]]
+path = "business-logic/src/main/java/eu/europa/ec/businesslogic/controller/log/LogController.kt"
+id = "20b59f2cc405987c39277f5c18b316156f88a5fd"
+ours = "it drops the causes of exceptions (ADR-0005); when it logs them, drop our wrapper"
 
 [[watch]]
 path = "core-logic/src/demo"

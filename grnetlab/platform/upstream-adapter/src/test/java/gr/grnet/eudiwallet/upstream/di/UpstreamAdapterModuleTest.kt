@@ -18,20 +18,27 @@ package gr.grnet.eudiwallet.upstream.di
 
 import android.content.Context
 import android.content.SharedPreferences
+import eu.europa.ec.businesslogic.controller.log.LogController
 import eu.europa.ec.corelogic.config.WalletCoreConfig
+import eu.europa.ec.corelogic.controller.WalletCoreLogController
 import eu.europa.ec.corelogic.provider.RegistrationCheckProvider
+import eu.europa.ec.eudi.wallet.EudiWalletConfig
+import eu.europa.ec.eudi.wallet.logging.Logger
 import eu.europa.ec.resourceslogic.provider.ResourceProvider
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
+import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
 import gr.grnet.eudiwallet.upstream.storage.ProfileStorageImpl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.Koin
+import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
@@ -47,16 +54,22 @@ class UpstreamAdapterModuleTest {
         on { getSharedPreferences(ProfileStorageImpl.FILE, Context.MODE_PRIVATE) } doReturn preferences
     }
 
-    /** Upstream's bindings that the module uses or replaces, then the module, as hook H3 loads it. */
-    private fun start(): Koin = koinApplication {
+    /**
+     * Upstream's bindings that the module uses or replaces, then the module, as hook H3 loads it,
+     * then [after], which replaces some of ours for a test.
+     */
+    private fun start(vararg after: Module): Koin = koinApplication {
         androidContext(context)
         modules(
             module {
                 single<WalletCoreConfig> { mock() }
+                factory<WalletCoreLogController> { mock() }
+                factory<LogController> { mock() }
                 factory<RegistrationCheckProvider> { mock() }
                 factory<ResourceProvider> { mock() }
             },
             upstreamAdapterModule,
+            *after,
         )
     }.koin
 
@@ -66,11 +79,46 @@ class UpstreamAdapterModuleTest {
     }
 
     @Test
+    fun `the module replaces upstream's WalletCoreLogController with the one that logs causes`() {
+        assertTrue(start().get<WalletCoreLogController>() is CauseLoggingWalletCoreLogController)
+    }
+
+    @Test
+    fun `an error's causes reach upstream's LogController through the replaced logger`() {
+        val logController = mock<LogController>()
+        val walletCoreConfig = mock<WalletCoreConfig> {
+            on { this.config } doReturn EudiWalletConfig { configureLogging(level = Logger.LEVEL_ERROR) }
+        }
+        val koin = start(
+            module {
+                factory { logController }
+                single { walletCoreConfig }
+            },
+        )
+
+        koin.get<WalletCoreLogController>().log(
+            Logger.Record(
+                level = Logger.LEVEL_ERROR,
+                message = "issuance failed",
+                thrown = IllegalStateException("Error creating key", IllegalStateException(REASON)),
+            ),
+        )
+
+        val message = argumentCaptor<() -> String>()
+        verify(logController).e(message.capture())
+        assertTrue(message.firstValue().contains("Caused by: java.lang.IllegalStateException: $REASON"))
+    }
+
+    @Test
     fun `a first start reads the profile once, writes the default and runs with it`() {
         val koin = start()
 
         assertEquals(ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO), koin.get<ActiveProfile>())
         verify(editor, times(1)).putString(ProfileStorageImpl.KEY, "upstream-demo")
         verify(editor, times(1)).commit()
+    }
+
+    private companion object {
+        const val REASON = "StrongBox refused the key"
     }
 }
