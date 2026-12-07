@@ -43,7 +43,8 @@ PATHS_FILE = "grnetlab/upstream-paths.toml"
 BASE_FILE = "grnetlab/upstream-base.toml"  # base_tag, base_commit_id: changed only by a port
 BYPASS = "the maintainer merges it (ruleset bypass)"
 
-PREFIXES = ("hook", "build", "profile", "trust", "setup", "brand", "guard", "ci", "docs", "meta")
+PREFIXES = ("hook", "build", "platform", "profile", "trust", "setup", "brand", "guard", "ci",
+            "port", "docs", "meta")
 SUBJECT_RE = re.compile(r"^(?:(?:fixup|squash|amend)! )?(" + "|".join(PREFIXES) + r"): \S")
 PATCH_RE = re.compile(r"^Patch: ([a-z0-9]+(?:-[a-z0-9]+)*)$", re.M)
 HOOK_RE = re.compile(r"^Hook: (H\d+)$", re.M)
