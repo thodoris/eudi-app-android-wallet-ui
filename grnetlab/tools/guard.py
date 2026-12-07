@@ -16,9 +16,10 @@
 #
 """The guard: checks a change against the fork's rules (grnetlab/docs/ARCHITECTURE.md).
 
-It reads only git objects (commits, trees, diffs) and grnetlab/upstream-paths.toml as found in
-the change itself, so it can check a pull request without running any of its code. Only G7
-reads the working tree, and only when HEAD is the commit checked out.
+It reads only git objects (commits, trees, diffs), grnetlab/upstream-paths.toml and
+grnetlab/upstream-base.toml as found in the change itself, so it can check a pull request
+without running any of its code. Only G7 reads the working tree, and only when HEAD is the
+commit checked out.
 
 Each check prints one line: PASS, FAIL, WAIT (only the maintainer may merge it, with the
 ruleset's bypass) or SKIP (did not run; never counts as PASS). Exit code 1 if any check FAILs,
@@ -39,6 +40,7 @@ import tomllib
 from dataclasses import dataclass, field
 
 PATHS_FILE = "grnetlab/upstream-paths.toml"
+BASE_FILE = "grnetlab/upstream-base.toml"  # base_tag, base_commit_id: changed only by a port
 BYPASS = "the maintainer merges it (ruleset bypass)"
 
 PREFIXES = ("hook", "build", "profile", "trust", "setup", "brand", "guard", "ci", "docs", "meta")
@@ -56,6 +58,7 @@ CHECK_FILES = (
     "grnetlab/build-logic/**",
     "grnetlab/gradle/settings.gradle.kts",
     PATHS_FILE,
+    BASE_FILE,
     ".github/workflows/**",
     ".claude/**",
     "CLAUDE.md",
@@ -193,13 +196,22 @@ class Change:
 
 
 def load_config(head: str) -> dict:
-    text = subprocess.run(["git", "show", f"{head}:{PATHS_FILE}"], capture_output=True, text=True)
-    if text.returncode != 0:
-        raise GuardError(f"{PATHS_FILE} not found at {head}")
-    try:
-        return tomllib.loads(text.stdout)
-    except tomllib.TOMLDecodeError as e:
-        raise GuardError(f"{PATHS_FILE}: {e}") from e
+    """upstream-paths.toml, with base_tag and base_commit_id from upstream-base.toml."""
+    config = {}
+    for name in (PATHS_FILE, BASE_FILE):
+        text = subprocess.run(["git", "show", f"{head}:{name}"], capture_output=True, text=True)
+        if text.returncode != 0:
+            raise GuardError(f"{name} not found at {head}")
+        try:
+            data = tomllib.loads(text.stdout)
+        except tomllib.TOMLDecodeError as e:
+            raise GuardError(f"{name}: {e}") from e
+        if name == BASE_FILE:
+            data = {k: data[k] for k in ("base_tag", "base_commit_id") if k in data}
+        elif "base_tag" in data or "base_commit_id" in data:
+            raise GuardError(f"{PATHS_FILE}: base_tag and base_commit_id belong in {BASE_FILE}")
+        config.update(data)
+    return config
 
 
 # --- G1: upstream files ------------------------------------------------------------------------
@@ -536,7 +548,7 @@ def run(argv: list[str] | None = None) -> int:
         config = load_config(head)
         upstream = config.get("base_commit_id")
         if not upstream:
-            raise GuardError(f"{PATHS_FILE}: no base_commit_id")
+            raise GuardError(f"{BASE_FILE}: no base_commit_id")
         upstream = git("rev-parse", "--verify", f"{upstream}^{{commit}}").strip()
         ch = Change(base=base, head=head, config=config, upstream_base=upstream)
     except GuardError as e:

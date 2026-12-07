@@ -387,8 +387,9 @@ class GuardG8(unittest.TestCase):
         self.git("commit", "-q", "-m", "upstream", cwd=self.origin)
         base = self.git("rev-parse", "HEAD", cwd=self.origin).strip()
         self.write(self.origin, "grnetlab/upstream-paths.toml",
-                   f'base_tag = ""\nbase_commit_id = "{base}"\n[own]\n'
-                   'paths = ["grnetlab/**", ".github/workflows/grnetlab-*.yml"]\n')
+                   '[own]\npaths = ["grnetlab/**", ".github/workflows/grnetlab-*.yml"]\n')
+        self.write(self.origin, "grnetlab/upstream-base.toml",
+                   f'base_tag = ""\nbase_commit_id = "{base}"\n')
         self.git("add", "-A", cwd=self.origin)
         self.git("commit", "-q", "-m", "guard: paths\n\nPatch: paths", cwd=self.origin)
         self.clone = self.tmp / "clone"

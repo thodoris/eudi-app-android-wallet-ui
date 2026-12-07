@@ -39,7 +39,7 @@ class AppRulesTest {
     fun `a missing or other base_tag fails with the file's name`() {
         for (toml in listOf("", """base_tag = "v1.0"""", """# base_tag = "Wallet/Demo_Version=1.2-B"""")) {
             val e = assertFailsWith<IllegalArgumentException> { upstreamVersion(toml) }
-            assertTrue(PATHS_FILE in e.message.orEmpty(), e.message)
+            assertTrue(BASE_FILE in e.message.orEmpty(), e.message)
         }
     }
 
