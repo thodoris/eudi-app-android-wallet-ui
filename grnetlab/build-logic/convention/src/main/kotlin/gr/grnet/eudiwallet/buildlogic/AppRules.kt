@@ -43,6 +43,16 @@ fun upstreamVersion(baseToml: String): String =
 /** The app's version name in our flavour. */
 fun versionName(upstreamVersion: String): String = "$upstreamVersion-$FLAVOR"
 
+private val OUR_APP_COMPILE = Regex("compile${FLAVOR.replaceFirstChar { it.uppercase() }}[A-Z][A-Za-z]*Kotlin")
+
+/**
+ * Does the app's Kotlin task [taskName] compile only our code, so that its warnings are errors
+ * (S1)? Those of our flavour do (compileGrnetlabDebugKotlin, compileGrnetlabDebugUnitTestKotlin),
+ * because upstream's app module has no Kotlin of its own; if a release adds some to app/src/main,
+ * its warnings fail our flavour's build and the drift job shows it first.
+ */
+fun compilesOnlyOurAppCode(taskName: String): Boolean = OUR_APP_COMPILE.matches(taskName)
+
 /** Does the project at [path] join the app's flavour? Our adapters and screens do; core comes with them. */
 fun joinsApp(path: String): Boolean =
     path.startsWith(":grnetlab-") &&
