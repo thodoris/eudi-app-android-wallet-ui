@@ -1,3 +1,9 @@
+# grnetlab: devbox standard (thodoris/eudi-app-android-wallet-ui)
+.env
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+
 # built application files
 *.apk
 *.ap_
@@ -51,9 +57,3 @@ fastlane/report.xml
 
 # Kotlin
 .kotlin/*
-
-# grnetlab: devbox standard (thodoris/eudi-app-android-wallet-ui)
-.env
-CLAUDE.local.md
-.claude/settings.local.json
-.claude/worktrees/
