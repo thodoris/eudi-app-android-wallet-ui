@@ -96,7 +96,7 @@ upstream_status = "offer upstream after one release"
 # Upstream files we change that are not code hooks.
 [[edit]]
 path = ".gitignore"
-budget = 8  # the devbox lines at the end, and the newline upstream's last line lacks
+budget = 6  # the devbox block at the top: upstream only ever changes the end of this file
 why = "devbox standard ignores: .env, CLAUDE.local.md, .claude/settings.local.json, .claude/worktrees/"
 
 # Watched paths: upstream code our work depends on, with its git object id at base_commit_id.
