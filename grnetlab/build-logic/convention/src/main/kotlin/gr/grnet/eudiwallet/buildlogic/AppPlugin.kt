@@ -21,6 +21,8 @@ import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.withType
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
 /**
  * The app's flavour grnetlab, named by hook H2 in app/build.gradle.kts right after upstream's
@@ -28,7 +30,7 @@ import org.gradle.kotlin.dsl.configure
  * upstream's, and falls back to demo in every library module, so upstream's code and demo
  * configuration compile unchanged. The app's name comes from app/src/grnetlab/AndroidManifest.xml.
  * Every adapter and screen module of ours joins the flavour (grnetlabImplementation), so a new
- * module needs no line here.
+ * module needs no line here. The flavour's Kotlin, ours only, compiles with warnings as errors (S1).
  */
 class AppPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -49,6 +51,10 @@ class AppPlugin : Plugin<Project> {
                     manifestPlaceholders["appNameSuffix"] = ""
                 }
             }
+        }
+        // Registered after the recipe's own action, which sets the flag from a project property.
+        target.tasks.withType<KotlinCompilationTask<*>>().configureEach {
+            if (compilesOnlyOurAppCode(name)) compilerOptions.allWarningsAsErrors.set(true)
         }
         target.rootProject.subprojects.map { it.path }.filter(::joinsApp).sorted().forEach { path ->
             target.dependencies.add("${FLAVOR}Implementation", target.dependencies.project(mapOf("path" to path)))

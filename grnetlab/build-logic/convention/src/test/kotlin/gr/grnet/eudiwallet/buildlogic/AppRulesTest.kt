@@ -44,6 +44,28 @@ class AppRulesTest {
     }
 
     @Test
+    fun `warnings are errors in our flavour's Kotlin tasks only`() {
+        for (task in listOf(
+            "compileGrnetlabDebugKotlin",
+            "compileGrnetlabReleaseKotlin",
+            "compileGrnetlabDebugUnitTestKotlin",
+            "compileGrnetlabDebugAndroidTestKotlin",
+        )) {
+            assertTrue(compilesOnlyOurAppCode(task), task)
+        }
+        for (task in listOf(
+            "compileDemoDebugKotlin",
+            "compileDevReleaseUnitTestKotlin",
+            "compileGrnetlabDebugJavaWithJavac",
+            "compileGrnetlabKotlin",
+            "kspGrnetlabDebugKotlin",
+            "compileGrnetlabdebugKotlin",
+        )) {
+            assertFalse(compilesOnlyOurAppCode(task), task)
+        }
+    }
+
+    @Test
     fun `our adapters and screens join the app, nothing else`() {
         assertTrue(joinsApp(":grnetlab-upstream-adapter"))
         assertTrue(joinsApp(":grnetlab-setup-feature"))
