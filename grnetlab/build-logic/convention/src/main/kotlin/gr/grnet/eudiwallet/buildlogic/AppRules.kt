@@ -49,7 +49,7 @@ private val OUR_APP_COMPILE = Regex("compile${FLAVOR.replaceFirstChar { it.upper
  * Does the app's Kotlin task [taskName] compile only our code, so that its warnings are errors
  * (S1)? Those of our flavour do (compileGrnetlabDebugKotlin, compileGrnetlabDebugUnitTestKotlin),
  * because upstream's app module has no Kotlin of its own; if a release adds some to app/src/main,
- * its warnings fail our flavour's build and the drift job shows it first.
+ * its warnings fail our flavour's build (the weekly drift job, planned, is to show it first).
  */
 fun compilesOnlyOurAppCode(taskName: String): Boolean = OUR_APP_COMPILE.matches(taskName)
 
