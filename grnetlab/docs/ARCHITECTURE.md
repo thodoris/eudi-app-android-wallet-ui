@@ -5,10 +5,10 @@ own architecture is described in its [README](../../README.md) and [wiki](../../
 covers only what this fork adds. Decisions are in [adr/](adr/); commit and PR rules in
 [COMMITS.md](COMMITS.md).
 
-**State (2026-12-08):** the flavour `grnetlab`, our build rules, hook H3, the wiring point, the
-first platform modules and the port routine exist; the only profile is "Upstream demo", which
-changes nothing. This file describes the structure every change must follow from the first
-module on. "Planned" marks what is not built.
+**State (2026-12-08):** the flavour `grnetlab`, our build rules, hooks H1 to H5, the wiring
+point, the first platform modules and the port routine exist; the only profile is "Upstream
+demo", which changes nothing. This file describes the structure every change must follow from
+the first module on. "Planned" marks what is not built.
 
 ## Principles
 1. **Upstream stays upstream.** Upstream's code and its `demo` configuration compile unchanged.
@@ -54,7 +54,8 @@ What a change is judged by besides the checks below; the reviewer agent reads it
   variants stay exactly upstream's. In the app module, `grnetlab.app` turns compiler warnings
   into errors in the Kotlin tasks of our flavour only (S1); they compile only our code, since
   upstream's app module has no Kotlin. Our adapter and screen modules join the flavour by
-  themselves.
+  themselves. The flavour's unit tests (`app/src/testGrnetlab/`) also get upstream's test
+  helpers, `:test-logic` (Mockito, coroutines-test, Turbine, its `CoroutineTestRule`).
 - Hook H1 includes our build logic (`grnetlab/build-logic`: our plugins) and applies
   `grnetlab/gradle/settings.gradle.kts`, which includes our modules, found by folder (ADR-0004).
 - Libraries we add go in our own version list `grnetlab/gradle/grnetlab.versions.toml`, made
@@ -87,7 +88,7 @@ port's tidy puts each in its place.
 | --- | --- | --- | --- | --- |
 | Core | `-core` | `project.jvm.library`, `grnetlab.core` | other core modules, Kotlin standard library, kotlinx (coroutines) | rules and models: no Android, no upstream, no wallet-core |
 | Adapter | `-adapter` | `project.android.library` (+ Koin), `grnetlab.adapter` | core, adapters, upstream logic modules, wallet-core | translation to upstream and wallet-core, Koin wiring, storage on the phone, restart |
-| Screens | `-feature` | `project.android.feature`, `grnetlab.feature` | adapters, core, upstream logic modules and `:common-feature` | our screens |
+| Screens | `-feature` | `project.android.feature`, `grnetlab.feature` | adapters, core, upstream logic modules and `:common-feature`; platform screens also `:dashboard-feature` and `:startup-feature` | our screens |
 
 A module is a folder `grnetlab/platform/<name>` or `grnetlab/<pilots|derived|lab>/<unit>/<name>`
 with a `build.gradle.kts`; it becomes `:grnetlab-<name>` (ADR-0004). Its `plugins { }` block
@@ -116,6 +117,10 @@ Our build logic fails the build on any other dependency (`ModuleRules.kt`, ADR-0
   Android or upstream import there: the dependency is not there).
 - Upstream's recipes add `:common-feature` to adapters and screens, and `:test-feature` to
   screens' tests; adapters must not use `:common-feature` (A2).
+- Our platform screen modules may also use two upstream screen modules, to wrap an interactor
+  next to the screen it leads to: `:dashboard-feature` (the Settings entry wraps
+  `SettingsInteractor`, hook H5) and `:startup-feature` (the start gate wraps
+  `SplashInteractor`). Pilot, derived and lab screens may not (ADR-0002, update 2026-12-08).
 - Pilots, derived and lab → platform → upstream. A pilot, derived feature or experiment uses
   only platform modules and its own unit's. Nothing but the app depends on pilot or lab code.
 - Trust code knows nothing about profiles.
@@ -143,17 +148,21 @@ and anchors, is [`upstream-paths.toml`](../upstream-paths.toml).
 | H1 | `settings.gradle.kts`, in `pluginManagement { }` and after `rootProject.name` | include our build logic; apply our settings script | in |
 | H2 | `app/build.gradle.kts`, in `plugins { }` | name our plugin `grnetlab.app` (the flavour) | in |
 | H3 | `AssemblyModule.kt` | a small contract (Koin modules, navigation graphs) found through `ServiceLoader`; load the contributed Koin modules after upstream's, inside `startKoin { }` | in |
-| H4 | `MainActivity.kt` | include the contributed navigation graphs | planned, Phase 3 |
-| H5 | Settings (`SettingsItemUi`, `SettingsInteractor`, `SettingsViewModel`) | one enum value, one default method, one `when` branch; our Koin module wraps upstream's interactor | planned, Phase 3 |
+| H4 | `MainActivity.kt` | after upstream's graphs, one line that adds each contribution's navigation graphs | in |
+| H5 | Settings (`SettingsItemUi`, `SettingsInteractor`, `SettingsViewModel`) | one enum value `VARIANT_SETUP`, one default method `getVariantSetupRoute()` (null upstream), one `when` branch that emits `SwitchScreen` with that route; our Koin module wraps upstream's interactor (Phase 3) | in |
 
-Designs and budgets: ADR-0001, "Update 2026-12-06".
+Designs and budgets: ADR-0001, "Update 2026-12-06"; H4 and H5 as built: its update of
+2026-12-08.
 
 Hook rules (check G1):
 - add lines, don't edit them; next to the anchor in `upstream-paths.toml`, a whole line that
   does not change and appears once in the file; never at the end of a file;
 - one marker comment `grnetlab:H<n>` on each changed block;
 - within the line budget in `upstream-paths.toml`, raised only through an ADR;
-- a missing hook fails: H1 or H2 breaks the build, H3 or H4 fails the composition test.
+- a lost hook fails: G1 refuses a hook marked `in` whose file has no line with its marker; a
+  broken one breaks the build (H1, H2, H5's exhaustive `when`) or a test (H3: the composition
+  test; H5: `SettingsHookTest` in `app/src/testGrnetlab/`). A broken H4 shows on the phone with
+  the first screen it brings (Phase 3's setup screen).
 
 ## Upstream paths
 [`upstream-paths.toml`](../upstream-paths.toml) is the single list of where our work meets
@@ -190,7 +199,7 @@ Our code is stricter than some upstream code (rule G5): constructor injection on
 ## Checks
 | Id | Rule | Checked by | From |
 | --- | --- | --- | --- |
-| G1 | Upstream files change only as `upstream-paths.toml` allows, within budget, marked | guard | Phase 0.5 |
+| G1 | Upstream files change only as `upstream-paths.toml` allows, within budget, marked; each hook marked `in` keeps its marker | guard | Phase 0.5 |
 | G2 | Commit prefix and lines; exactly one parent per commit | guard, commit-msg hook | Phase 0.5 |
 | G3 | No new suppressions, ignores, baselines or exclusions, no Gradle switch that turns a check off (warnings, test or lint failures, Kover bounds); no deleted tests; otherwise only the maintainer merges | guard, run from the base branch | Phase 0.5 |
 | G4 | Licence header and package in new Kotlin files | guard | Phase 0.5 |
@@ -241,7 +250,9 @@ code is written, from the guard's own definitions:
 - before a push: the report of the read-only reviewer agent
   (`.claude/agents/grnetlab-reviewer.md`) for the commit each pushed branch points to;
 - before the session stops on a `feat/` or `port/` branch: the guard (without G7);
-- project settings changed during a session are not reloaded.
+- project settings changed during a session are not reloaded;
+- when the hooks' script is not in the working tree (a port's stopped move), each hook prints
+  `grnetlab hooks: SKIP <hook>: ...` and lets the action through.
 
 They help; CI still decides. They are written for the maintainer's sessions, which load his
 private notes (`grnetlab/notes/`, a local link outside git): without the notes every edit is
