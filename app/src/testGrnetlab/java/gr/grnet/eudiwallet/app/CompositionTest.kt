@@ -20,6 +20,7 @@ import android.app.Application
 import eu.europa.ec.businesslogic.controller.storage.PrefsController
 import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.controller.WalletCoreLogController
+import gr.grnet.eudiwallet.keyprotection.adapter.config.KeyProtectionWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
 import org.junit.After
@@ -71,7 +72,9 @@ class CompositionTest {
 
     @Test
     fun hookH3LoadsOurModulesAfterUpstreams() {
-        assertTrue(koin.get<WalletCoreConfig>() is ProfileWalletCoreConfig)
+        val config = koin.get<WalletCoreConfig>()
+        assertTrue(config is KeyProtectionWalletCoreConfig)
+        assertTrue((config as KeyProtectionWalletCoreConfig).inner is ProfileWalletCoreConfig)
         assertTrue(koin.get<WalletCoreLogController>() is CauseLoggingWalletCoreLogController)
     }
 

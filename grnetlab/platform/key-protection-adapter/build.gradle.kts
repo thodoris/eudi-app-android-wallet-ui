@@ -32,5 +32,7 @@ dependencies {
     implementation(project(":grnetlab-key-protection-core"))
     // wallet-core, which passes multipaz on; core-logic passes wallet-core on.
     implementation(project(":core-logic"))
+    // The check's log line goes to upstream's LogController; core-logic does not pass it on.
+    implementation(project(":business-logic"))
     testImplementation(project(":test-logic"))
 }
