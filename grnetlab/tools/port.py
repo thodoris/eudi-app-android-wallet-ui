@@ -29,13 +29,15 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 steps = importlib.import_module("portlib.steps")
 Git = importlib.import_module("portlib.gitio").Git
+append_summary = importlib.import_module("portlib.report").append_summary
 _model = importlib.import_module("portlib.model")
 ExitCode, NoAnswer, PortError = _model.ExitCode, _model.NoAnswer, _model.PortError
 
 EPILOG = """\
-A port, step by step (grnetlab/docs/PORT-ROUTINE.md). Run start, continue and abort in a
-terminal, not from a Claude Code session in this repository: while the move is stopped the
-session hooks' script is not in the working tree either, and the hooks block the session.
+A port, step by step (grnetlab/docs/PORT-ROUTINE.md), in a terminal or a Claude Code session:
+while the move is stopped the session hooks' script is usually not in the working tree, and the
+hooks print "grnetlab hooks: SKIP ..." instead of helping. After continue or abort, start a new
+session in this repository, so that its hooks are loaded again.
   port.py start 'Wallet/Demo_Version=2027.01.45-Demo_Build=45'
       tidies the series (proven: same tree), moves it onto the release in port/<version>,
       proves the result, and makes the port commit
@@ -52,6 +54,9 @@ When something goes wrong:
   port.py abort          undoes this run: the rebase, the local port/ branch, the state file
                          and the copy. origin is never touched. Then `start` again.
   port.py check          the proofs again, at any time after the move
+  A proof FAILs: no port commit; `abort`, then `start` again. A wrong resolution git fills in
+  from its memory: `git rerere forget <file>`, correct it, then `git add`; without the forget,
+  git keeps the wrong one (PORT-ROUTINE.md, 'A proof fails').
   The old tip is in the state file (.git/grnetlab-port/state.json) and, once committed, in the
   port commit's `Ported-From:` line.
 
@@ -128,15 +133,25 @@ def main(argv: list[str] | None = None) -> int:
         return steps.dry_run(git, args.onto, opts, args.keep, print)
     except PortError as e:
         print(f"port: {e}", file=sys.stderr)
+        _summary_line(args, "port: cannot run (exit 2)", str(e))
         return ExitCode.CANNOT_RUN
     except NoAnswer as e:
         print(f"port: NO ANSWER: {e}", file=sys.stderr)
+        _summary_line(args, "port: NO ANSWER (exit 4)", str(e))
         return ExitCode.INCOMPLETE
     except Exception:  # a bug: say so, and never let it read as a FAIL (exit 1)
         traceback.print_exc()
         print("port: stopped on an unexpected error (a bug in port.py); nothing was proven. "
               "`port.py check` shows where the port stands.", file=sys.stderr)
+        _summary_line(args, "port: stopped on an unexpected error (exit 4)",
+                      "a bug in port.py; nothing was proven. The run's log shows it.")
         return ExitCode.INCOMPLETE
+
+
+def _summary_line(args: argparse.Namespace, title: str, detail: str) -> None:
+    """Why the run stopped, also in the --summary file (CI: the run's summary), so a refused
+    drift run does not leave an empty or misleading summary."""
+    append_summary(getattr(args, "summary", None), f"\n**{title}**\n\n```\n{detail}\n```\n")
 
 
 if __name__ == "__main__":

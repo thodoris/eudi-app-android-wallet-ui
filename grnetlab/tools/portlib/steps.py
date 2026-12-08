@@ -41,7 +41,7 @@ from . import config, plan, proofs, state
 from .gitio import MIN_GIT, Git
 from .model import (Action, Base, ExitCode, NoAnswer, PathsConfig, PortError, PortState, Proof,
                     Release, Status, TidyPlan)
-from .report import Report
+from .report import Report, append_summary
 
 REMOTE = "origin"
 TOOLS = Path(__file__).resolve().parent.parent  # grnetlab/tools, or a running port's copy of it
@@ -185,6 +185,11 @@ def _unmerged(git: Git, release_tip: str, ref: str) -> set[str]:
             if line.startswith("+ ")}
 
 
+# PORT-ROUTINE.md's sections for a release that does not fit the series.
+SECTION_RENAMED = "A hook file upstream renamed"
+SECTION_OWN_ADDED = "A file upstream adds in our own paths"
+
+
 def check_target_paths(git: Git, cfg: PathsConfig, old_base: str, series_tip: str,
                        target: str) -> list[str]:
     """Refuses a release that lacks an upstream file the series changes, or has a file in our
@@ -192,26 +197,29 @@ def check_target_paths(git: Git, cfg: PathsConfig, old_base: str, series_tip: st
     not change (a planned hook, a retired one): upstream-paths.toml follows after the port."""
     entries = git.ls_tree(target)
     changed = set(git.names_changed(old_base, series_tip))
-    problems, notes = [], []
+    gone_changed, notes = [], []
     for path in sorted(cfg.upstream_paths - set(entries)):
         moved = git.rename_of(old_base, target, path)
         gone = f"{path}: gone from the new release" + (f" (renamed to {moved})" if moved else "")
         if path in changed:
-            problems.append(f"{gone}; the series changes it")
+            gone_changed.append(f"{gone}; the series changes it")
         else:
             notes.append(f"{gone}; the series does not change it: update upstream-paths.toml")
-    ours = [p for p in entries if config.matches(p, cfg.own)]
-    problems += [f"{p}: the new release has a file in our own paths" for p in sorted(ours)]
-    if problems:
-        raise PortError("the new release does not fit the series (PORT-ROUTINE.md, 'A hook "
-                        "file upstream renamed'):\n  " + "\n  ".join(problems))
+    ours = [f"{p}: the new release has a file in our own paths"
+            for p in sorted(p for p in entries if config.matches(p, cfg.own))]
+    sections = ([SECTION_RENAMED] if gone_changed else []) + ([SECTION_OWN_ADDED] if ours else [])
+    if sections:
+        raise PortError("the new release does not fit the series (PORT-ROUTINE.md, "
+                        + " and ".join(f"'{s}'" for s in sections) + "):\n  "
+                        + "\n  ".join(gone_changed + ours))
     return notes
 
 
 # --- the tidy, by plumbing (no working tree, no conflicts by construction) ------------------
 
 
-def apply_plan(git: Git, base: str, tidy: TidyPlan) -> str:
+def apply_plan(git: Git, base: str, tidy: TidyPlan,
+               why: str = "a bug in the plan; nothing was changed") -> str:
     tip = base
     for step in tidy.steps:
         c = step.commit
@@ -220,8 +228,8 @@ def apply_plan(git: Git, base: str, tidy: TidyPlan) -> str:
             continue
         tree = git.merge_tree(c.parents[0], tip, c.sha)
         if tree is None:
-            raise PortError(f"tidy: {c.sha[:12]} does not apply where the plan puts it "
-                            f"(a bug in the plan; nothing was changed)")
+            raise PortError(f"tidy: {c.sha[:12]} {c.subject[:50]} does not apply where the plan "
+                            f"puts it ({why})")
         if step.action is Action.PICK:
             message = git.add_trailer(c.message, "Patch", step.add_patch) if step.add_patch else c.message
             tip = git.commit_tree(tree, tip, message, like=c.sha)
@@ -357,7 +365,10 @@ def start(git: Git, target_ref: str, opts: Options, say: Print) -> ExitCode:
     if git.tree(tidy_tip) != git.tree(old_tip):
         raise PortError("tidy: the tidied series does not give the same tree (nothing was changed)")
     reduced = plan.without(tidy, opts.retired, cfg)
-    reduced_tip = apply_plan(git, old_base, reduced) if opts.retired else tidy_tip
+    reduced_tip = apply_plan(
+        git, old_base, reduced, why="it changes what a retired commit changed: retire its Patch "
+        "id too, or keep the retired one and change it after the port; nothing was changed",
+    ) if opts.retired else tidy_tip
     path_notes = check_target_paths(git, cfg, old_base, reduced_tip, target)
     say(f"tidy: {len(series)} commits -> {tidy.commits_after}; same tree (proven)"
         + (f"; {len(tidy.notes)} note(s) in the report" if tidy.notes else ""))
@@ -422,7 +433,9 @@ def _after_move(git: Git, st: PortState, finished: bool, output: str, say: Print
         if conflicts:
             say("conflicts (resolve each, read any a remembered resolution filled in, `git add` it):")
             for f in conflicts:
-                say(f"  {f}" + ("   (rerere filled it in: read it)" if f in resolved else ""))
+                say(f"  {f}" + (f"   (rerere filled it in: read it; if it is wrong, "
+                                f"`git rerere forget {f}` first, or git keeps the wrong one)"
+                                if f in resolved else ""))
         else:
             say("no file is in conflict: the commit became empty (upstream may already have "
                 "this change), or git stopped for another reason; git said:")
@@ -455,6 +468,10 @@ def finish(git: Git, st: PortState, say: Print, opts: Options) -> ExitCode:
         return report.exit_code
     if report.status is Status.PASS:
         say(f"next: {command(git, 'publish')}")
+    elif report.status is Status.FAIL:
+        say(f"no port commit. next: `{command(git, 'abort')}`, then `start` again; a resolution "
+            "git remembered comes back marked (rerere filled it in): `git rerere forget <file>`, "
+            "correct it, then `git add` (PORT-ROUTINE.md, 'A proof fails')")
     return report.exit_code
 
 
@@ -654,8 +671,17 @@ def abort(git: Git, say: Print) -> ExitCode:
         if git.rebase_in_progress():
             git.rebase_abort()
         state.clear(git.git_dir())
-        say("aborted the rebase (if any) and removed the state file; a local port/ branch stays: "
-            "`git branch -D port/<version>`")
+        say("aborted the rebase (if any) and removed the state file")
+        left = git.out("for-each-ref", "--format=%(refname:short)", "refs/heads/port/").split()
+        if left:
+            first = ""
+            if git.current_branch() in left:
+                try:
+                    first = f"`git switch {newest_release_branch(git)[0]}`, then "
+                except PortError:
+                    first = "check out another branch, then "
+            say(f"the local branch(es) {', '.join(left)} stay: {first}"
+                f"`git branch -D {' '.join(left)}` before the next `start`")
         return ExitCode.DONE
     if st is None:
         raise PortError("no port is running here")
@@ -762,6 +788,4 @@ def _running(git: Git) -> PortState:
 
 
 def _write_summary(opts: Options, markdown: str) -> None:
-    if opts.summary:
-        with opts.summary.open("a", encoding="utf-8") as f:
-            f.write(markdown)
+    append_summary(opts.summary, markdown)
