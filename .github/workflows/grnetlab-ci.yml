@@ -6,7 +6,8 @@
 #
 # Tests: upstream's unit tests (testDemoDebugUnitTest), the app's tests in our flavour,
 # grnetlabCheck (each of our modules' tests and coverage minimum), and the tests of our build
-# logic, run as a build of their own (grnetlab/docs/adr/0004-*).
+# logic, run as a build of their own (grnetlab/docs/adr/0004-*). The Gradle commands are in
+# grnetlab/ci/build-and-test.sh, which the weekly drift job (grnetlab-drift.yml) runs too.
 #
 # The debug APK (arm64-v8a only) of a green run on a grnetlab/* or feat/* branch is kept for
 # 14 days as the artifact "wallet-apk", when the repository secret DEBUG_KEYSTORE_B64 is set:
@@ -84,15 +85,15 @@ jobs:
 
       - name: Build the debug APK (arm64-v8a)
         if: steps.need.outputs.build != 'false'
-        run: ./gradlew --no-daemon --init-script grnetlab/ci/abi-arm64.init.gradle :app:assembleGrnetlabDebug
+        run: bash grnetlab/ci/build-and-test.sh apk
 
       - name: Unit tests
         if: steps.need.outputs.build != 'false'
-        run: ./gradlew --no-daemon testDemoDebugUnitTest :app:testGrnetlabDebugUnitTest grnetlabCheck
+        run: bash grnetlab/ci/build-and-test.sh tests
 
       - name: Build logic tests
         if: steps.need.outputs.build != 'false'
-        run: ./gradlew --no-daemon -p grnetlab/build-logic check
+        run: bash grnetlab/ci/build-and-test.sh build-logic
 
       - name: Keep the APK (14 days)
         if: steps.need.outputs.build != 'false' && env.HAVE_DEBUG_KEY == '1' && (startsWith(github.ref, 'refs/heads/grnetlab/') || startsWith(github.ref, 'refs/heads/feat/'))

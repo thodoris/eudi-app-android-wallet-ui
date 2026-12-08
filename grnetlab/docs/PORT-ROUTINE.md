@@ -5,6 +5,20 @@ This is how our series moves onto a new upstream release (ADR-0001), with
 codes. It uses git only and never runs Gradle, so it runs anywhere; CI builds and tests the
 result. Steps marked **(maintainer)** need the repository owner's rights.
 
+## When
+- When upstream publishes a new release tag. The weekly drift job says so: its run's summary
+  starts with **Port due**.
+- The drift job (`.github/workflows/grnetlab-drift.yml`, Mondays 05:00 UTC, and "Run
+  workflow" in the Actions tab) rehearses the next port: `port.py dry-run` onto upstream's
+  `main`, then CI's build and tests (`grnetlab/ci/build-and-test.sh`) on the result. It
+  changes nothing and pushes nothing. A failed scheduled run is mailed to the maintainer; it
+  shows early what the next port will meet: a conflict, a proof that fails, a build or a test
+  that fails. Its summary also lists the watched paths that changed on upstream's `main`.
+- **(maintainer)** GitHub keeps scheduled workflows off in a fork until they are turned on:
+  Actions tab, "grnetlab drift", "Enable workflow". It turns them off again after 60 days
+  without activity in the repository; the same button turns them back on. "Run workflow"
+  works either way.
+
 ## Setup (once per clone)
 The routine fetches release tags from a remote named `upstream`, which is fetch-only:
 ```
