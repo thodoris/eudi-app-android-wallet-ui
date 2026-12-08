@@ -1,6 +1,6 @@
 # 0004. Our modules and the app's flavour: our plugins on upstream's recipes
 
-- Status: accepted; updated 2026-12-08 (at the end)
+- Status: accepted; updated twice 2026-12-08 (at the end)
 - Date: 2026-12-06
 
 ## Context
@@ -104,7 +104,8 @@
 its own flag (S1). Those tasks compile only our code: upstream's app module has no Kotlin.
 Upstream's flavours keep upstream's setting.
 
-It also gives the flavour's unit tests upstream's test helpers
+## Update 2026-12-08: the flavour's unit tests get upstream's test helpers
+`grnetlab.app` gives the flavour's unit tests upstream's test helpers
 (`testGrnetlabImplementation(project(":test-logic"))`: Mockito, coroutines-test, Turbine, its
 `CoroutineTestRule`), as upstream's module tests have them; the test of hook H5 drives upstream's
 `SettingsViewModel` with them.
