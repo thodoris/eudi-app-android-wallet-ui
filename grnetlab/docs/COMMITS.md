@@ -23,8 +23,9 @@ checks all of it (checks G2 and G8 in [ARCHITECTURE.md](ARCHITECTURE.md)).
    The same holds for a G3 or G6 WAIT, which only `guard-base` holds (the opener judges G8
    only, so auto-merge may be on). The three kinds:
    - a change to the checks: the guard and its tools (`grnetlab/tools/`), its configuration
-     (`grnetlab/upstream-paths.toml`, `grnetlab/upstream-base.toml`, `grnetlab/quality/`), CI's build switches (`grnetlab/ci/`),
-     our build rules (`grnetlab/build-logic/`, `grnetlab/gradle/settings.gradle.kts`),
+     (`grnetlab/upstream-paths.toml`, `grnetlab/upstream-base.toml`, `grnetlab/quality/`),
+     CI's build switches (`grnetlab/ci/`), our build rules (`grnetlab/build-logic/`,
+     `grnetlab/gradle/settings.gradle.kts`),
      workflows, `.claude/`, the code rules in `CLAUDE.md`, `.pre-commit-config.yaml`,
      `.secrets.baseline` (the guard's `CHECK_FILES`);
    - a new upstream file, or a hook over its line budget;
@@ -103,6 +104,8 @@ pull request number; never by a bare commit id, which changes at every rebase an
 5. lab.
 
 Small fixes are folded into the commit they belong to at the next port, so the series stays short.
+Between two ports, the port commit (`port:`, `Patch: upstream-base`) and the changes merged
+since sit on top of the list; the next port puts each in its place.
 
 ## Tags
 Annotated tags `grnetlab/<version>-r<n>` mark each port result and each state checked on a
