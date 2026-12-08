@@ -119,6 +119,9 @@ class GuardError(Exception):
     pass
 
 
+RELEASE_TAG_GLOB = "Wallet/Demo_Version=*"  # upstream's release tags
+
+
 def git(*args: str, check: bool = True) -> str:
     result = subprocess.run(["git", *args], capture_output=True, text=True)
     if check and result.returncode != 0:
@@ -514,6 +517,17 @@ CHECKS = {
 
 
 def default_base() -> str:
+    """The newest origin/grnetlab/<version>. On a port/ branch, the upstream release tag under
+    HEAD instead (the port's new base), so that only our series is checked, not the upstream
+    commits between the two releases (grnetlab/docs/PORT-ROUTINE.md)."""
+    branch = git("symbolic-ref", "-q", "--short", "HEAD", check=False).strip()
+    if branch.startswith("port/"):
+        tag = git("describe", "--tags", "--abbrev=0", "--match", RELEASE_TAG_GLOB, "HEAD",
+                  check=False).strip()
+        if not tag:
+            raise GuardError(f"on {branch}: no upstream release tag ({RELEASE_TAG_GLOB}) under "
+                             f"HEAD; give --base")
+        return tag
     refs = git("for-each-ref", "--format=%(refname:short)", "refs/remotes/origin/grnetlab/").split()
     releases = [r for r in refs if re.fullmatch(r"origin/grnetlab/\d{4}\.\d{2}\.\d+", r)]
     if not releases:
