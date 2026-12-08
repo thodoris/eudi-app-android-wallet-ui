@@ -37,6 +37,9 @@ naming:
   FunctionNaming:
     # Compose functions are named like classes (upstream: 274 findings without this).
     ignoreAnnotated: ['Composable']
+    # detekt's own list of test folders (default configuration of the pinned version), plus our
+    # flavour's tests in the app module, so test names may be sentences there too.
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/jsTest/**', '**/iosTest/**', '**/testGrnetlab/**']
 
 complexity:
   LongParameterList:
