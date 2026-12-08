@@ -42,9 +42,7 @@
 - Hook H2 names `grnetlab.app` in the app's `plugins { }`, after upstream's recipe. It adds the
   flavour `grnetlab` (dimension `contentType`, falling back to `demo`; app ID
   `gr.grnet.eudiwallet.lab`; version name `<upstream version>-grnetlab` from `base_tag`), and
-  adds every adapter and screen module of ours to it (`grnetlabImplementation`). Since
-  2026-12-08 it also gives the flavour's unit tests upstream's test helpers
-  (`testGrnetlabImplementation(project(":test-logic"))`), as upstream's module tests have them.
+  adds every adapter and screen module of ours to it (`grnetlabImplementation`).
 - `grnetlab/build-logic` also holds three plugins for our modules, `grnetlab.core`,
   `grnetlab.adapter` and `grnetlab.feature`. A module applies upstream's recipe first, then ours:
   ```kotlin
@@ -105,3 +103,8 @@
 (`compileGrnetlab<Variant>Kotlin`, unit and device tests included), after the recipe has set
 its own flag (S1). Those tasks compile only our code: upstream's app module has no Kotlin.
 Upstream's flavours keep upstream's setting.
+
+It also gives the flavour's unit tests upstream's test helpers
+(`testGrnetlabImplementation(project(":test-logic"))`: Mockito, coroutines-test, Turbine, its
+`CoroutineTestRule`), as upstream's module tests have them; the test of hook H5 drives upstream's
+`SettingsViewModel` with them.
