@@ -41,7 +41,7 @@ from . import config, plan, proofs, state
 from .gitio import MIN_GIT, Git
 from .model import (Action, Base, ExitCode, NoAnswer, PathsConfig, PortError, PortState, Proof,
                     Release, Status, TidyPlan)
-from .report import Report
+from .report import Report, append_summary
 
 REMOTE = "origin"
 TOOLS = Path(__file__).resolve().parent.parent  # grnetlab/tools, or a running port's copy of it
@@ -788,6 +788,4 @@ def _running(git: Git) -> PortState:
 
 
 def _write_summary(opts: Options, markdown: str) -> None:
-    if opts.summary:
-        with opts.summary.open("a", encoding="utf-8") as f:
-            f.write(markdown)
+    append_summary(opts.summary, markdown)

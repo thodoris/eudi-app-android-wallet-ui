@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 steps = importlib.import_module("portlib.steps")
 Git = importlib.import_module("portlib.gitio").Git
+append_summary = importlib.import_module("portlib.report").append_summary
 _model = importlib.import_module("portlib.model")
 ExitCode, NoAnswer, PortError = _model.ExitCode, _model.NoAnswer, _model.PortError
 
@@ -149,10 +150,7 @@ def main(argv: list[str] | None = None) -> int:
 def _summary_line(args: argparse.Namespace, title: str, detail: str) -> None:
     """Why the run stopped, also in the --summary file (CI: the run's summary), so a refused
     drift run does not leave an empty or misleading summary."""
-    path = getattr(args, "summary", None)
-    if path:
-        with Path(path).open("a", encoding="utf-8") as f:
-            f.write(f"\n**{title}**\n\n```\n{detail}\n```\n")
+    append_summary(getattr(args, "summary", None), f"\n**{title}**\n\n```\n{detail}\n```\n")
 
 
 if __name__ == "__main__":

@@ -18,7 +18,9 @@ and as Markdown for a CI run's summary."""
 
 from __future__ import annotations
 
+import sys
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from .model import ExitCode, Proof, Status
 from .proofs import worst
@@ -69,3 +71,16 @@ class Report:
         for heading, text in self.details:
             out.append(f"\n<details><summary>{heading}</summary>\n\n```\n{text}\n```\n</details>")
         return "\n".join(out) + "\n"
+
+
+def append_summary(path: Path | None, markdown: str) -> None:
+    """Appends to the --summary file (CI: the run's summary). A file that cannot be written
+    gets a warning, never an exception: the report is already on the screen, and a second
+    error must not change the run's exit code."""
+    if path is None:
+        return
+    try:
+        with Path(path).open("a", encoding="utf-8") as f:
+            f.write(markdown)
+    except OSError as e:
+        print(f"port: --summary {path}: cannot write ({e}); the report is above", file=sys.stderr)

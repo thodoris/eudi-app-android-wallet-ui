@@ -260,6 +260,28 @@ class CleanMoveTest(PortTest):
         self.assertIn("**port: cannot run (exit 2)**", md)
         self.assertIn("CLAUDE.md: the new release has a file in our own paths", md)
 
+    def test_no_answer_and_a_bug_say_so_in_the_summary(self):
+        self.make_series()
+        cases = ((port.NoAnswer("origin did not answer"), "**port: NO ANSWER (exit 4)**"),
+                 (RuntimeError("a bug"), "**port: stopped on an unexpected error (exit 4)**"))
+        for i, (error, title) in enumerate(cases):
+            summary = self.root / f"summary-{i}.md"
+            with mock.patch.object(port.steps, "dry_run", side_effect=error):
+                got, out = self.port("dry-run", "--onto", T44, "--summary", str(summary))
+            self.assertEqual(got, ExitCode.INCOMPLETE, out)
+            self.assertIn(title, summary.read_text())
+
+    def test_a_summary_that_cannot_be_written_never_changes_the_exit_code(self):
+        self.make_series()
+        self.make_45(**{"CLAUDE.md": "upstream's\n"})
+        missing = self.root / "no-such-folder" / "summary.md"
+        code, out = self.port("dry-run", "--onto", T45, "--summary", str(missing))
+        self.assertEqual(code, ExitCode.CANNOT_RUN, out)  # the refusal, not a second error
+        self.assertIn("cannot write", out)
+        code, out = self.port("dry-run", "--onto", T44, "--summary", str(missing))
+        self.assertEqual(code, ExitCode.DONE, out)  # a passing run stays a pass
+        self.assertIn("cannot write", out)
+
     def test_a_series_in_order_is_moved_as_it_is(self):
         old_tip = self.make_series(tidy=True)
         self.make_45(**{"core/Foo.kt": "class Foo(val x: Int)\n"})
