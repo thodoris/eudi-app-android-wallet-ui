@@ -218,7 +218,8 @@ def check_target_paths(git: Git, cfg: PathsConfig, old_base: str, series_tip: st
 # --- the tidy, by plumbing (no working tree, no conflicts by construction) ------------------
 
 
-def apply_plan(git: Git, base: str, tidy: TidyPlan) -> str:
+def apply_plan(git: Git, base: str, tidy: TidyPlan,
+               why: str = "a bug in the plan; nothing was changed") -> str:
     tip = base
     for step in tidy.steps:
         c = step.commit
@@ -227,8 +228,8 @@ def apply_plan(git: Git, base: str, tidy: TidyPlan) -> str:
             continue
         tree = git.merge_tree(c.parents[0], tip, c.sha)
         if tree is None:
-            raise PortError(f"tidy: {c.sha[:12]} does not apply where the plan puts it "
-                            f"(a bug in the plan; nothing was changed)")
+            raise PortError(f"tidy: {c.sha[:12]} {c.subject[:50]} does not apply where the plan "
+                            f"puts it ({why})")
         if step.action is Action.PICK:
             message = git.add_trailer(c.message, "Patch", step.add_patch) if step.add_patch else c.message
             tip = git.commit_tree(tree, tip, message, like=c.sha)
@@ -364,7 +365,10 @@ def start(git: Git, target_ref: str, opts: Options, say: Print) -> ExitCode:
     if git.tree(tidy_tip) != git.tree(old_tip):
         raise PortError("tidy: the tidied series does not give the same tree (nothing was changed)")
     reduced = plan.without(tidy, opts.retired, cfg)
-    reduced_tip = apply_plan(git, old_base, reduced) if opts.retired else tidy_tip
+    reduced_tip = apply_plan(
+        git, old_base, reduced, why="it changes what a retired commit changed: retire its Patch "
+        "id too, or keep the retired one and change it after the port; nothing was changed",
+    ) if opts.retired else tidy_tip
     path_notes = check_target_paths(git, cfg, old_base, reduced_tip, target)
     say(f"tidy: {len(series)} commits -> {tidy.commits_after}; same tree (proven)"
         + (f"; {len(tidy.notes)} note(s) in the report" if tidy.notes else ""))
@@ -429,7 +433,9 @@ def _after_move(git: Git, st: PortState, finished: bool, output: str, say: Print
         if conflicts:
             say("conflicts (resolve each, read any a remembered resolution filled in, `git add` it):")
             for f in conflicts:
-                say(f"  {f}" + ("   (rerere filled it in: read it)" if f in resolved else ""))
+                say(f"  {f}" + (f"   (rerere filled it in: read it; if it is wrong, "
+                                f"`git rerere forget {f}` first, or git keeps the wrong one)"
+                                if f in resolved else ""))
         else:
             say("no file is in conflict: the commit became empty (upstream may already have "
                 "this change), or git stopped for another reason; git said:")
@@ -464,8 +470,8 @@ def finish(git: Git, st: PortState, say: Print, opts: Options) -> ExitCode:
         say(f"next: {command(git, 'publish')}")
     elif report.status is Status.FAIL:
         say(f"no port commit. next: `{command(git, 'abort')}`, then `start` again; a resolution "
-            "git remembered comes back marked (rerere filled it in): correct it before `git add` "
-            "(PORT-ROUTINE.md, 'A proof fails')")
+            "git remembered comes back marked (rerere filled it in): `git rerere forget <file>`, "
+            "correct it, then `git add` (PORT-ROUTINE.md, 'A proof fails')")
     return report.exit_code
 
 
