@@ -364,6 +364,16 @@ class ReleaseTest(unittest.TestCase):
             with self.subTest(url):
                 self.assertIsNone(steps.compare_link(url, "grnetlab/1.2.3", "port/1.2.3"))
 
+    def test_printed_commands_quote_the_copy_s_path(self):
+        steps = importlib.import_module("portlib.steps")
+
+        class InAFolderWithASpace:
+            def git_dir(self) -> Path:
+                return Path("/tmp/my clone/.git")
+
+        self.assertEqual(steps.command(InAFolderWithASpace(), "continue"),
+                         "python3 '/tmp/my clone/.git/grnetlab-port/tools/port.py' continue")
+
     def test_releases_sort_by_version_then_build(self):
         tags = ["Wallet/Demo_Version=2026.12.44-Demo_Build=44",
                 "Wallet/Demo_Version=2027.01.9-Demo_Build=45",
