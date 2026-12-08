@@ -26,6 +26,7 @@ import gr.grnet.eudiwallet.keyprotection.StrongBoxCheckStorage
 import gr.grnet.eudiwallet.keyprotection.StrongBoxCheckStore
 import gr.grnet.eudiwallet.keyprotection.adapter.check.MultipazKeyProbe
 import gr.grnet.eudiwallet.keyprotection.adapter.check.StrongBoxCheck
+import gr.grnet.eudiwallet.keyprotection.adapter.check.StrongBoxCheckImpl
 import gr.grnet.eudiwallet.keyprotection.adapter.config.KeyProtectionWalletCoreConfig
 import gr.grnet.eudiwallet.keyprotection.adapter.dpop.TeeDpopSecureArea
 import gr.grnet.eudiwallet.keyprotection.adapter.storage.StrongBoxCheckStorageImpl
@@ -48,10 +49,10 @@ val keyProtectionAdapterModule = module {
         )
     }
     single { StrongBoxCheckStore(get(), osBuild = Build.FINGERPRINT) }
-    single {
+    single<StrongBoxCheck> {
         val context = androidContext()
         val logController = get<LogController>()
-        StrongBoxCheck(
+        StrongBoxCheckImpl(
             store = get(),
             strongBoxDeclared = context.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE),
             makeProbe = { MultipazKeyProbe.create(context) },
