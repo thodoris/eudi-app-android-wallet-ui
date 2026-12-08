@@ -57,24 +57,26 @@ budget = 12
 status = "in"
 upstream_status = "offer upstream after one release"
 
-# H4: after upstream's graphs, the contributions' navigation graphs.
+# H4: after upstream's graphs, one line that adds each contribution's navigation graphs (H3's
+# AppContribution.graphs, empty by default).
 [[hook]]
 id = "H4"
 path = "assembly-logic/src/main/java/eu/europa/ec/assemblylogic/ui/MainActivity.kt"
 anchor = "featureIssuanceGraph(it)"
 budget = 4
-status = "planned"
+status = "in"
 upstream_status = "offer upstream after one release"
 
-# H5 (Phase 3, may still be dropped): a Settings entry for our setup screen. One enum value, one
-# default method that gives its route (null upstream; our Koin module wraps upstream's
-# interactor), one `when` branch that emits upstream's SwitchScreen effect.
+# H5: a Settings entry for a variant's setup screen, with neutral names so that it can be offered
+# upstream. One enum value (VARIANT_SETUP), one default method that gives its route
+# (getVariantSetupRoute, null upstream; our Koin module wraps upstream's interactor), one `when`
+# branch that emits upstream's SwitchScreen effect when the route is not null.
 [[hook]]
 id = "H5"
 path = "dashboard-feature/src/main/java/eu/europa/ec/dashboardfeature/ui/settings/model/SettingsItemUi.kt"
 anchor = 'CHANGELOG("changelogId"),'
 budget = 2
-status = "planned"
+status = "in"
 upstream_status = "offer upstream after one release"
 
 [[hook]]
@@ -82,7 +84,7 @@ id = "H5"
 path = "dashboard-feature/src/main/java/eu/europa/ec/dashboardfeature/interactor/SettingsInteractor.kt"
 anchor = "fun getChangelogUrl(): String?"
 budget = 2
-status = "planned"
+status = "in"
 upstream_status = "offer upstream after one release"
 
 [[hook]]
@@ -90,7 +92,7 @@ id = "H5"
 path = "dashboard-feature/src/main/java/eu/europa/ec/dashboardfeature/ui/settings/SettingsViewModel.kt"
 anchor = "SettingsMenuItemType.RESET_WALLET -> setEffect { Effect.ShowBottomSheet }"
 budget = 3
-status = "planned"
+status = "in"
 upstream_status = "offer upstream after one release"
 
 # Upstream files we change that are not code hooks.
@@ -178,3 +180,63 @@ ours = "ADR-0002: SDK levels and Java version our modules inherit"
 [[watch]]
 path = "build-logic/convention/src/main/kotlin/project/convention/logic/config/LibraryPluginConfig.kt"
 ours = "ADR-0002: the list of upstream logic modules that decides the :common-feature dependency"
+
+[[watch]]
+path = "startup-feature/src/main/java/eu/europa/ec/startupfeature/interactor/SplashInteractor.kt"
+ours = "our start gate wraps it: the first-start wait for the StrongBox check, the unknown-profile route"
+
+[[watch]]
+path = "startup-feature/src/main/java/eu/europa/ec/startupfeature/di/FeatureStartupModule.kt"
+ours = "our Koin module replaces its SplashInteractor binding, calling provideSplashInteractor"
+
+[[watch]]
+path = "startup-feature/src/main/java/eu/europa/ec/startupfeature/ui/splash/SplashViewModel.kt"
+ours = "it asks the interactor for the route after the splash; the start gate's wait sits in that call"
+
+[[watch]]
+path = "common-feature/src/main/java/eu/europa/ec/commonfeature/config/BiometricUiConfig.kt"
+ours = "the profile switch opens upstream's PIN screen with this configuration"
+
+[[watch]]
+path = "common-feature/src/main/java/eu/europa/ec/commonfeature/ui/biometric/BiometricViewModel.kt"
+ours = "the profile switch relies on how the PIN screen navigates on success and pre-authorises a locked start"
+
+[[watch]]
+path = "ui-logic/src/main/java/eu/europa/ec/uilogic/navigation/RouterContract.kt"
+ours = "our routes are Screen objects with the GRNETLAB_ prefix"
+
+[[watch]]
+path = "ui-logic/src/main/java/eu/europa/ec/uilogic/serializer/kserializer/ScreenSerializer.kt"
+ours = "a navigation config carries our Screen objects by name and parameters"
+
+[[watch]]
+path = "ui-logic/src/main/java/eu/europa/ec/uilogic/config/ConfigNavigation.kt"
+ours = "the profile switch's navigation after the PIN screen"
+
+[[watch]]
+path = "ui-logic/src/main/java/eu/europa/ec/uilogic/navigation/RouterHost.kt"
+ours = "the lock checks that read loginScreens and protectedFlowScreens, which our ConfigUILogic wrapper extends"
+
+[[watch]]
+path = "ui-logic/src/main/java/eu/europa/ec/uilogic/navigation/helper/NavigationRouteHelper.kt"
+ours = "our routes and their arguments are built with its helpers"
+
+[[watch]]
+path = "authentication-logic/src/main/java/eu/europa/ec/authenticationlogic/controller/session/SessionController.kt"
+ours = "the profile switch step starts inside runIfUnlocked, as upstream's reset checks the session"
+
+[[watch]]
+path = "business-logic/src/main/java/eu/europa/ec/businesslogic/di/LogicBusinessModule.kt"
+ours = "the StrongBox check logs through its LogController binding; its KeystoreController binding (the biometric key) is a later fix"
+
+[[watch]]
+path = "core-logic/src/main/java/eu/europa/ec/corelogic/controller/WalletCoreTrustMarkController.kt"
+ours = "on a first start it builds the wallet right after the splash: why the start gate waits for the StrongBox check"
+
+[[watch]]
+path = "core-logic/src/main/java/eu/europa/ec/corelogic/worker/WalletWorkScheduler.kt"
+ours = "under an unknown profile the start gate stops upstream's periodic work"
+
+[[watch]]
+path = "gradle/libs.versions.toml"
+ours = "wallet-core's version: TeeDpopSecureArea copies DPopConfig.Default of wallet-core 1.0.0"
