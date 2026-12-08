@@ -106,7 +106,8 @@ native code for `arm64-v8a` phones only (about 270 MB smaller; an x86_64 emulato
 Every Monday the drift job (`.github/workflows/grnetlab-drift.yml`) moves our series onto
 upstream's `main` in a throwaway clone and builds and tests the result, so a coming conflict
 or failure shows before a port ([grnetlab/docs/PORT-ROUTINE.md](../grnetlab/docs/PORT-ROUTINE.md),
-"When").
+"When"). In a fork GitHub runs it on schedule only once the maintainer has turned it on
+(Actions tab, "grnetlab drift", "Enable workflow"); "Run workflow" works at any time.
 
 Common errors:
 - `Java heap space` or the build is killed: less than about 10 GB of RAM is free.
