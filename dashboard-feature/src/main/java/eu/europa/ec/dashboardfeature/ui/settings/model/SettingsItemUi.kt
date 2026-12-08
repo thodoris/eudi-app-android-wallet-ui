@@ -20,10 +20,12 @@ import eu.europa.ec.uilogic.component.ListItemDataUi
 
 data class SettingsItemUi(
     val type: SettingsMenuItemType,
+    val route: String? = null, // grnetlab:H5 a variant's screen, opened instead of what the type does
     val data: ListItemDataUi,
 )
 
 enum class SettingsMenuItemType(val itemId: String) {
+    VARIANT("variantId"), // grnetlab:H5 an item of a variant, opened by its route
     BIOMETRICS_AUTHENTICATION("biometricsAuthenticationId"),
     SHOW_BATCH_ISSUANCE_COUNTER("showBatchIssuanceCounterId"),
     REGISTRATION_CHECK("registrationCheckId"),
