@@ -269,8 +269,9 @@ def check_hooks_in(ch: Change, r: Result) -> None:
             r.fail(f"{path}: {name} is marked in, but the file is missing")
         elif not re.search(rf"grnetlab:{re.escape(name)}\b", text):
             r.fail(f"{path}: {name} is marked in, but no line has its marker grnetlab:{name}: "
-                   "its lines were lost (put them back), or upstream took the hook and the port "
-                   "retired it (remove its entries from upstream-paths.toml)")
+                   "its commit is not there yet (mark it planned until then), its lines were "
+                   "lost (put them back), or upstream took the hook and the port retired it "
+                   "(remove its entries from upstream-paths.toml)")
 
 
 def check_budget(ch: Change, r: Result, path: str, kind: str, entry: dict) -> None:

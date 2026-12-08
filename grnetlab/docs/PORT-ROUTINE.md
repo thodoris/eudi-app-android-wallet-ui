@@ -116,8 +116,9 @@ means upstream already has the change: do not skip it. Run
 `python3 .git/grnetlab-port/tools/port.py abort`, then `start` again with
 `--retire <patch-id>=<reason>` (hooks and lab experiments only). A hook retired because upstream
 took all of it also leaves the hook list: after the port commit, remove its `[[hook]]` entries
-from `upstream-paths.toml` (`Patch: guard-upstream-paths`, see "Fixes during a port"); until
-then G1 fails, since each hook marked `in` must keep its marker.
+from `upstream-paths.toml` (`Patch: guard-upstream-paths`, see "Fixes during a port") and mark
+its row in `ARCHITECTURE.md`'s hook table retired; until then G1 fails, since each hook marked
+`in` must keep its marker.
 
 If git refuses to begin the move (exit 2, git's own message shown), nothing moved. For
 example, an untracked file sits where the release adds one. Run the copy's `abort`, remove
