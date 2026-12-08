@@ -29,33 +29,42 @@ import kotlinx.coroutines.launch
 
 /**
  * The StrongBox check of this process: a control key in the TEE, then the same key in
- * StrongBox, run in [scope] (app-wide, never cancelled: a keystore call blocks its thread).
+ * StrongBox. The start gate starts it; the configuration reads [state].
+ */
+interface StrongBoxCheck {
+    /** What the rule reads: this process's result once its check has finished, else the stored one. */
+    val state: KeyProtectionState
+
+    /**
+     * Starts the check if this OS build needs one, or with [again] ("Check again"); the decision
+     * and the saved attempt happen in the check's own scope as well. While a check runs, every
+     * call returns its job.
+     */
+    fun start(again: Boolean = false): Job
+}
+
+/**
+ * Runs in [scope] (app-wide, never cancelled: a keystore call blocks its thread).
  * [strongBoxDeclared] is read when this is made, from the phone's features, without multipaz:
  * wallet-core reads its configuration before it initialises multipaz.
  */
-class StrongBoxCheck(
+class StrongBoxCheckImpl(
     private val store: StrongBoxCheckStore,
     private val strongBoxDeclared: Boolean,
     private val makeProbe: suspend () -> KeyProbe,
     private val log: (String) -> Unit,
     private val scope: CoroutineScope,
-) {
+) : StrongBoxCheck {
     private val lock = Any()
     private var running: Job? = null
 
     @Volatile
     private var finished: StrongBoxCheckResult? = null
 
-    /** What the rule reads: this process's result once its check has finished, else the stored one. */
-    val state: KeyProtectionState
+    override val state: KeyProtectionState
         get() = KeyProtectionState(strongBoxDeclared, finished ?: store.latestResult())
 
-    /**
-     * Starts the check if this OS build needs one, or with [again] ("Check again"); the decision
-     * and the saved attempt happen in [scope] as well. While a check runs, every call returns its
-     * job.
-     */
-    fun start(again: Boolean = false): Job = synchronized(lock) {
+    override fun start(again: Boolean): Job = synchronized(lock) {
         running?.takeIf { it.isActive } ?: scope.launch { attempt(again) }.also { running = it }
     }
 

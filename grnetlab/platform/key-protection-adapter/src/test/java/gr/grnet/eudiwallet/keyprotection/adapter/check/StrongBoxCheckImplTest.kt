@@ -38,7 +38,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class StrongBoxCheckTest {
+class StrongBoxCheckImplTest {
     private class FakeStorage : StrongBoxCheckStorage {
         var record = StrongBoxCheckRecord()
         var writesBeforeFailure = Int.MAX_VALUE
@@ -71,7 +71,7 @@ class StrongBoxCheckTest {
     private val keystoreError = KeyStepFailure(KeyStep.CREATE, IllegalStateException("Error creating key"))
 
     private fun TestScope.newCheck(probe: KeyProbe = FakeProbe(), declared: Boolean = true) =
-        StrongBoxCheck(
+        StrongBoxCheckImpl(
             store = StrongBoxCheckStore(storage, osBuild = "build-1"),
             strongBoxDeclared = declared,
             makeProbe = {
@@ -124,7 +124,7 @@ class StrongBoxCheckTest {
     @Test
     fun `a probe that cannot be made is inconclusive`() = runTest {
         val error = IllegalStateException("Not an application context")
-        val check = StrongBoxCheck(
+        val check = StrongBoxCheckImpl(
             store = StrongBoxCheckStore(storage, osBuild = "build-1"),
             strongBoxDeclared = true,
             makeProbe = { throw error },
