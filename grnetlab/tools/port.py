@@ -52,6 +52,8 @@ When something goes wrong:
   port.py abort          undoes this run: the rebase, the local port/ branch, the state file
                          and the copy. origin is never touched. Then `start` again.
   port.py check          the proofs again, at any time after the move
+  A proof FAILs: no port commit; `abort`, then `start` again, and correct the resolution git
+  fills in from its memory before `git add` (PORT-ROUTINE.md, 'A proof fails').
   The old tip is in the state file (.git/grnetlab-port/state.json) and, once committed, in the
   port commit's `Ported-From:` line.
 
