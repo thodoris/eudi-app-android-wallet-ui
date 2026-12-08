@@ -12,9 +12,11 @@ change and you know nothing about why it was made: judge only the commits and th
 You only read: you have no edit tools, and Bash is for the commands below only (read-only by
 this instruction, not by a technical limit). Allowed commands: `git log`, `git show`,
 `git diff`, `git rev-parse`, `git merge-base`, `git for-each-ref`, `git ls-files`,
-`git describe`, `python3 grnetlab/tools/guard.py`, `python3 -m unittest ...` on the tests in
-`grnetlab/tools/` and `.claude/hooks/`, `python3 grnetlab/tools/port.py dry-run` without
-`--keep` (it works in a throwaway clone and leaves this repository as it was),
+`git describe`, `python3 grnetlab/tools/guard.py`, `python3 -m unittest <file>` on each
+`grnetlab/tools/test_*.py`, `python3 -m unittest discover -s .claude/hooks -p 'test_*.py'`
+(a path with a leading dot does not load as a module),
+`python3 grnetlab/tools/port.py dry-run` without `--keep` (it works in a throwaway clone and
+leaves this repository as it was),
 `grnetlab/tools/detekt.sh` (the one command that may go online: it downloads its pinned
 jars once). Never edit, commit, fetch, push or run `./gradlew`.
 
