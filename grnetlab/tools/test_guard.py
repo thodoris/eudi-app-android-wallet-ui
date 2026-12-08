@@ -211,7 +211,7 @@ class GuardTest(unittest.TestCase):
         for anchor, lines in (('include(":gone")', 0), ('include(":a")', 2)):
             with self.subTest(anchor):
                 base = self.repo.git("rev-parse", "HEAD")
-                toml = PATHS_TOML.format(base=self.upstream).replace(
+                toml = PATHS_TOML.replace(
                     """anchor = 'rootProject.name = "EUDI Wallet"'""", f"anchor = '{anchor}'")
                 block = 'apply(from = "x") // grnetlab:H1\n' if lines == 0 else '// grnetlab:H1\ninclude(":a")\n'
                 text = UPSTREAM_FILES["settings.gradle.kts"].replace(
@@ -221,7 +221,7 @@ class GuardTest(unittest.TestCase):
                 _, out = self.guard(only="G1", base=base)
                 self.assertIn(f"is on {lines} lines, not one", out)
                 self.repo.write("settings.gradle.kts", UPSTREAM_FILES["settings.gradle.kts"])
-                self.repo.commit(**{"grnetlab__upstream-paths_toml": PATHS_TOML.format(base=self.upstream)})
+                self.repo.commit(**{"grnetlab__upstream-paths_toml": PATHS_TOML})
 
     def test_g1_hook_over_budget_fails(self):
         extra = "".join(f"// grnetlab:H1 line {i}\n" for i in range(3))
@@ -237,7 +237,7 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.status("G1", out), "PASS", out)
 
     def test_g1_own_path_that_exists_upstream_fails(self):
-        toml = PATHS_TOML.format(base=self.upstream).replace('"CLAUDE.md"', '"CLAUDE.md", "app/build.gradle.kts"')
+        toml = PATHS_TOML.replace('"CLAUDE.md"', '"CLAUDE.md", "app/build.gradle.kts"')
         self.repo.commit(**{"grnetlab__upstream-paths_toml": toml, "app__build.gradle_kts": "changed\n"})
         _, out = self.guard(only="G1")
         self.assertIn("listed as ours but exists upstream", out)
@@ -425,7 +425,7 @@ class GuardTest(unittest.TestCase):
         self.assertIn("grnetlab/upstream-base.toml: a change to the checks", out)
 
     def test_g8_new_hook_and_budget_raise_wait(self):
-        toml = PATHS_TOML.format(base=self.upstream).replace("budget = 3", "budget = 9")
+        toml = PATHS_TOML.replace("budget = 3", "budget = 9")
         toml += '[[hook]]\nid = "H9"\npath = "core/src/main/java/Foo.kt"\nbudget = 1\n'
         self.repo.commit(**{"grnetlab__upstream-paths_toml": toml})
         _, out = self.guard(only="G8")
