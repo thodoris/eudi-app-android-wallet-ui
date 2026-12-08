@@ -185,6 +185,11 @@ def _unmerged(git: Git, release_tip: str, ref: str) -> set[str]:
             if line.startswith("+ ")}
 
 
+# PORT-ROUTINE.md's sections for a release that does not fit the series.
+SECTION_RENAMED = "A hook file upstream renamed"
+SECTION_OWN_ADDED = "A file upstream adds in our own paths"
+
+
 def check_target_paths(git: Git, cfg: PathsConfig, old_base: str, series_tip: str,
                        target: str) -> list[str]:
     """Refuses a release that lacks an upstream file the series changes, or has a file in our
@@ -192,19 +197,21 @@ def check_target_paths(git: Git, cfg: PathsConfig, old_base: str, series_tip: st
     not change (a planned hook, a retired one): upstream-paths.toml follows after the port."""
     entries = git.ls_tree(target)
     changed = set(git.names_changed(old_base, series_tip))
-    problems, notes = [], []
+    gone_changed, notes = [], []
     for path in sorted(cfg.upstream_paths - set(entries)):
         moved = git.rename_of(old_base, target, path)
         gone = f"{path}: gone from the new release" + (f" (renamed to {moved})" if moved else "")
         if path in changed:
-            problems.append(f"{gone}; the series changes it")
+            gone_changed.append(f"{gone}; the series changes it")
         else:
             notes.append(f"{gone}; the series does not change it: update upstream-paths.toml")
-    ours = [p for p in entries if config.matches(p, cfg.own)]
-    problems += [f"{p}: the new release has a file in our own paths" for p in sorted(ours)]
-    if problems:
-        raise PortError("the new release does not fit the series (PORT-ROUTINE.md, 'A hook "
-                        "file upstream renamed'):\n  " + "\n  ".join(problems))
+    ours = [f"{p}: the new release has a file in our own paths"
+            for p in sorted(p for p in entries if config.matches(p, cfg.own))]
+    sections = ([SECTION_RENAMED] if gone_changed else []) + ([SECTION_OWN_ADDED] if ours else [])
+    if sections:
+        raise PortError("the new release does not fit the series (PORT-ROUTINE.md, "
+                        + " and ".join(f"'{s}'" for s in sections) + "):\n  "
+                        + "\n  ".join(gone_changed + ours))
     return notes
 
 
@@ -455,6 +462,10 @@ def finish(git: Git, st: PortState, say: Print, opts: Options) -> ExitCode:
         return report.exit_code
     if report.status is Status.PASS:
         say(f"next: {command(git, 'publish')}")
+    elif report.status is Status.FAIL:
+        say(f"no port commit. next: `{command(git, 'abort')}`, then `start` again; a resolution "
+            "git remembered comes back marked (rerere filled it in): correct it before `git add` "
+            "(PORT-ROUTINE.md, 'A proof fails')")
     return report.exit_code
 
 
@@ -654,8 +665,17 @@ def abort(git: Git, say: Print) -> ExitCode:
         if git.rebase_in_progress():
             git.rebase_abort()
         state.clear(git.git_dir())
-        say("aborted the rebase (if any) and removed the state file; a local port/ branch stays: "
-            "`git branch -D port/<version>`")
+        say("aborted the rebase (if any) and removed the state file")
+        left = git.out("for-each-ref", "--format=%(refname:short)", "refs/heads/port/").split()
+        if left:
+            first = ""
+            if git.current_branch() in left:
+                try:
+                    first = f"`git switch {newest_release_branch(git)[0]}`, then "
+                except PortError:
+                    first = "check out another branch, then "
+            say(f"the local branch(es) {', '.join(left)} stay: {first}"
+                f"`git branch -D {' '.join(left)}` before the next `start`")
         return ExitCode.DONE
     if st is None:
         raise PortError("no port is running here")
