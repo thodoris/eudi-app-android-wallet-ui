@@ -65,4 +65,12 @@ object KeyProtectionRule {
             StrongBoxCheckResult.FAILED, null -> KeyPlacement.TEE
         }
     }
+
+    /**
+     * Does the start gate wait for this process's check before upstream builds the wallet? Only
+     * on a first start: StrongBox declared and no check ever finished. A healthy StrongBox then
+     * gets the first keys; later starts use the stored result and never wait.
+     */
+    fun waitsAtStart(state: KeyProtectionState): Boolean =
+        state.strongBoxDeclared && state.latestResult == null
 }
