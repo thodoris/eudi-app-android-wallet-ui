@@ -72,6 +72,13 @@ and the required checks still decide.
 
 The hooks need a POSIX machine (Linux, macOS, WSL) with python3 and bash.
 
+When this script is not in the working tree (while a port's move is stopped at a hook
+commit, the tree is the new release plus the hook commits so far), each command in
+.claude/settings.json lets the action through with "grnetlab hooks: SKIP <hook>: ...", shown
+to the user (session-start's goes to the session instead; config-change's is shown to no one,
+as Claude Code discards that event's systemMessage), so a session can still run port.py's
+continue or abort; the port's proofs check the result.
+
 If a hook gets in the way by mistake: start Claude with
   claude --settings '{"disableAllHooks": true}'
 fix the hook in a pull request (only the maintainer merges it), and say so to the
@@ -88,8 +95,8 @@ CARDS = {
     "hook": "Upstream file on the hook list (G1): add lines only, next to the anchor in "
             "upstream-paths.toml, never at the end of the file; mark the block grnetlab:H<n>; "
             "stay within the budget. Its own commit: prefix hook:, lines Hook: H<n>, "
-            "Upstream-Status:, Patch:. A missing hook must fail the build or the composition "
-            "test.",
+            "Upstream-Status:, Patch:. A hook marked in that loses its marker fails the guard "
+            "(G1); a broken hook must fail the build or a test.",
     "core": "Core module (A1): plain Kotlin; plugins { } names project.jvm.library, then "
             "grnetlab.core (ADR-0004). No Android, upstream or wallet-core imports. Rules and "
             "models only; tests next to the code (G6), at least 80 % of lines (T2).",
