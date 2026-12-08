@@ -9,22 +9,23 @@
 # logic, run as a build of their own (grnetlab/docs/adr/0004-*). The Gradle commands are in
 # grnetlab/ci/build-and-test.sh, which the weekly drift job (grnetlab-drift.yml) runs too.
 #
-# The debug APK (arm64-v8a only) of a green run on a grnetlab/* or feat/* branch is kept for
-# 14 days as the artifact "wallet-apk", when the repository secret DEBUG_KEYSTORE_B64 is set:
-# the debug signing key of the maintainer's PC builds, so a CI build updates an installed PC
-# build. A feat/* APK lets a change be tried on a phone before it is merged.
+# The debug APK (arm64-v8a only) of a green run on a grnetlab/*, feat/* or port/* branch is
+# kept for 14 days as the artifact "wallet-apk", when the repository secret DEBUG_KEYSTORE_B64
+# is set: the debug signing key of the maintainer's PC builds, so a CI build updates an
+# installed PC build. A feat/* APK lets a change be tried on a phone before it is merged; a
+# port/* APK, a port (grnetlab/docs/PORT-ROUTINE.md).
 #
 # On a feat/* push, a change that touches only files the app build never reads (documentation,
 # ADRs, the guard and its Python tests, the session hooks, the other grnetlab workflows; the
 # list is in grnetlab/tools/build_needed.py) skips Gradle: the job still
 # passes, so the required check build-and-test reports and the PR opener (which starts with this
-# workflow) still runs. A push to grnetlab/* (a merge) always builds and keeps its APK. The
-# Gradle steps run unless the check answered build=false, so any doubt builds.
+# workflow) still runs. A push to grnetlab/* (a merge) or port/* always builds and keeps its
+# APK. The Gradle steps run unless the check answered build=false, so any doubt builds.
 name: grnetlab CI
 
 on:
   push:
-    branches: ["grnetlab/**", "feat/**"]
+    branches: ["grnetlab/**", "feat/**", "port/**"]
   workflow_dispatch:
 
 permissions:
@@ -96,7 +97,7 @@ jobs:
         run: bash grnetlab/ci/build-and-test.sh build-logic
 
       - name: Keep the APK (14 days)
-        if: steps.need.outputs.build != 'false' && env.HAVE_DEBUG_KEY == '1' && (startsWith(github.ref, 'refs/heads/grnetlab/') || startsWith(github.ref, 'refs/heads/feat/'))
+        if: steps.need.outputs.build != 'false' && env.HAVE_DEBUG_KEY == '1' && (startsWith(github.ref, 'refs/heads/grnetlab/') || startsWith(github.ref, 'refs/heads/feat/') || startsWith(github.ref, 'refs/heads/port/'))
         uses: actions/upload-artifact@v7.0.2
         with:
           name: wallet-apk

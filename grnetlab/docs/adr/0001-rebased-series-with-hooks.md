@@ -1,6 +1,6 @@
 # 0001. A rebased series on each upstream release, with a few hooks
 
-- Status: accepted
+- Status: accepted; updated 2026-12-06 and 2026-12-08 (at the end)
 - Date: 2026-12-06 (the approach dates from the fork's start, 2026-12-05)
 
 ## Context
@@ -24,8 +24,7 @@
 - A port proves itself (Phase 2 of the plan, `grnetlab/tools/port.sh`): the series is tidied
   first and the tidy is proven to change nothing; after the move, our own files must be
   byte-identical, every `Patch:` id must survive, each hook's change is compared before and after
-  ("diff of diffs"), and every changed watched path must be acknowledged. (Changed by the
-  update of 2026-12-08 below.)
+  ("diff of diffs"), and every changed watched path must be acknowledged.
 - A weekly job moves the series onto upstream `main` in CI to warn early; it never pushes.
 - Hooks are planned as permanent: upstream may build its own equivalent, and then the hook
   leaves the series.
@@ -109,3 +108,11 @@ rather than shell, so its proofs are tested on throwaway repositories like the g
 - git's behaviour is fixed for each run (no autosquash, no moving other branches, `rerere` on
   without staging a replayed resolution), and a dry run works in a throwaway clone, so its
   remembered resolutions never reach a real port.
+- **Upstream's code in CI.** A `port/` branch is built with the debug signing key on disk
+  (`DEBUG_KEYSTORE_B64`), before anyone here has read the new release: its merge into
+  `grnetlab/<version>` builds the same code with the same key anyway, and the APK is needed for
+  the phone check before that merge. The drift job builds upstream's `main` with a read-only
+  token, no secrets and no Gradle cache saved by setup-gradle; code in it could still write
+  Actions cache entries through the runner's own token, which later builds with the key read.
+  Accepted: the code is the European Commission's reference wallet, which the fork builds at
+  every port anyway, and the key is only the debug signing key of the maintainer's own builds.
