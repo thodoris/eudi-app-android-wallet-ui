@@ -93,8 +93,8 @@ CARDS = {
     "hook": "Upstream file on the hook list (G1): add lines only, next to the anchor in "
             "upstream-paths.toml, never at the end of the file; mark the block grnetlab:H<n>; "
             "stay within the budget. Its own commit: prefix hook:, lines Hook: H<n>, "
-            "Upstream-Status:, Patch:. A missing hook must fail the build or the composition "
-            "test.",
+            "Upstream-Status:, Patch:. A hook marked in that loses its marker fails the guard "
+            "(G1); a broken hook must fail the build or a test.",
     "core": "Core module (A1): plain Kotlin; plugins { } names project.jvm.library, then "
             "grnetlab.core (ADR-0004). No Android, upstream or wallet-core imports. Rules and "
             "models only; tests next to the code (G6), at least 80 % of lines (T2).",
