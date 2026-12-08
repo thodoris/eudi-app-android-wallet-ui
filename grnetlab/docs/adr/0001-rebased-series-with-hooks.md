@@ -65,7 +65,6 @@ routine pull request:
   `SettingsViewModel.kt` 3 (one `when` branch emitting upstream's `SwitchScreen` effect).
 
 A missing H1 or H2 breaks the build; a missing H3 or H4 fails the composition test (Phase 1).
-(For H4 and every other hook, replaced by G1's marker check: update of 2026-12-08, at the end.)
 No separate test per hook: G1 checks each hook's marker, size and place, and that its anchor is
 still exactly one line of the file with a block of the hook next to it.
 
