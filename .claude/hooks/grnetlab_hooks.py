@@ -74,8 +74,9 @@ The hooks need a POSIX machine (Linux, macOS, WSL) with python3 and bash.
 
 When this script is not in the working tree (while a port's move is stopped at a hook
 commit, the tree is the new release plus the hook commits so far), each command in
-.claude/settings.json prints "grnetlab hooks: SKIP <hook>: ..." and lets the action through,
-so a session can still run port.py's continue or abort; the port's proofs check the result.
+.claude/settings.json lets the action through with "grnetlab hooks: SKIP <hook>: ...", shown
+to the user (session-start's goes to the session instead), so a session can still run port.py's
+continue or abort; the port's proofs check the result.
 
 If a hook gets in the way by mistake: start Claude with
   claude --settings '{"disableAllHooks": true}'
