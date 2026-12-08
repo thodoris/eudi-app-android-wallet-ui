@@ -35,11 +35,10 @@ ktlint:
 
 naming:
   FunctionNaming:
-    # Compose functions are named like classes (upstream: 274 findings without this).
-    ignoreAnnotated: ['Composable']
-    # detekt's own list of test folders (default configuration of the pinned version), plus our
-    # flavour's tests in the app module, so test names may be sentences there too.
-    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/jsTest/**', '**/iosTest/**', '**/testGrnetlab/**']
+    # Compose functions are named like classes (upstream: 274 findings without this). Test
+    # functions may be named by sentences in every test folder, our flavour's testGrnetlab too,
+    # which detekt's default list of test folders does not cover; other functions there may not.
+    ignoreAnnotated: ['Composable', 'Test']
 
 complexity:
   LongParameterList:
