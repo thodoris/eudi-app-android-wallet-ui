@@ -14,13 +14,15 @@
 # governing permissions and limitations under the Licence.
 #
 """What a running port remembers between commands: one JSON file inside the git folder
-(`.git/grnetlab-port/state.json`), never committed, written atomically."""
+(`.git/grnetlab-port/state.json`), never committed, written atomically. The same folder holds
+the run's copy of the tools (`tools/`); both go when the port ends or is aborted."""
 
 from __future__ import annotations
 
 import dataclasses
 import json
 import os
+import shutil
 from pathlib import Path
 
 from .model import PortError, PortState
@@ -28,8 +30,12 @@ from .model import PortError, PortState
 SCHEMA = 1
 
 
+def folder(git_dir: Path) -> Path:
+    return git_dir / "grnetlab-port"
+
+
 def path(git_dir: Path) -> Path:
-    return git_dir / "grnetlab-port" / "state.json"
+    return folder(git_dir) / "state.json"
 
 
 def load(git_dir: Path) -> PortState | None:
@@ -60,5 +66,6 @@ def clear(git_dir: Path) -> None:
     p = path(git_dir)
     if p.exists():
         p.unlink()
+    shutil.rmtree(folder(git_dir) / "tools", ignore_errors=True)
     if p.parent.exists() and not any(p.parent.iterdir()):
         p.parent.rmdir()

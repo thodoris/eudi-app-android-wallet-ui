@@ -123,6 +123,12 @@ class Release:
     def branch(self) -> str:
         return f"grnetlab/{self.version}"
 
+    @property
+    def order(self) -> tuple[int, int, int, int]:
+        """Sorts releases: the version's numbers, then the build."""
+        year, month, number = (int(x) for x in self.version.split("."))
+        return year, month, number, self.build
+
 
 @dataclass(frozen=True)
 class Base:
@@ -174,4 +180,5 @@ class PortState:
     retired: dict[str, str] = field(default_factory=dict)
     rerere: list[str] = field(default_factory=list)  # files a remembered resolution resolved
     tidy_notes: list[str] = field(default_factory=list)  # why a commit did not move or fold
+    path_notes: list[str] = field(default_factory=list)  # listed upstream files gone, unchanged by us
     dry_run: bool = False

@@ -37,23 +37,28 @@ A port, step by step (grnetlab/docs/PORT-ROUTINE.md):
   port.py start 'Wallet/Demo_Version=2027.01.45-Demo_Build=45'
       tidies the series (proven: same tree), moves it onto the release in port/<version>,
       proves the result, and makes the port commit
-  ... on a conflict it stops (exit 3): resolve each file, `git add` it, then
-  port.py continue
+  ... on a conflict it stops (exit 3): resolve each file, `git add` it, then `continue`
+  From `start` on, run the commands by the run's own copy of the tools, whatever is checked
+  out (at a conflict grnetlab/tools/ is usually not there):
+  python3 .git/grnetlab-port/tools/port.py continue
   port.py publish        the proofs again, the old branch unchanged on origin, the next steps
-  port.py check --late   after the default-branch switch: work merged into the old branch
-                         since the port started
+  port.py check --late   after the merge and the default-branch switch: work merged into the
+                         old branch since the port started; when none and the merge is there,
+                         the port is finished (state and copy removed)
 
 When something goes wrong:
-  port.py abort          undoes this run: the rebase, the local port/ branch, the state file.
-                         origin is never touched. Then `start` again.
+  port.py abort          undoes this run: the rebase, the local port/ branch, the state file
+                         and the copy. origin is never touched. Then `start` again.
   port.py check          the proofs again, at any time after the move
   The old tip is in the state file (.git/grnetlab-port/state.json) and, once committed, in the
   port commit's `Ported-From:` line.
 
 Without touching anything (a throwaway clone):
-  port.py dry-run --onto upstream/main                  what the weekly drift job runs
+  port.py dry-run --onto upstream/main                  a rehearsal onto upstream's main;
+                                                        "Port due" when a newer release tag
+                                                        is here
   port.py dry-run --onto <tag> --keep /tmp/x            keeps the clone: resolve there, then
-                                                        `port.py continue` inside it
+                                                        the `continue` command it prints
 
 Exit codes: 0 done (every proof PASS); 1 a proof FAILed; 2 cannot run (usage, a
 precondition); 3 stopped at a conflict; 4 incomplete (a proof is SKIP or NO ANSWER, never a

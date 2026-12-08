@@ -21,7 +21,8 @@ The steps (ADR-0001; grnetlab/docs/PORT-ROUTINE.md):
             3 move onto the new release (may stop at a conflict); then `finish`
   continue  after a conflict is resolved: the rest of the move, then `finish`
   finish    4-6 proofs; 7 reports; 8 the port commit (base file, Ported-From)
-  check     the proofs again; --late: what reached the old branch after the port started
+  check     the proofs again, up to the port commit (fix commits after it are listed);
+            --late: what reached the old branch after the port started, and the port's end
   publish   the proofs, the old tip unchanged on origin, then the steps to publish
   abort     undo this run (local only; origin is never touched)
 """
@@ -42,6 +43,9 @@ from .model import (Action, Base, ExitCode, NoAnswer, PortError, PortState, Proo
 from .report import Report
 
 REMOTE = "origin"
+TOOLS = Path(__file__).resolve().parent.parent  # grnetlab/tools, or a running port's copy of it
+GITHUB_RE = re.compile(r"^(?:git@github\.com:|ssh://git@github\.com/|https://github\.com/)"
+                       r"([^/]+/[^/]+?)(?:\.git)?/?$")
 RELEASE_RE = re.compile(r"^grnetlab/(\d{4})\.(\d{2})\.(\d+)$")
 PORT_PATCH = "upstream-base"
 ZERO = "0" * 40
@@ -69,9 +73,36 @@ def require_tools(git: Git) -> None:
                         f"(found {'.'.join(map(str, git.version()))})")
 
 
+def tools_copy(git: Git) -> Path:
+    """Where a running port keeps its own copy of port.py, portlib and guard.py."""
+    return state.folder(git.git_dir()) / "tools"
+
+
+def copy_tools(git: Git) -> None:
+    """During a conflict the working tree is the new release plus the commits moved so far: the
+    hooks come first, so grnetlab/tools/ is not there yet. A copy in the git folder keeps
+    `continue` and `abort` at hand until the port ends."""
+    dest = tools_copy(git)
+    if dest.resolve() == TOOLS:
+        return
+    if dest.exists():
+        shutil.rmtree(dest)
+    (dest / "portlib").mkdir(parents=True)
+    for name in ("port.py", "guard.py"):
+        shutil.copy2(TOOLS / name, dest / name)
+    for module in (TOOLS / "portlib").glob("*.py"):
+        shutil.copy2(module, dest / "portlib" / module.name)
+
+
+def command(git: Git, args: str) -> str:
+    """A command of the running port, by its copy (it works whatever is checked out)."""
+    return f"python3 {tools_copy(git) / 'port.py'} {args}"
+
+
 def require_idle(git: Git) -> None:
     if state.load(git.git_dir()) is not None:
-        raise PortError("a port is already running here: `port.py continue`, `check` or `abort`")
+        raise PortError(f"a port is already running here: `{command(git, 'continue')}`, "
+                        f"`check` or `abort`")
     if git.rebase_in_progress():
         raise PortError("a rebase is in progress here: finish or abort it first")
     if not git.is_clean():
@@ -108,11 +139,16 @@ def fetch_origin(git: Git) -> None:
 
 
 def check_local_branch(git: Git, branch: str, tip: str) -> None:
+    """A local release branch behind origin's is fine (the port uses origin's); one with
+    commits origin does not have is refused, so they are not left out unnoticed."""
     local = git.resolve(f"refs/heads/{branch}")
-    if local and local != tip:
-        raise PortError(f"the local branch {branch} ({local[:12]}) is not origin's ({tip[:12]}); "
-                        f"the port uses origin's. Make them agree first: "
-                        f"git branch -f {branch} {REMOTE}/{branch}")
+    if local and local != tip and not git.is_ancestor(local, tip):
+        count = git.out("rev-list", "--count", f"{tip}..{local}")
+        raise PortError(
+            f"the local branch {branch} has {count} commit(s) that {REMOTE}'s does not "
+            f"(`git log {REMOTE}/{branch}..{branch}`); the port uses {REMOTE}'s only. Bring them "
+            f"in by pull request first; or, if they are not needed, drop them: "
+            f"`git checkout --detach` then `git branch -f {branch} {REMOTE}/{branch}`")
 
 
 def open_work(git: Git, old_tip: str, parked: list[str]) -> list[str]:
@@ -147,19 +183,26 @@ def _unmerged(git: Git, release_tip: str, ref: str) -> set[str]:
             if line.startswith("+ ")}
 
 
-def check_target_paths(git: Git, cfg, old_base: str, target: str) -> None:
-    """Upstream files we change still exist; upstream added nothing inside our own paths."""
+def check_target_paths(git: Git, cfg, old_base: str, series_tip: str, target: str) -> list[str]:
+    """Refuses a release that lacks an upstream file the series changes, or has a file in our
+    own paths. Returns notes on listed upstream files that are gone but that the series does
+    not change (a planned hook, a retired one): upstream-paths.toml follows after the port."""
     entries = git.ls_tree(target)
-    problems = []
-    for path in sorted(cfg.upstream_paths):
-        if path not in entries:
-            moved = git.rename_of(old_base, target, path)
-            problems.append(f"{path}: gone from the new release"
-                            + (f" (renamed to {moved}: update upstream-paths.toml)" if moved else ""))
+    changed = set(git.names_changed(old_base, series_tip))
+    problems, notes = [], []
+    for path in sorted(cfg.upstream_paths - set(entries)):
+        moved = git.rename_of(old_base, target, path)
+        gone = f"{path}: gone from the new release" + (f" (renamed to {moved})" if moved else "")
+        if path in changed:
+            problems.append(f"{gone}; the series changes it")
+        else:
+            notes.append(f"{gone}; the series does not change it: update upstream-paths.toml")
     ours = [p for p in entries if config.matches(p, cfg.own)]
     problems += [f"{p}: the new release has a file in our own paths" for p in sorted(ours)]
     if problems:
-        raise PortError("the new release does not fit the series:\n  " + "\n  ".join(problems))
+        raise PortError("the new release does not fit the series (PORT-ROUTINE.md, 'A hook "
+                        "file upstream renamed'):\n  " + "\n  ".join(problems))
+    return notes
 
 
 # --- the tidy, by plumbing (no working tree, no conflicts by construction) ------------------
@@ -243,6 +286,7 @@ def _entries(git: Git, rev: str) -> dict[str, tuple[str, str]]:
 def add_reports(git: Git, st: PortState, result_tip: str, report: Report) -> None:
     cfg = config.parse_paths(git.show(st.reduced_tip, config.PATHS_FILE) or "")
     report.section("Tidy", st.tidy_notes)
+    report.section("Listed upstream files the new release no longer has", st.path_notes)
     watched = []
     for w in cfg.watches:
         a = git.resolve_path(st.old_base, w.path)
@@ -304,7 +348,6 @@ def start(git: Git, target_ref: str, opts: Options, say: Print) -> ExitCode:
                             + "\n  ".join(busy))
 
     cfg = config.parse_paths(git.show(old_tip, config.PATHS_FILE) or "")
-    check_target_paths(git, cfg, old_base, target)
     series = git.commits(old_base, old_tip)
     tidy = plan.tidy(series, cfg)
     tidy_tip = apply_plan(git, old_base, tidy)
@@ -312,12 +355,14 @@ def start(git: Git, target_ref: str, opts: Options, say: Print) -> ExitCode:
         raise PortError("tidy: the tidied series does not give the same tree (nothing was changed)")
     reduced = plan.without(tidy, opts.retired, cfg)
     reduced_tip = apply_plan(git, old_base, reduced) if opts.retired else tidy_tip
+    path_notes = check_target_paths(git, cfg, old_base, reduced_tip, target)
     say(f"tidy: {len(series)} commits -> {tidy.commits_after}; same tree (proven)"
         + (f"; {len(tidy.notes)} note(s) in the report" if tidy.notes else ""))
 
     port_branch = "port/dry-run" if opts.dry_run else f"port/{release.version}"
     if git.resolve(f"refs/heads/{port_branch}"):
-        raise PortError(f"the branch {port_branch} exists already: delete it or `port.py abort`")
+        raise PortError(f"the branch {port_branch} exists already: delete it first")
+    copy_tools(git)
     git.update_ref(f"refs/heads/{port_branch}", reduced_tip, ZERO)
     st = PortState(
         schema=state.SCHEMA, phase="moving", old_branch=old_branch, old_tip=old_tip,
@@ -325,9 +370,12 @@ def start(git: Git, target_ref: str, opts: Options, say: Print) -> ExitCode:
         target_tag=release.tag if release else None, port_branch=port_branch,
         tidy_tip=tidy_tip, reduced_tip=reduced_tip,
         return_to=git.current_branch() or git.head(), parked=list(opts.parked),
-        retired=dict(opts.retired), tidy_notes=list(tidy.notes), dry_run=opts.dry_run)
+        retired=dict(opts.retired), tidy_notes=list(tidy.notes), path_notes=path_notes,
+        dry_run=opts.dry_run)
     state.save(git.git_dir(), st)
     say(f"move: {port_branch} onto {target_ref} ({target[:12]})")
+    if not opts.dry_run:  # a kept dry run prints its own; an unkept one is deleted
+        say(f"this run's commands, whatever is checked out: {command(git, '<command>')}")
     finished, output = git.rebase_onto(target, old_base, port_branch)
     return _after_move(git, st, finished, output, say, opts)
 
@@ -337,7 +385,8 @@ def resume(git: Git, opts: Options, say: Print) -> ExitCode:
     if git.rebase_in_progress():
         unresolved = git.conflicted_files()
         if unresolved:
-            say("still in conflict (resolve, `git add` each file, then `port.py continue`):")
+            say(f"still in conflict (resolve, `git add` each file, then "
+                f"`{command(git, 'continue')}`):")
             for f in unresolved:
                 say(f"  {f}")
             return ExitCode.CONFLICT
@@ -345,7 +394,7 @@ def resume(git: Git, opts: Options, say: Print) -> ExitCode:
         return _after_move(git, st, finished, output, say, opts)
     if st.phase == "moving":
         return finish(git, st, say, opts)
-    say(f"nothing to continue (phase: {st.phase}); `port.py check` or `publish`")
+    say(f"nothing to continue (phase: {st.phase}); `{command(git, 'check')}` or `publish`")
     return ExitCode.DONE
 
 
@@ -360,7 +409,7 @@ def _after_move(git: Git, st: PortState, finished: bool, output: str, say: Print
         # for example): nothing moved and nothing is in conflict.
         say("the move did not begin; git said:")
         say("  " + "\n  ".join(output.strip().splitlines()))
-        say("nothing moved. `port.py abort`, remove the cause, then start again")
+        say(f"nothing moved. `{command(git, 'abort')}`, remove the cause, then start again")
         _write_summary(opts, "Port: the move did not begin (git refused); see the log.\n")
         return ExitCode.CANNOT_RUN
     if not finished:
@@ -372,23 +421,24 @@ def _after_move(git: Git, st: PortState, finished: bool, output: str, say: Print
             for f in conflicts:
                 say(f"  {f}" + ("   (rerere filled it in: read it)" if f in resolved else ""))
         else:
-            say("the commit became empty: upstream may already have this change. Do not skip "
-                "it; `port.py abort`, then start again with --retire <patch-id>=<reason> if "
-                "upstream took it")
-        say("then: python3 grnetlab/tools/port.py continue   (or: port.py abort)")
-        _write_summary(opts, f"Port stopped at a conflict: {stopped}\n\n" +
-                       "\n".join(f"- {f}" for f in conflicts) + "\n")
+            say("no file is in conflict: the commit became empty (upstream may already have "
+                "this change), or git stopped for another reason; git said:")
+            say("  " + "\n  ".join(output.strip().splitlines()))
+            say(f"Do not skip a commit that became empty: `{command(git, 'abort')}`, then start "
+                f"again with --retire <patch-id>=<reason> if upstream took it")
+        say(f"then: {command(git, 'continue')}   (or: {command(git, 'abort')})")
+        _write_summary(opts, f"Port stopped at: {stopped or 'a commit that became empty'}\n\n"
+                       + "\n".join(f"- {f}" for f in conflicts) + "\n")
         return ExitCode.CONFLICT
     return finish(git, st, say, opts)
 
 
 def finish(git: Git, st: PortState, say: Print, opts: Options) -> ExitCode:
-    result_tip = git.must(f"refs/heads/{st.port_branch}")
-    report = _check_report(git, st, result_tip)
+    report = _check_report(git, st)
     if report.status is Status.PASS and st.target_tag and st.target != st.old_base:
         commit_port(git, st)
         st.phase = "committed"
-        report.proofs.append(port_commit_proof(git, st))
+        report.proofs.append(port_commit_proof(git, st, git.head()))
         report.section("Port commit", [f"{git.out('log', '-1', '--format=%h %s')}"])
     elif report.status is Status.PASS:
         st.phase = "moved"
@@ -401,21 +451,39 @@ def finish(git: Git, st: PortState, say: Print, opts: Options) -> ExitCode:
     if st.dry_run:
         return report.exit_code
     if report.status is Status.PASS:
-        say("next: python3 grnetlab/tools/port.py publish")
+        say(f"next: {command(git, 'publish')}")
     return report.exit_code
 
 
-def _check_report(git: Git, st: PortState, result_tip: str) -> Report:
+def _check_report(git: Git, st: PortState) -> Report:
+    """The proofs of the port branch. Once committed: the series up to the port commit, the
+    port commit itself, and the commits after it listed (fixes; CI tests them)."""
     title = (f"port {'dry run ' if st.dry_run else ''}{st.old_branch} -> "
              f"{st.target_tag or st.target_ref} ({st.target[:12]})")
     report = Report(title)
     report.proofs.append(proofs.tree_unchanged(
         "tidy changed nothing (same tree as the old tip)", git.tree(st.old_tip), git.tree(st.tidy_tip)))
+    tip = git.must(f"refs/heads/{st.port_branch}")
+    port_commit, after = find_port_commit(git, st, tip) if st.phase == "committed" else (None, [])
+    result_tip = git.must(f"{port_commit}^") if port_commit else tip
     report.proofs.extend(series_proofs(git, st, result_tip))
     if st.phase == "committed":
-        report.proofs.append(port_commit_proof(git, st))
+        report.proofs.append(port_commit_proof(git, st, port_commit))
     add_reports(git, st, result_tip, report)
+    report.section("Commits after the port commit (fixes: CI builds and tests them, the proofs "
+                   "do not)", after)
     return report
+
+
+def find_port_commit(git: Git, st: PortState, tip: str) -> tuple[str | None, list[str]]:
+    """(the port commit, the commits after it), found by its `Ported-From: <old tip>` line, so
+    that fix commits may follow it. None when there is not exactly one such commit."""
+    found = git.out("rev-list", f"--grep=^Ported-From: {st.old_tip}$", f"{st.target}..{tip}")
+    shas = found.split()
+    if len(shas) != 1:
+        return None, []
+    after = git.out("log", "--reverse", "--format=%h %s", f"{shas[0]}..{tip}").splitlines()
+    return shas[0], after
 
 
 def commit_port(git: Git, st: PortState) -> None:
@@ -424,14 +492,14 @@ def commit_port(git: Git, st: PortState) -> None:
     if on != st.port_branch:
         raise PortError(f"the port commit goes on {st.port_branch}, but "
                         f"{on or 'a detached HEAD'} is checked out: "
-                        f"`git checkout {st.port_branch}`, then `port.py continue`")
+                        f"`git checkout {st.port_branch}`, then `{command(git, 'continue')}`")
     if not git.is_clean():
         raise PortError("there are uncommitted changes (staged or not); the port commit holds "
-                        f"only {config.BASE_FILE}: `git stash` them, then `port.py continue`")
+                        f"only {config.BASE_FILE}: `git stash` them, then "
+                        f"`{command(git, 'continue')}`")
     path = git.repo / config.BASE_FILE
     text = path.read_text(encoding="utf-8")
-    path.write_text(config.rewrite_base(text, Base(tag=st.target_tag, commit=st.target)),
-                    encoding="utf-8")
+    new_text = config.rewrite_base(text, Base(tag=st.target_tag, commit=st.target))
     message = f"port: the series onto {st.target_tag}\n\n"
     message = git.add_trailer(message, "Ported-From", st.old_tip)
     for branch in st.parked:
@@ -439,68 +507,88 @@ def commit_port(git: Git, st: PortState) -> None:
     for pid, reason in sorted(st.retired.items()):
         message = git.add_trailer(message, "Retired", f"{pid} ({reason})")
     message = git.add_trailer(message, "Patch", PORT_PATCH)
-    # A normal commit (the hooks run), of the base file only.
-    git.run("commit", "-q", "--only", "-F", "-", "--", config.BASE_FILE, stdin=message)
+    path.write_text(new_text, encoding="utf-8")
+    try:  # a normal commit (the hooks run, so it may take a while), of the base file only
+        git.run("commit", "-q", "--only", "-F", "-", "--", config.BASE_FILE, stdin=message,
+                timeout=600)
+    except PortError:  # refused (by a hook, for example): put the file back, so `continue` can
+        path.write_text(text, encoding="utf-8")
+        raise
 
 
-def port_commit_proof(git: Git, st: PortState) -> Proof:
-    tip = git.must(f"refs/heads/{st.port_branch}")
+def port_commit_proof(git: Git, st: PortState, sha: str | None) -> Proof:
+    if sha is None:
+        return Proof("the port commit changes only the base file", Status.FAIL, (
+            f"not exactly one commit with `Ported-From: {st.old_tip[:12]}...` on "
+            f"{st.port_branch}",))
     try:
-        base = config.parse_base(git.show(tip, config.BASE_FILE) or "")
+        base = config.parse_base(git.show(sha, config.BASE_FILE) or "")
     except PortError:
         base = None
-    ported_from = re.findall(r"^Ported-From: (\S+)$", git.message_of(tip), re.M)
+    ported_from = re.findall(r"^Ported-From: (\S+)$", git.message_of(sha), re.M)
     return proofs.port_commit(
-        changed=git.names_changed(f"{tip}^", tip),
-        parents=len(git.out("log", "-1", "--format=%P", tip).split()),
+        changed=git.names_changed(f"{sha}^", sha),
+        parents=len(git.out("log", "-1", "--format=%P", sha).split()),
         base_file=config.BASE_FILE, base=base, expected=Base(tag=st.target_tag, commit=st.target),
         ported_from=ported_from, old_tip=st.old_tip)
-
-
-def result_without_port_commit(git: Git, st: PortState) -> str:
-    tip = git.must(f"refs/heads/{st.port_branch}")
-    if st.phase == "committed":
-        return git.must(f"{tip}^")
-    return tip
 
 
 def check(git: Git, opts: Options, say: Print, late: bool = False) -> ExitCode:
     st = _running(git)
     if git.rebase_in_progress():
-        raise PortError("the move is not finished: `port.py continue` first")
+        raise PortError(f"the move is not finished: `{command(git, 'continue')}` first")
     if late:
         return check_late(git, st, say)
-    report = _check_report(git, st, result_without_port_commit(git, st))
+    report = _check_report(git, st)
     say(report.text())
     _write_summary(opts, report.markdown())
     return report.exit_code
 
 
 def check_late(git: Git, st: PortState, say: Print) -> ExitCode:
-    """After the default-branch switch: anything merged into the old branch after the port
-    started is not in the port, and must move as a feat/ branch onto the new release."""
+    """After the merge and the default-branch switch: anything merged into the old branch
+    after the port started is not in the port, and must move as a feat/ branch onto the new
+    release. When nothing did and the new release branch has the port commit, the port is
+    finished: its state is removed."""
+    if st.dry_run or st.phase != "committed" or not st.target_tag:
+        raise PortError("`check --late` is for a committed port, after its merge")
+    new_branch = Release.parse(st.target_tag).branch
     try:
         git.fetch(REMOTE, f"+refs/heads/{st.old_branch}:refs/remotes/{REMOTE}/{st.old_branch}")
+        merged = git.remote_tip(REMOTE, f"refs/heads/{new_branch}") is not None
+        if merged:
+            git.fetch(REMOTE, f"+refs/heads/{new_branch}:refs/remotes/{REMOTE}/{new_branch}")
     except NoAnswer:
-        say(f"NO ANSWER   {REMOTE} did not answer; run `check --late` again")
+        say(f"NO ANSWER  {REMOTE} did not answer; run `check --late` again")
         return ExitCode.INCOMPLETE
     now = git.must(f"refs/remotes/{REMOTE}/{st.old_branch}")
     late = git.out("log", "--format=%h %s", f"{st.old_tip}..{now}").splitlines()
-    if not late:
-        say(f"PASS       nothing reached {st.old_branch} after the port started ({st.old_tip[:12]})")
-        return ExitCode.DONE
-    say(f"FAIL       {len(late)} commit(s) reached {st.old_branch} after the port started; "
-        f"move each onto the new release as a feat/ branch (git cherry-pick):")
-    for line in late:
-        say(f"  {line}")
-    return ExitCode.FAILED
+    if late:
+        say(f"FAIL       {len(late)} commit(s) reached {st.old_branch} after the port started; "
+            f"move each onto the new release as a feat/ branch (git cherry-pick):")
+        for line in late:
+            say(f"  {line}")
+        return ExitCode.FAILED
+    say(f"PASS       nothing reached {st.old_branch} after the port started ({st.old_tip[:12]})")
+    if merged:
+        merged = bool(git.out("rev-list", "-1", f"--grep=^Ported-From: {st.old_tip}$",
+                              f"refs/remotes/{REMOTE}/{new_branch}"))
+    if not merged:
+        say(f"SKIP       the port is not merged: {new_branch} on {REMOTE} has no commit with "
+            f"`Ported-From: {st.old_tip[:12]}...`. After the merge and the default-branch "
+            f"switch, run `check --late` again")
+        return ExitCode.INCOMPLETE
+    state.clear(git.git_dir())
+    say(f"PASS       {new_branch} on {REMOTE} has the port commit: the port is finished, and "
+        f"its state (.git/grnetlab-port/) is removed")
+    return ExitCode.DONE
 
 
 def publish(git: Git, opts: Options, say: Print) -> ExitCode:
     st = _running(git)
     if st.dry_run or st.phase != "committed":
         raise PortError("nothing to publish: the port is not finished (or is a dry run)")
-    report = _check_report(git, st, result_without_port_commit(git, st))
+    report = _check_report(git, st)
     try:
         current, answered = git.remote_tip(REMOTE, f"refs/heads/{st.old_branch}"), True
     except NoAnswer:
@@ -518,10 +606,11 @@ def publish(git: Git, opts: Options, say: Print) -> ExitCode:
         f"the maintainer creates it from the tag in the browser):",
         f"     git push {REMOTE} '{st.target}:refs/heads/{release.branch}'",
         f"  3. the reviewer agent, then: git push -u {REMOTE} {st.port_branch}",
-        f"  4. the PR link for the maintainer: https://github.com/thodoris/eudi-app-android-wallet-ui/"
-        f"compare/{release.branch}...{st.port_branch}?expand=1",
+        f"  4. the pull request from {st.port_branch} into {release.branch}, for the maintainer: "
+        + (compare_link(git.out("remote", "get-url", REMOTE), release.branch, st.port_branch)
+           or f"{REMOTE} is not on GitHub: open it there"),
         "  5. after the bypass merge and the phone check: the tag, the default-branch switch, the "
-        "environment rule, then `port.py check --late`",
+        f"environment rule, then `{command(git, 'check --late')}`",
     ]))
     return ExitCode.DONE
 
@@ -559,6 +648,10 @@ def dry_run(git: Git, onto: str, opts: Options, keep: Path | None, say: Print) -
     label, from_sha = ((opts.from_rev, git.must(opts.from_rev)) if opts.from_rev
                        else newest_release_branch(git))
     tags = [t for t in git.tags_pointing_at(target) if Release.parse(t)]
+    due = port_due(git, from_sha)
+    if due:
+        say(due)
+        _write_summary(opts, f"**{due}**\n\n")
     keep = keep.resolve() if keep else None  # git clone runs in the repository's root
     work = keep or Path(tempfile.mkdtemp(prefix="grnetlab-port-dry-"))
     if keep and keep.exists() and any(keep.iterdir()):
@@ -575,13 +668,33 @@ def dry_run(git: Git, onto: str, opts: Options, keep: Path | None, say: Print) -
                       summary=opts.summary)
         code = start(clone, target_ref, sub, say)
         if keep:
-            say(f"kept: {work} (" + ("stopped at a conflict: resolve there, then port.py continue"
+            say(f"kept: {work} (" + (f"stopped: resolve there, then {command(clone, 'continue')}"
                                      if code == ExitCode.CONFLICT
                                      else "the result is checked out there") + ")")
         return code
     finally:
         if not keep:
             shutil.rmtree(work, ignore_errors=True)
+
+
+def compare_link(remote_url: str, base: str, head: str) -> str | None:
+    """GitHub's page that opens a pull request with its base fixed in this repository (never
+    `pull/new/`, which for a fork sets the base to the original repository)."""
+    m = GITHUB_RE.match(remote_url.strip())
+    return f"https://github.com/{m[1]}/compare/{base}...{head}?expand=1" if m else None
+
+
+def port_due(git: Git, series_tip: str) -> str | None:
+    """A line when this repository has an upstream release tag newer than the series' base."""
+    try:
+        base = Release.parse(config.parse_base(git.show(series_tip, config.BASE_FILE) or "").tag)
+    except PortError:
+        return None  # `start` says what is wrong with the base file
+    releases = [r for r in map(Release.parse, git.out("tag", "-l", "Wallet/*").split()) if r]
+    newest = max(releases, key=lambda r: r.order, default=None)
+    if base and newest and newest.order > base.order:
+        return f"Port due: upstream released {newest.tag} (our base: {base.tag})"
+    return None
 
 
 def _running(git: Git) -> PortState:
