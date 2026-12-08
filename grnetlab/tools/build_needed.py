@@ -57,6 +57,7 @@ NO_BUILD_FILES = (
     ".github/workflows/grnetlab-guard.yml",
     ".github/workflows/grnetlab-guard-base.yml",
     ".github/workflows/grnetlab-open-pr.yml",
+    ".github/workflows/grnetlab-drift.yml",
     ".pre-commit-config.yaml",
     ".secrets.baseline",
     ".devbox",
