@@ -514,13 +514,20 @@ class Settings(unittest.TestCase):
     def test_each_command_skips_when_the_script_is_missing(self):
         # While a port's move is stopped, the working tree has no .claude/hooks/ (the port's
         # proofs check the result); a missing script must not block every tool and the stop.
+        # The SKIP line reaches the user as systemMessage; session-start's plain text goes to the
+        # session's context instead, and config-change has no way to show it (it discards
+        # systemMessage).
         with tempfile.TemporaryDirectory() as tmp:
             for shell, name, run in self.run_commands(Path(tmp)):
                 with self.subTest(shell=shell, hook=name):
                     self.assertEqual(run.returncode, 0, run.stderr)
-                    self.assertEqual(run.stdout, f"grnetlab hooks: SKIP {name}: .claude/hooks/grnetlab_hooks.py "
-                                                 "is not in the working tree (a port's move stopped?)\n")
                     self.assertEqual(run.stderr, "")
+                    line = (f"grnetlab hooks: SKIP {name}: .claude/hooks/grnetlab_hooks.py "
+                            "is not in the working tree (a stopped port move?)")
+                    if name in ("session-start", "config-change"):
+                        self.assertEqual(run.stdout, line + "\n")
+                    else:
+                        self.assertEqual(json.loads(run.stdout), {"systemMessage": line})
 
 
 class Help(unittest.TestCase):
