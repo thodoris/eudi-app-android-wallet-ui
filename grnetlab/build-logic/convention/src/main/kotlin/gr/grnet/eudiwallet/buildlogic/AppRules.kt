@@ -26,6 +26,16 @@ const val FLAVOR_DIMENSION = "contentType"
 const val UPSTREAM_FLAVOR = "demo"
 const val APP_ID = "gr.grnet.eudiwallet.lab"
 
+/**
+ * Upstream's test helpers (Mockito, coroutines-test, Turbine, its CoroutineTestRule), which the
+ * flavour's unit tests use as upstream's own tests do. Upstream's app module has no unit tests of
+ * its own, so its recipe does not add them there.
+ */
+const val UPSTREAM_TEST_HELPERS = ":test-logic"
+
+/** The configuration of the flavour's unit tests (app/src/testGrnetlab), as the Android plugin names it. */
+val FLAVOR_TEST_IMPLEMENTATION: String = "test${FLAVOR.replaceFirstChar { it.uppercase() }}Implementation"
+
 /** Upstream's recipe of the app module, applied before grnetlab.app. */
 const val APP_RECIPE = "project.android.application"
 
