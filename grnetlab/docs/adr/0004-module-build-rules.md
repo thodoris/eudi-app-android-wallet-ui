@@ -1,6 +1,6 @@
 # 0004. Our modules and the app's flavour: our plugins on upstream's recipes
 
-- Status: accepted
+- Status: accepted; updated 2026-12-08 (at the end)
 - Date: 2026-12-06
 
 ## Context
@@ -42,11 +42,7 @@
 - Hook H2 names `grnetlab.app` in the app's `plugins { }`, after upstream's recipe. It adds the
   flavour `grnetlab` (dimension `contentType`, falling back to `demo`; app ID
   `gr.grnet.eudiwallet.lab`; version name `<upstream version>-grnetlab` from `base_tag`), and
-  adds every adapter and screen module of ours to it (`grnetlabImplementation`). It also turns
-  compiler warnings into errors in our flavour's Kotlin tasks (`compileGrnetlab<Variant>Kotlin`,
-  unit and device tests included), after the recipe has set its own flag (S1; added 2026-12-08).
-  Those tasks compile only our code: upstream's app module has no Kotlin. Upstream's flavours
-  keep upstream's setting.
+  adds every adapter and screen module of ours to it (`grnetlabImplementation`).
 - `grnetlab/build-logic` also holds three plugins for our modules, `grnetlab.core`,
   `grnetlab.adapter` and `grnetlab.feature`. A module applies upstream's recipe first, then ours:
   ```kotlin
@@ -101,3 +97,9 @@
 - Upstream's `warningsAsErrors` property, set for our projects only: it holds as long as
   upstream keeps the property, and nothing would show if it went.
 - Modules listed by hand in a settings file: every new module would change that check file.
+
+## Update 2026-12-08: warnings are errors in our flavour's Kotlin
+`grnetlab.app` also turns compiler warnings into errors in our flavour's Kotlin tasks
+(`compileGrnetlab<Variant>Kotlin`, unit and device tests included), after the recipe has set
+its own flag (S1). Those tasks compile only our code: upstream's app module has no Kotlin.
+Upstream's flavours keep upstream's setting.
