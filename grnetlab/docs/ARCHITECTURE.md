@@ -105,8 +105,18 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
   Built: `ProfileStorageImpl` (SharedPreferences, `commit()`), `ProfileWalletCoreConfig`,
   `CauseLoggingWalletCoreLogController` (Wallet Core's errors logged with their causes,
   ADR-0005) and `upstreamAdapterModule`, which binds the active profile and replaces upstream's
-  `WalletCoreConfig` and `WalletCoreLogController`.
-- Planned: `:grnetlab-setup-feature`: the setup screen, the Settings entry, the diagnostics card.
+  `WalletCoreConfig` (upstream's under the active profile, under key protection) and
+  `WalletCoreLogController`.
+- `:grnetlab-key-protection-core` (ADR-0006): where wallet-core makes its keys (the rule), the
+  StrongBox check's results and the rules of its stored record, the start gate's wait rule.
+- `:grnetlab-key-protection-adapter` (ADR-0006): the StrongBox check (`StrongBoxCheckImpl`, on
+  multipaz as wallet-core makes its keys), its record on the phone, `TeeDpopSecureArea`,
+  `KeyProtectionWalletCoreConfig` and `keyProtectionAdapterModule`. Our one `WalletCoreConfig`
+  binding has three layers: key protection around the profile around upstream's.
+- `:grnetlab-setup-feature`: our platform screens. Built: the start gate
+  (`StartGateSplashInteractor`, which replaces upstream's `SplashInteractor` binding:
+  key protection's first-start wait, ADR-0006). Planned: the setup screen, the Settings entry,
+  the diagnostics card.
 
 Pilots, derived features and lab follow the same rule: a core part and, only if they touch
 upstream or wallet-core, an adapter part.
