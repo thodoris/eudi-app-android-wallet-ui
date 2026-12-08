@@ -1,0 +1,85 @@
+# grnetlab: the weekly drift job. It rehearses a port of our series onto upstream's main
+# (`port.py dry-run`, grnetlab/docs/PORT-ROUTINE.md), then builds and tests the result as CI
+# does (grnetlab/ci/build-and-test.sh). It warns early: a conflict, a proof that fails, a
+# changed watched path, a build or test that fails, and "Port due" when upstream has released
+# a tag newer than our base. The report is the run's summary; GitHub mails the maintainer when
+# a scheduled run fails.
+#
+# It builds upstream code nobody here has reviewed, so it gets nothing to misuse: a read-only
+# token that is not kept in the clone, no secrets, a Gradle cache it reads but never writes,
+# and no APK kept. It never pushes.
+#
+# A fork has scheduled workflows off until they are enabled in its Actions tab; "Run workflow"
+# works without that.
+name: grnetlab drift
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"  # Monday 05:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      # The tidy and the move make commits, and so does the port commit when upstream's main is
+      # a release tag; the runner has no git identity.
+      GIT_AUTHOR_NAME: grnetlab drift job
+      GIT_AUTHOR_EMAIL: drift-job@grnetlab.invalid
+      GIT_COMMITTER_NAME: grnetlab drift job
+      GIT_COMMITTER_EMAIL: drift-job@grnetlab.invalid
+    steps:
+      # The default branch: its port.py runs, on all of origin's release branches.
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The Python that the guard workflow runs port.py's tests with.
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Fetch upstream's main and its release tags
+        run: |
+          git remote add upstream https://github.com/eu-digital-identity-wallet/eudi-app-android-wallet-ui.git
+          git fetch --no-tags upstream '+refs/heads/main:refs/remotes/upstream/main' \
+            '+refs/tags/Wallet/*:refs/tags/Wallet/*'
+
+      - name: Rehearse the port onto upstream's main
+        run: >-
+          python3 grnetlab/tools/port.py dry-run --onto upstream/main
+          --keep "$RUNNER_TEMP/port" --summary "$GITHUB_STEP_SUMMARY"
+
+      # JDK 17 compiles (the last one listed becomes JAVA_HOME); unit tests use a JDK 21
+      # toolchain (build-logic KotlinAndroid.kt).
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            17
+
+      - uses: gradle/actions/setup-gradle@v6.4.1
+        with:
+          cache-read-only: true
+
+      - name: Build and test the result
+        working-directory: ${{ runner.temp }}/port
+        run: bash grnetlab/ci/build-and-test.sh all
+
+      - name: Test reports
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: test-reports
+          path: ${{ runner.temp }}/port/**/build/reports/tests/
+          retention-days: 14
