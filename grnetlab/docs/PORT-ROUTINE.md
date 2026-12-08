@@ -30,8 +30,9 @@ git remote set-url --push upstream no_push
 ## Run
 **In a terminal, not from a Claude Code session in this repository** (for now). While the
 move is stopped, the working tree lacks `.claude/hooks/grnetlab_hooks.py` too, so the session's
-hooks fail and block every command and edit, and the session's end. `dry-run` is safe in a
-session: it works in a throwaway clone.
+hooks fail and block every command and edit, and the session's end. That holds for every
+session open in this repository, even when `start` ran in a terminal: leave them alone until
+`continue` or `abort` has run. `dry-run` is safe in a session: it works in a throwaway clone.
 
 ```
 python3 grnetlab/tools/port.py start 'Wallet/Demo_Version=<version>-Demo_Build=<n>'
@@ -95,7 +96,10 @@ example, an untracked file sits where the release adds one. Run the copy's `abor
 the cause, then `start` again.
 
 If the port commit is refused (a commit hook, for example), the base file is put back and
-the phase stays "moving": fix the cause, then the copy's `continue` again.
+the phase stays "moving": fix the cause, then the copy's `continue` again. If it is stopped at
+its time limit (exit 4, NO ANSWER), git leaves lock files (`.git/index.lock`,
+`.git/next-index-*.lock`), which the output names: when no commit hook runs any more, remove
+them, then `continue`.
 
 ## A hook file upstream renamed
 If upstream renames or removes a file the series changes, `start` refuses and names the new
@@ -131,7 +135,10 @@ that origin's old release branch has not moved since the start, and prints the s
    start and is not on the new release branch by content; move each onto the new release as a
    `feat/` branch. When nothing is missing and the new release branch on origin has the port
    commit, the port is finished: its state and the copy of the tools are removed. Before the
-   merge it says SKIP (exit 4).
+   merge it says SKIP (exit 4). A late commit moved with changes (a conflict resolved, or
+   merged together with a fix) stays listed, as the content differs: once you have checked
+   that its change is on the new release, end the port by removing its folder,
+   `rm -r .git/grnetlab-port`.
 
 ## When something goes wrong
 - `abort` (by the copy) undoes the run here: the rebase, the local `port/` branch, the state

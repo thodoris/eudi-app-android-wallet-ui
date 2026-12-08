@@ -5,10 +5,10 @@ own architecture is described in its [README](../../README.md) and [wiki](../../
 covers only what this fork adds. Decisions are in [adr/](adr/); commit and PR rules in
 [COMMITS.md](COMMITS.md).
 
-**State (2026-12-07):** the flavour `grnetlab`, our build rules, hook H3, the wiring point and the
-first platform modules exist; the only profile is "Upstream demo", which changes nothing. This
-file describes the structure every change must follow from the first module on. "Planned" marks
-what is not built.
+**State (2026-12-08):** the flavour `grnetlab`, our build rules, hook H3, the wiring point, the
+first platform modules and the port routine exist; the only profile is "Upstream demo", which
+changes nothing. This file describes the structure every change must follow from the first
+module on. "Planned" marks what is not built.
 
 ## Principles
 1. **Upstream stays upstream.** Upstream's code and its `demo` configuration compile unchanged.
@@ -225,7 +225,8 @@ A new upstream release comes in through the port routine (`grnetlab/tools/port.p
 `port/<version>` branch and proves that nothing of ours was lost and nothing of upstream's
 changed. It runs git only, and its tests (`grnetlab/tools/test_port.py`,
 `test_port_plan.py`) work on throwaway repositories. On a `port/` branch the guard takes the
-upstream release tag under it as its base.
+upstream release tag under it as its base; before the port commit it stops and says that a
+port is in progress (the routine's `check` proves the branch then).
 
 Claude Code sessions in this repository run hooks (`.claude/settings.json`,
 `.claude/hooks/grnetlab_hooks.py`; `--help` lists each one) that apply the same rules while the
