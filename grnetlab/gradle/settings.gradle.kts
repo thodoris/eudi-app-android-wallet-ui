@@ -21,7 +21,8 @@
 // - includes each of our modules, found by its folder, so a new module edits no check file:
 //   grnetlab/platform/<name> and grnetlab/<pilots|derived|lab>/<unit>/<name>, where <name> ends
 //   in -core, -adapter or -feature and the folder holds a build.gradle.kts, becomes the project
-//   :grnetlab-<name>;
+//   :grnetlab-<name> (app/src/testGrnetlab's OurSources.kt, MODULE_AREAS, copies these areas and
+//   depths to find our resources: change both);
 // - fails the build when one of those modules does not apply our plugin of its kind
 //   (grnetlab.core, grnetlab.adapter or grnetlab.feature), so none escapes the rules;
 // - registers an empty task grnetlabCheck in the root project; each of our modules adds its own
