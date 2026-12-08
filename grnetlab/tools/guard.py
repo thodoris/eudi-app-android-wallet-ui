@@ -549,14 +549,16 @@ def run(argv: list[str] | None = None) -> int:
         description="Check a change against the fork's rules (grnetlab/docs/ARCHITECTURE.md, "
                     "'Checks'). Reads git objects only; runs no code from the change.",
         epilog="Examples:\n"
-               "  python3 grnetlab/tools/guard.py                 # this branch against the newest grnetlab/<version>\n"
+               "  python3 grnetlab/tools/guard.py                 # this branch against its default base\n"
                "  python3 grnetlab/tools/guard.py --only G1,G2    # some checks\n"
                "  python3 grnetlab/tools/guard.py --base <sha> --head <sha> --ci\n"
                "Results: PASS; FAIL (fix it); WAIT (only the maintainer merges it, with the ruleset's\n"
                "bypass; fails with --ci); SKIP (did not run; never a PASS).\n"
                "The tests are in grnetlab/tools/test_guard.py.",
         formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--base", help="PR base (default: newest origin/grnetlab/<version>)")
+    parser.add_argument("--base", help="PR base (default: the newest origin/grnetlab/<version>; on a "
+                                        "port/ branch, the upstream release tag under it, and before "
+                                        "its port commit the guard stops: a port is in progress)")
     parser.add_argument("--head", default="HEAD", help="the change to check (default: HEAD)")
     parser.add_argument("--only", default="", help="comma-separated check ids (default: all)")
     parser.add_argument("--ci", action="store_true", help="WAIT counts as failure")
