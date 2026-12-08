@@ -98,9 +98,15 @@ The same commands run on every push in GitHub Actions (`.github/workflows/grnetl
 once per commit (not again for the pull request), except on a `feat/` push that touches only
 files the app build never reads (documentation, ADRs, the guard's tools and tests, the session
 hooks; list in `grnetlab/tools/build_needed.py`): then the check passes without a build and
-keeps no APK. A merge into `grnetlab/<version>` always builds and keeps its APK.
+keeps no APK. A merge into `grnetlab/<version>`, and a push to a `port/` branch, always builds
+and keeps its APK. CI's Gradle commands are in `grnetlab/ci/build-and-test.sh`.
 There the build adds `--init-script grnetlab/ci/abi-arm64.init.gradle`, so its APK carries
 native code for `arm64-v8a` phones only (about 270 MB smaller; an x86_64 emulator cannot run it).
+
+Every Monday the drift job (`.github/workflows/grnetlab-drift.yml`) moves our series onto
+upstream's `main` in a throwaway clone and builds and tests the result, so a coming conflict
+or failure shows before a port ([grnetlab/docs/PORT-ROUTINE.md](../grnetlab/docs/PORT-ROUTINE.md),
+"When").
 
 Common errors:
 - `Java heap space` or the build is killed: less than about 10 GB of RAM is free.

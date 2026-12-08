@@ -162,9 +162,9 @@ upstream:
 - `[[hook]]` and `[[edit]]`: the only upstream files we may change, with budgets (a hook that
   spans several files has one entry per file);
 - `[[watch]]`: upstream files and folders our work depends on, each with what of ours depends
-  on it (`ours`). A port (and the weekly drift job, planned) reports the ones that changed
-  between the two releases: a report to read, not a gate. The build and tests of the port
-  branch are the gate (CI on `port/` branches: planned).
+  on it (`ours`). A port reports the ones that changed between the two releases, and the
+  weekly drift job the ones that changed on upstream's `main`: a report to read, not a gate. The
+  build and tests of the port branch are the gate (CI builds `port/` branches).
 
 Any other path outside our folders is an upstream file and must not change (check G1).
 
@@ -226,7 +226,10 @@ A new upstream release comes in through the port routine (`grnetlab/tools/port.p
 changed. It runs git only, and its tests (`grnetlab/tools/test_port.py`,
 `test_port_plan.py`) work on throwaway repositories. On a `port/` branch the guard takes the
 upstream release tag under it as its base; before the port commit it stops and says that a
-port is in progress (the routine's `check` proves the branch then).
+port is in progress (the routine's `check` proves the branch then). CI builds and tests
+`port/` branches and keeps their APK. The weekly drift job (`.github/workflows/grnetlab-drift.yml`)
+rehearses the next port: the routine's dry run onto upstream's `main`, then CI's build and tests
+(`grnetlab/ci/build-and-test.sh`) on the result, with a read-only token and no secrets.
 
 Claude Code sessions in this repository run hooks (`.claude/settings.json`,
 `.claude/hooks/grnetlab_hooks.py`; `--help` lists each one) that apply the same rules while the
