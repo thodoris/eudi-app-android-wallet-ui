@@ -52,7 +52,9 @@ the series.
 | Lab | experiments | `grnetlab/lab/<experiment>/` | only in the Lab profile | `Patch:`, `Experiment:` |
 
 Series order at every port: hooks, platform, pilots, derived, lab. An experiment can be dropped
-from the top without touching anything below it.
+from the top without touching anything below it. Between two ports, the port commit
+(`Patch: upstream-base`) and the changes merged since sit above the lab commits; the next
+port's tidy puts each in its place.
 
 ## Modules: core, adapters, screens (ADR-0002)
 | Kind of module | Name ends in | Built with (upstream's recipe, then ours) | May depend on | Holds |
@@ -190,6 +192,13 @@ token kept in the environment `grnetlab-pr` (only the current release branch may
 the name `GRNETLAB_PR_TOKEN`. It turns on auto-merge, or merges a routine pull request that is
 already green after reading its three required checks as passed. It runs no code from a pull
 request; its tests are `grnetlab/tools/test_open_pr.py`.
+
+A new upstream release comes in through the port routine (`grnetlab/tools/port.py`, steps in
+[PORT-ROUTINE.md](PORT-ROUTINE.md), ADR-0001): it moves the series onto the release in a
+`port/<version>` branch and proves that nothing of ours was lost and nothing of upstream's
+changed. It runs git only, and its tests (`grnetlab/tools/test_port.py`,
+`test_port_plan.py`) work on throwaway repositories. On a `port/` branch the guard takes the
+upstream release tag under it as its base.
 
 Claude Code sessions in this repository run hooks (`.claude/settings.json`,
 `.claude/hooks/grnetlab_hooks.py`; `--help` lists each one) that apply the same rules while the
