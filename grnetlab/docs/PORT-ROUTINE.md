@@ -14,6 +14,8 @@ result. Steps marked **(maintainer)** need the repository owner's rights.
   changes nothing and pushes nothing. A failed scheduled run is mailed to the maintainer; it
   shows early what the next port will meet: a conflict, a proof that fails, a build or a test
   that fails. Its summary also lists the watched paths that changed on upstream's `main`.
+  A green run is not mailed, so "Port due" shows only in the Actions tab. To be mailed each
+  new release: **(maintainer, optional)** on upstream's repository, Watch, Custom, Releases.
 - **(maintainer)** GitHub keeps scheduled workflows off in a fork until they are turned on:
   Actions tab, "grnetlab drift", "Enable workflow". It turns them off again after 60 days
   without activity in the repository; the same button turns them back on. "Run workflow"
@@ -56,7 +58,8 @@ python3 grnetlab/tools/port.py start 'Wallet/Demo_Version=<version>-Demo_Build=<
      work;
    - a straight series in which every commit has a `Patch:` line;
    - a release that comes after the current base, still has every upstream file the series
-     changes, and adds nothing inside our own paths (see "A hook file upstream renamed").
+     changes, and adds nothing inside our own paths (see "A hook file upstream renamed" and
+     "A file upstream adds in our own paths").
 2. **Tidy:** the series is sorted by kind (hooks, platform, pilots, derived, lab), and the
    commits of one `Patch:` id are folded into one.
    - A commit never moves past one that touches the same file, so the tidy cannot conflict.
@@ -74,6 +77,10 @@ python3 grnetlab/tools/port.py start 'Wallet/Demo_Version=<version>-Demo_Build=<
    - each upstream file we change is the new release's text plus exactly our lines, with none
      of upstream's lost (this catches a wrong conflict resolution);
    - every other path is the new release's.
+
+   They check which lines of ours each file has, not where they sit: that our lines are next
+   to the anchor and within the budget is the guard's check G1, which runs on the port's pull
+   request (`guard-pr`) and is part of the gate.
 5. **Reports** (not a gate; read them):
    - the tidy's notes;
    - files listed in `upstream-paths.toml` that the new release no longer has and the series
@@ -115,6 +122,19 @@ its time limit (exit 4, NO ANSWER), git leaves lock files (`.git/index.lock`,
 `.git/next-index-*.lock`), which the output names: when no commit hook runs any more, remove
 them, then `continue`.
 
+## A proof fails
+No port commit is made, and the output ends with the next step. Each FAIL names the commit and
+the file.
+- A wrong conflict resolution (the usual cause): run the copy's `abort`, then `start` again. At
+  the conflict git fills in the earlier resolution from its memory, marked "rerere filled it
+  in": correct it before `git add`; git then remembers the corrected one.
+- Upstream took some lines of a hook but not all: the right resolution keeps upstream's line,
+  so ours is "added before, not now". Run the copy's `abort`, `start` again with
+  `--retire <the hook's Patch id>=upstream took part of it`, and after the port commit add the
+  rest of the hook back under the same `Patch:` id (see "Fixes during a port").
+- A dropped commit ("one commit for one commit", a `Patch:` id lost): a commit was skipped
+  during the move. `abort` and `start` again; never skip a commit.
+
 ## A hook file upstream renamed
 If upstream renames or removes a file the series changes, `start` refuses and names the new
 file. The hook cannot follow by itself: the port proves our lines against the old file.
@@ -126,6 +146,17 @@ file. The hook cannot follow by itself: the port proves our lines against the ol
 
 A listed file that the series does not change (a planned hook) does not stop the port: the
 report names it, and `upstream-paths.toml` follows in a later change.
+
+## A file upstream adds in our own paths
+If the new release has a file at one of our own paths (`[own]` in `upstream-paths.toml`, for
+example `CLAUDE.md` or `.pre-commit-config.yaml`), `start` refuses and names it: the proofs need
+our own paths to be ours only.
+1. On the current release, move our file to a path upstream does not use, with its `[own]`
+   entry, in a `feat/` change merged as usual.
+2. `start` again.
+3. If a tool reads our content at that fixed path, add our lines to upstream's file after the
+   port commit, as a fix with an `[[edit]]` entry and its budget in `upstream-paths.toml` (a
+   change to the checks: the maintainer merges it).
 
 ## Fixes during a port
 A watched path or a failing build may need a change of ours, such as a wrapper that follows an
@@ -142,7 +173,9 @@ that origin's old release branch has not moved since the start, and prints the s
    tag, in the browser, if the push is refused).
 3. Run the reviewer agent, then push `port/<version>`.
 4. **(maintainer)** Merge the pull request from `port/<version>` into `grnetlab/<version>`
-   with the ruleset's bypass, after its checks and a phone check.
+   with the ruleset's bypass, after `build-and-test` and `guard-pr` pass and a phone check
+   (the APK of the `port/` branch's CI run). `guard-base` cannot pass on a port's pull request:
+   it runs the base branch's guard, and the new release branch, at upstream's tag, has none.
 5. **(maintainer)** Create the tag `grnetlab/<version>-r1`, switch the default branch, and set
    the branch rule of the environment `grnetlab-pr` (COMMITS.md).
 6. Run `check --late` (by the copy). It lists anything merged into the old release after the
@@ -158,7 +191,8 @@ that origin's old release branch has not moved since the start, and prints the s
 - `abort` (by the copy) undoes the run here: the rebase, the local `port/` branch, the state
   file and the copy. Origin is never touched. Then `start` again. A `port/` branch with fix
   commits after the port commit that origin does not have is kept, and named.
-- `port.py check` runs the proofs again at any time after the move.
+- `port.py check` runs the proofs again at any time after the move. A proof that fails: see
+  "A proof fails".
 - The old tip is in `.git/grnetlab-port/state.json` and, once committed, in the port commit's
   `Ported-From:` line.
 - Exit codes:
