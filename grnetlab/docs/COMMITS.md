@@ -23,7 +23,7 @@ checks all of it (checks G2 and G8 in [ARCHITECTURE.md](ARCHITECTURE.md)).
    The same holds for a G3 or G6 WAIT, which only `guard-base` holds (the opener judges G8
    only, so auto-merge may be on). The three kinds:
    - a change to the checks: the guard and its tools (`grnetlab/tools/`), its configuration
-     (`grnetlab/upstream-paths.toml`, `grnetlab/quality/`), CI's build switches (`grnetlab/ci/`),
+     (`grnetlab/upstream-paths.toml`, `grnetlab/upstream-base.toml`, `grnetlab/quality/`), CI's build switches (`grnetlab/ci/`),
      our build rules (`grnetlab/build-logic/`, `grnetlab/gradle/settings.gradle.kts`),
      workflows, `.claude/`, the code rules in `CLAUDE.md`, `.pre-commit-config.yaml`,
      `.secrets.baseline` (the guard's `CHECK_FILES`);
