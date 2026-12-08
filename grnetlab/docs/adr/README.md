@@ -13,3 +13,4 @@ that keeps the decision (a budget set, a consequence seen in practice) is a date
 | [0003](0003-pull-requests-open-and-merge-themselves.md) | Pull requests open and merge themselves; flagged changes are merged by hand | accepted |
 | [0004](0004-module-build-rules.md) | Our modules: found by folder, built with upstream's recipe and our plugin | accepted |
 | [0005](0005-wallet-core-errors-logged-with-causes.md) | Wallet Core's errors are logged with their causes | accepted |
+| [0006](0006-key-protection.md) | Keys go to the TEE when the phone's StrongBox fails a check | accepted |

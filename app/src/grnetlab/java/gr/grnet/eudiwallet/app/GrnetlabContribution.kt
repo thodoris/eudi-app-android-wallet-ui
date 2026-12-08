@@ -18,6 +18,8 @@ package gr.grnet.eudiwallet.app
 
 import androidx.annotation.Keep
 import eu.europa.ec.assemblylogic.di.AppContribution
+import gr.grnet.eudiwallet.keyprotection.adapter.di.keyProtectionAdapterModule
+import gr.grnet.eudiwallet.setup.di.setupFeatureModule
 import gr.grnet.eudiwallet.upstream.di.upstreamAdapterModule
 import org.koin.core.module.Module
 
@@ -30,5 +32,7 @@ import org.koin.core.module.Module
 class GrnetlabContribution : AppContribution {
     override val modules: List<Module> = listOf(
         upstreamAdapterModule,
+        keyProtectionAdapterModule,
+        setupFeatureModule,
     )
 }

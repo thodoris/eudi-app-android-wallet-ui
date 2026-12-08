@@ -25,16 +25,23 @@ import eu.europa.ec.corelogic.provider.RegistrationCheckProvider
 import eu.europa.ec.eudi.wallet.EudiWalletConfig
 import eu.europa.ec.eudi.wallet.logging.Logger
 import eu.europa.ec.resourceslogic.provider.ResourceProvider
+import gr.grnet.eudiwallet.keyprotection.KeyProtectionState
+import gr.grnet.eudiwallet.keyprotection.adapter.check.StrongBoxCheck
+import gr.grnet.eudiwallet.keyprotection.adapter.config.KeyProtectionWalletCoreConfig
+import gr.grnet.eudiwallet.keyprotection.adapter.dpop.TeeDpopSecureArea
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
 import gr.grnet.eudiwallet.upstream.storage.ProfileStorageImpl
+import kotlinx.coroutines.Job
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.Koin
+import org.koin.core.KoinApplication
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
@@ -45,6 +52,13 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 
 class UpstreamAdapterModuleTest {
+    /** A phone without StrongBox: the rule keeps upstream's settings, and no check runs. */
+    private object NoStrongBoxCheck : StrongBoxCheck {
+        override val state = KeyProtectionState(strongBoxDeclared = false, latestResult = null)
+
+        override fun start(again: Boolean): Job = Job().apply { complete() }
+    }
+
     private val editor = mock<SharedPreferences.Editor> {
         on { putString(ProfileStorageImpl.KEY, "upstream-demo") } doReturn it
         on { commit() } doReturn true
@@ -52,6 +66,17 @@ class UpstreamAdapterModuleTest {
     private val preferences = mock<SharedPreferences> { on { edit() } doReturn editor }
     private val context = mock<Context> {
         on { getSharedPreferences(ProfileStorageImpl.FILE, Context.MODE_PRIVATE) } doReturn preferences
+    }
+
+    /**
+     * Koin keeps a single's instance in the definition of its module, which every test shares,
+     * until the application that made it is closed.
+     */
+    private val started = mutableListOf<KoinApplication>()
+
+    @After
+    fun closeKoin() {
+        started.forEach { it.close() }
     }
 
     /**
@@ -67,15 +92,22 @@ class UpstreamAdapterModuleTest {
                 factory<LogController> { mock() }
                 factory<RegistrationCheckProvider> { mock() }
                 factory<ResourceProvider> { mock() }
+                // Key protection's bindings that ours reads (keyProtectionAdapterModule); these
+                // tests never make a DPoP key.
+                single<StrongBoxCheck> { NoStrongBoxCheck }
+                single { TeeDpopSecureArea { error("no DPoP key in these tests") } }
             },
             upstreamAdapterModule,
             *after,
         )
-    }.koin
+    }.also { started += it }.koin
 
     @Test
-    fun `the module replaces upstream's WalletCoreConfig with the profile's`() {
-        assertTrue(start().get<WalletCoreConfig>() is ProfileWalletCoreConfig)
+    fun `the module replaces upstream's WalletCoreConfig with the profile's, under key protection`() {
+        val config = start().get<WalletCoreConfig>()
+
+        assertTrue(config is KeyProtectionWalletCoreConfig)
+        assertTrue((config as KeyProtectionWalletCoreConfig).inner is ProfileWalletCoreConfig)
     }
 
     @Test

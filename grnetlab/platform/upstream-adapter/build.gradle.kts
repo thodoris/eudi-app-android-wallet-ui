@@ -29,6 +29,8 @@ extensions.configure<LibraryExtension>("android") {
 
 dependencies {
     implementation(project(":grnetlab-profile-core"))
+    // Key protection is the outer layer of our WalletCoreConfig binding.
+    implementation(project(":grnetlab-key-protection-adapter"))
     implementation(project(":core-logic"))
     // provideWalletCoreConfig's ResourceProvider; core-logic does not pass it on.
     implementation(project(":resources-logic"))
