@@ -20,15 +20,17 @@ was lost (grnetlab/docs/PORT-ROUTINE.md; ADR-0001). git only: it never runs Grad
 from __future__ import annotations
 
 import argparse
+import importlib
 import sys
 import traceback
 from pathlib import Path
 
+# portlib sits next to this file; loaded by name, so it is found however port.py is started.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-from portlib import steps  # noqa: E402
-from portlib.gitio import Git  # noqa: E402
-from portlib.model import ExitCode, NoAnswer, PortError  # noqa: E402
+steps = importlib.import_module("portlib.steps")
+Git = importlib.import_module("portlib.gitio").Git
+_model = importlib.import_module("portlib.model")
+ExitCode, NoAnswer, PortError = _model.ExitCode, _model.NoAnswer, _model.PortError
 
 EPILOG = """\
 A port, step by step (grnetlab/docs/PORT-ROUTINE.md):

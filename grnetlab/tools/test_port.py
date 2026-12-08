@@ -37,8 +37,10 @@ HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("port", HERE / "port.py")
 port = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(port)
-from portlib import gitio, state  # noqa: E402  (port.py put HERE on sys.path)
-from portlib.model import ExitCode, TidyPlan  # noqa: E402
+gitio = importlib.import_module("portlib.gitio")  # port.py put HERE on sys.path
+state = importlib.import_module("portlib.state")
+ExitCode = port.ExitCode
+TidyPlan = importlib.import_module("portlib.model").TidyPlan
 
 T44 = "Wallet/Demo_Version=2026.12.44-Demo_Build=44"
 T45 = "Wallet/Demo_Version=2026.12.45-Demo_Build=45"
@@ -406,10 +408,107 @@ class PreflightTest(PortTest):
         self.make_45(**{"core/Foo.kt": "class Foo(val x: Int)\n"})
         code, out = self.port("start", T45)
         self.assertEqual(code, ExitCode.CANNOT_RUN, out)
-        self.assertIn("feat/open: 1 commit(s) not in the release", out)
+        self.assertIn("feat/open: 1 commit(s) not in any release", out)
         code, out = self.port("start", T45, "--parked", "feat/open")
         self.assertEqual(code, ExitCode.DONE, out)
         self.assertIn("Parked: feat/open", self.git("log", "-1", "--format=%B", PORT_BRANCH))
+
+
+    def push_feat(self, name: str, base: str, message: str, **files: str) -> str:
+        self.git("checkout", "-q", "-b", name, base)
+        sha = self.commit(message, **files)
+        self.git("push", "-q", "origin", name)
+        self.git("checkout", "-q", RELEASE)
+        return sha
+
+    def test_work_merged_into_an_older_release_is_not_open(self):
+        # Release 43 had feat/old merged; release 44 has the same work folded into another
+        # commit, so by content only release 43 has it.
+        self.make_series()
+        sha = self.push_feat("feat/old", self.u44, "feature: old\n\nPatch: a-core",
+                             **{"grnetlab/old": "x\n"})
+        self.git("push", "-q", "origin", f"{sha}:refs/heads/grnetlab/2026.12.43")
+        self.make_45(**{"core/Foo.kt": "class Foo(val x: Int)\n"})
+        code, out = self.port("start", T45)
+        self.assertEqual(code, ExitCode.DONE, out)
+
+    def test_an_unmerged_fix_with_a_known_patch_id_is_open(self):
+        self.make_series()
+        self.push_feat("feat/fix", RELEASE, "feature: a-core: another fix\n\nPatch: a-core",
+                       **{"grnetlab/platform/a-core/A.kt": "class A(val b: Long)\n"})
+        self.make_45(**{"core/Foo.kt": "class Foo(val x: Int)\n"})
+        code, out = self.port("start", T45)
+        self.assertEqual(code, ExitCode.CANNOT_RUN, out)
+        self.assertIn("feat/fix: 1 commit(s) not in any release", out)
+
+    def test_a_branch_deleted_on_origin_is_not_open_work(self):
+        self.make_series()
+        self.push_feat("feat/gone", RELEASE, "feature: gone\n\nPatch: gone", **{"grnetlab/g": "x\n"})
+        self.git("fetch", "-q", "origin")
+        self.git("branch", "-q", "-D", "feat/gone", cwd=self.origin)  # deleted by someone else
+        self.assertTrue(self.git("rev-parse", "-q", "--verify", "refs/remotes/origin/feat/gone"))
+        self.make_45(**{"core/Foo.kt": "class Foo(val x: Int)\n"})
+        code, out = self.port("start", T45)
+        self.assertEqual(code, ExitCode.DONE, out)
+
+    def test_a_move_git_refuses_to_begin_shows_git_s_own_words(self):
+        self.make_series()
+        self.make_45(**{"core/New.kt": "class New\n"})
+        self.write({"core/New.kt": "mine, not tracked\n"})  # where the release adds a file
+        code, out = self.port("start", T45)
+        self.assertEqual(code, ExitCode.CANNOT_RUN, out)
+        self.assertIn("the move did not begin; git said:", out)
+        self.assertIn("core/New.kt", out)
+        self.assertNotIn("became empty", out)
+        code, out = self.port("abort")
+        self.assertEqual(code, ExitCode.DONE, out)
+        self.assertEqual(self.git("branch", "--list", PORT_BRANCH), "")
+
+
+class PortCommitTest(PortTest):
+    """The port commit holds only the base file, on the port branch; a proof checks it."""
+
+    def setUp(self):
+        super().setUp()
+        self.make_series()
+        self.make_45(**{"core/Foo.kt": "class Foo(val x: Int)\n"})
+
+    def start_with_a_failed_proof(self) -> None:
+        failed = port.steps.proofs.Proof("a proof", port.steps.Status.FAIL, ("made to fail",))
+        with mock.patch.object(port.steps.proofs, "others_untouched", return_value=failed):
+            code, out = self.port("start", T45)
+        self.assertEqual(code, ExitCode.FAILED, out)
+        self.assertEqual(self.state().phase, "moving")
+
+    def test_continue_refuses_another_branch_and_a_dirty_index(self):
+        self.start_with_a_failed_proof()
+        self.git("checkout", "-q", RELEASE)
+        code, out = self.port("continue")
+        self.assertEqual(code, ExitCode.CANNOT_RUN, out)
+        self.assertIn(f"the port commit goes on {PORT_BRANCH}, but {RELEASE} is checked out", out)
+        self.assertEqual(self.git("rev-parse", RELEASE), self.git("rev-parse", f"origin/{RELEASE}"))
+
+        self.git("checkout", "-q", PORT_BRANCH)
+        self.write({"core/Foo.kt": "class Foo(val y: Int)\n"})
+        self.git("add", "core/Foo.kt")
+        code, out = self.port("continue")
+        self.assertEqual(code, ExitCode.CANNOT_RUN, out)
+        self.assertIn("uncommitted changes", out)
+
+        self.git("reset", "-q", "--hard")
+        code, out = self.port("continue")
+        self.assertEqual(code, ExitCode.DONE, out)
+        self.assertIn("PASS       the port commit changes only the base file", out)
+        self.assertEqual(self.git("show", "--format=", "--name-only", PORT_BRANCH),
+                         "grnetlab/upstream-base.toml")
+
+    def test_a_port_commit_that_changes_more_fails_the_check(self):
+        self.assertEqual(self.port("start", T45)[0], ExitCode.DONE)
+        self.write({"core/Foo.kt": "class Foo(val y: Int)\n"})
+        self.git("commit", "-q", "-a", "--amend", "--no-edit")
+        code, out = self.port("check")
+        self.assertEqual(code, ExitCode.FAILED, out)
+        self.assertIn("core/Foo.kt: changed by the port commit", out)
 
 
 class RetireTest(PortTest):
@@ -519,6 +618,14 @@ class DryRunTest(PortTest):
         code, out = self.port("continue", cwd=keep)
         self.assertEqual(code, ExitCode.DONE, out)
         self.assertIsNone(self.state())  # the real repository knows nothing of it
+
+    def test_a_relative_keep_folder_is_where_the_user_ran_the_command(self):
+        self.make_series()
+        self.make_45(**{"core/Foo.kt": "class Foo(val x: Int)\n"})
+        code, out = self.port("dry-run", "--onto", T45, "--keep", "../../kept",
+                              cwd=self.work / "core")
+        self.assertEqual(code, ExitCode.DONE, out)
+        self.assertTrue((self.root / "kept" / ".git").is_dir(), out)
 
 
 if __name__ == "__main__":

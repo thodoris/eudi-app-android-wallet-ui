@@ -28,7 +28,7 @@ from __future__ import annotations
 import difflib
 from collections.abc import Callable, Mapping, Sequence
 
-from .model import Proof, Status
+from .model import Base, Proof, Status
 
 
 def _proof(name: str, problems: list[str], ok_note: str | None = None) -> Proof:
@@ -151,6 +151,25 @@ def others_untouched(changed_vs_target: Sequence[str], is_own: Callable[[str], b
     problems = [f"{p}: differs from the new release, but is not ours and not a listed hook or edit"
                 for p in changed_vs_target if not is_own(p) and p not in upstream_paths]
     return _proof("every other path is the new release's", problems)
+
+
+def port_commit(changed: Sequence[str], parents: int, base_file: str, base: Base | None,
+                expected: Base, ported_from: Sequence[str], old_tip: str) -> Proof:
+    """The port commit: one parent, only the base file changed, the base file naming the new
+    release, and the old tip in its Ported-From line. The series proofs read the commit before
+    it, so this is what proves the port commit itself."""
+    problems = [f"{p}: changed by the port commit, which may change only {base_file}"
+                for p in changed if p != base_file]
+    if base_file not in changed:
+        problems.append(f"{base_file} is not changed")
+    if parents != 1:
+        problems.append(f"{parents} parents, not one")
+    if base != expected:
+        named = f"{base.tag} {base.commit[:12]}" if base else "nothing readable"
+        problems.append(f"{base_file} names {named}, not {expected.tag} {expected.commit[:12]}")
+    if list(ported_from) != [old_tip]:
+        problems.append(f"Ported-From: {', '.join(ported_from) or 'missing'}, not {old_tip[:12]}")
+    return _proof("the port commit changes only the base file", problems)
 
 
 def old_tip_unchanged(recorded: str, current: str | None, answered: bool) -> Proof:
