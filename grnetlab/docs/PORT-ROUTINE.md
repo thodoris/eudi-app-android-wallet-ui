@@ -28,6 +28,11 @@ git remote set-url --push upstream no_push
   commits origin does not have is refused, so they are not left out unnoticed.
 
 ## Run
+**In a terminal, not from a Claude Code session in this repository** (for now). While the
+move is stopped, the working tree lacks `.claude/hooks/grnetlab_hooks.py` too, so the session's
+hooks fail and block every command and edit, and the session's end. `dry-run` is safe in a
+session: it works in a throwaway clone.
+
 ```
 python3 grnetlab/tools/port.py start 'Wallet/Demo_Version=<version>-Demo_Build=<n>'
 ```
@@ -112,8 +117,8 @@ its `Ported-From:` line, prove the series up to it and the port commit itself, a
 commits after it: CI builds and tests them, the proofs do not.
 
 ## Publish
-`python3 grnetlab/tools/port.py publish` runs the proofs again, checks that origin's old
-release branch has not moved since the start, and prints the steps:
+`publish` (by the copy, like every command from the move on) runs the proofs again, checks
+that origin's old release branch has not moved since the start, and prints the steps:
 1. Push the release tag to origin.
 2. **(maintainer)** Create the new release branch `grnetlab/<version>` at the tag (from the
    tag, in the browser, if the push is refused).
@@ -123,13 +128,15 @@ release branch has not moved since the start, and prints the steps:
 5. **(maintainer)** Create the tag `grnetlab/<version>-r1`, switch the default branch, and set
    the branch rule of the environment `grnetlab-pr` (COMMITS.md).
 6. Run `check --late` (by the copy). It lists anything merged into the old release after the
-   start; move each onto the new release as a `feat/` branch. When nothing is late and the new
-   release branch on origin has the port commit, the port is finished: its state and the copy
-   of the tools are removed. Before the merge it says SKIP (exit 4).
+   start and is not on the new release branch by content; move each onto the new release as a
+   `feat/` branch. When nothing is missing and the new release branch on origin has the port
+   commit, the port is finished: its state and the copy of the tools are removed. Before the
+   merge it says SKIP (exit 4).
 
 ## When something goes wrong
 - `abort` (by the copy) undoes the run here: the rebase, the local `port/` branch, the state
-  file and the copy. Origin is never touched. Then `start` again.
+  file and the copy. Origin is never touched. Then `start` again. A `port/` branch with fix
+  commits after the port commit that origin does not have is kept, and named.
 - `port.py check` runs the proofs again at any time after the move.
 - The old tip is in `.git/grnetlab-port/state.json` and, once committed, in the port commit's
   `Ported-From:` line.
