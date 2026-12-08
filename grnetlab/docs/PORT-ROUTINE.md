@@ -24,7 +24,8 @@ git remote set-url --push upstream no_push
 - The new release tag:
   `git fetch --no-tags upstream tag 'Wallet/Demo_Version=<version>-Demo_Build=<n>'`.
 - A clean working tree. The routine fetches origin itself and works from origin's release
-  branch, never the local one. It refuses to start if the local branch differs from origin's.
+  branch, never the local one. A local release branch behind origin's is fine; one with
+  commits origin does not have is refused, so they are not left out unnoticed.
 
 ## Run
 ```
@@ -34,9 +35,8 @@ python3 grnetlab/tools/port.py start 'Wallet/Demo_Version=<version>-Demo_Build=<
    - origin's newest `grnetlab/<version>` and its tip (recorded as the old tip), and no open
      work;
    - a straight series in which every commit has a `Patch:` line;
-   - a release that comes after the current base, still has every upstream file we change,
-     and adds nothing inside our own paths. A renamed hook file is named, so
-     `upstream-paths.toml` can follow it.
+   - a release that comes after the current base, still has every upstream file the series
+     changes, and adds nothing inside our own paths (see "A hook file upstream renamed").
 2. **Tidy:** the series is sorted by kind (hooks, platform, pilots, derived, lab), and the
    commits of one `Patch:` id are folded into one.
    - A commit never moves past one that touches the same file, so the tidy cannot conflict.
@@ -44,6 +44,9 @@ python3 grnetlab/tools/port.py start 'Wallet/Demo_Version=<version>-Demo_Build=<
    - Proven: the tidied series gives the same tree as the old tip.
 3. **Move:** `git rebase` of the tidied series onto the release, in a new branch
    `port/<version>`. The settings are fixed, so the user's git configuration cannot change it.
+   From here on, the run's commands are its own copy of the tools,
+   `python3 .git/grnetlab-port/tools/port.py <command>` (the output prints the full path):
+   while the move is stopped, the working tree may not have `grnetlab/tools/` yet.
 4. **Proofs** (the gate). Each is PASS, FAIL, SKIP or NO ANSWER, and only PASS counts:
    - one commit for one commit, and every `Patch:` id still there (or retired on purpose);
    - our own files byte-identical after every commit;
@@ -53,6 +56,8 @@ python3 grnetlab/tools/port.py start 'Wallet/Demo_Version=<version>-Demo_Build=<
    - every other path is the new release's.
 5. **Reports** (not a gate; read them):
    - the tidy's notes;
+   - files listed in `upstream-paths.toml` that the new release no longer has and the series
+     does not change (a planned hook, for example);
    - the watched upstream paths that changed, each with what of ours depends on it;
    - hook anchors that are not on exactly one line;
    - files that a remembered resolution resolved;
@@ -69,17 +74,42 @@ The move stops at the commit that does not apply and lists its files. The `zdiff
 also show upstream's old text.
 1. Keep upstream's new lines and add ours back.
 2. `git add` each file.
-3. Run `port.py continue`.
+3. Run `python3 .git/grnetlab-port/tools/port.py continue`: the hooks come first in the series,
+   so at a conflict `grnetlab/tools/` is usually not in the working tree.
 
 A file marked "rerere filled it in" was resolved from git's memory of an earlier resolution:
 read it before `git add`. The proofs then check the resolution.
 
-A commit that became empty means upstream already has the change. Run `port.py abort`, then
-`start` again with `--retire <patch-id>=<reason>` (hooks and lab experiments only).
+When no file is in conflict, the output shows git's own words. A commit that became empty
+means upstream already has the change: do not skip it. Run
+`python3 .git/grnetlab-port/tools/port.py abort`, then `start` again with
+`--retire <patch-id>=<reason>` (hooks and lab experiments only).
 
 If git refuses to begin the move (exit 2, git's own message shown), nothing moved. For
-example, an untracked file sits where the release adds one. Run `port.py abort`, remove the
-cause, then `start` again.
+example, an untracked file sits where the release adds one. Run the copy's `abort`, remove
+the cause, then `start` again.
+
+If the port commit is refused (a commit hook, for example), the base file is put back and
+the phase stays "moving": fix the cause, then the copy's `continue` again.
+
+## A hook file upstream renamed
+If upstream renames or removes a file the series changes, `start` refuses and names the new
+file. The hook cannot follow by itself: the port proves our lines against the old file.
+1. `start` again with `--retire <the hook's Patch id>=upstream renamed <file>`. The series then
+   moves without the hook.
+2. After the port commit, commit the hook again in the new file, together with
+   `upstream-paths.toml` naming the new file, under the same `Patch:` id (see "Fixes during a
+   port"). CI builds and tests it; the next port puts it back among the hooks.
+
+A listed file that the series does not change (a planned hook) does not stop the port: the
+report names it, and `upstream-paths.toml` follows in a later change.
+
+## Fixes during a port
+A watched path or a failing build may need a change of ours, such as a wrapper that follows an
+upstream rename. Commit it on `port/<version>` after the port commit, with the `Patch:` id of
+the change it fixes; the next port folds it in. `check` and `publish` find the port commit by
+its `Ported-From:` line, prove the series up to it and the port commit itself, and list the
+commits after it: CI builds and tests them, the proofs do not.
 
 ## Publish
 `python3 grnetlab/tools/port.py publish` runs the proofs again, checks that origin's old
@@ -92,12 +122,14 @@ release branch has not moved since the start, and prints the steps:
    with the ruleset's bypass, after its checks and a phone check.
 5. **(maintainer)** Create the tag `grnetlab/<version>-r1`, switch the default branch, and set
    the branch rule of the environment `grnetlab-pr` (COMMITS.md).
-6. Run `python3 grnetlab/tools/port.py check --late`. It lists anything merged into the old
-   release after the start; move each onto the new release as a `feat/` branch.
+6. Run `check --late` (by the copy). It lists anything merged into the old release after the
+   start; move each onto the new release as a `feat/` branch. When nothing is late and the new
+   release branch on origin has the port commit, the port is finished: its state and the copy
+   of the tools are removed. Before the merge it says SKIP (exit 4).
 
 ## When something goes wrong
-- `port.py abort` undoes the run here: the rebase, the local `port/` branch, the state file.
-  Origin is never touched. Then `start` again.
+- `abort` (by the copy) undoes the run here: the rebase, the local `port/` branch, the state
+  file and the copy. Origin is never touched. Then `start` again.
 - `port.py check` runs the proofs again at any time after the move.
 - The old tip is in `.git/grnetlab-port/state.json` and, once committed, in the port commit's
   `Ported-From:` line.
@@ -114,8 +146,11 @@ release branch has not moved since the start, and prints the steps:
 ## Rehearse
 `port.py dry-run --onto <tag or commit> [--keep <empty folder>]` does the whole port in a
 throwaway clone. It leaves this repository as it was: no branch, no state, no remembered
-resolutions.
+resolutions. It starts with **Port due** when this repository has an upstream release tag
+newer than the series' base (fetch them with `git fetch --no-tags upstream
+'+refs/tags/Wallet/*:refs/tags/Wallet/*'`).
 
-With `--keep`, a conflict can be resolved in the kept clone; then run `port.py continue` there.
+With `--keep`, a conflict can be resolved in the kept clone; then run the `continue` command
+the output prints (the kept clone's copy of the tools).
 
 A dry run onto a commit that is not a release tag (upstream's `main`) makes no port commit.
