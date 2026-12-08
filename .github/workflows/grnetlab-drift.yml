@@ -5,9 +5,10 @@
 # a tag newer than our base. The report is the run's summary; GitHub mails the maintainer when
 # a scheduled run fails.
 #
-# It builds upstream code nobody here has reviewed, so it gets nothing to misuse: a read-only
-# token that is not kept in the clone, no secrets, a Gradle cache it reads but never writes,
-# and no APK kept. It never pushes.
+# It builds upstream code nobody here has reviewed, so it gets as little as possible: a
+# read-only token that is not kept in the clone, no secrets, no APK kept, and setup-gradle
+# saves no cache from it (code in the job could still reach the Actions cache through the
+# runner's own token, as in CI's builds of upstream's releases). It never pushes.
 #
 # A fork has scheduled workflows off until they are enabled in its Actions tab; "Run workflow"
 # works without that.
@@ -37,7 +38,9 @@ jobs:
       GIT_COMMITTER_NAME: grnetlab drift job
       GIT_COMMITTER_EMAIL: drift-job@grnetlab.invalid
     steps:
-      # The default branch: its port.py runs, on all of origin's release branches.
+      # The default branch (or the branch picked at "Run workflow"): its port.py rehearses its
+      # own series. Not origin's newest release branch: during a port that is upstream's bare
+      # tag until the port is merged.
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
@@ -56,7 +59,7 @@ jobs:
 
       - name: Rehearse the port onto upstream's main
         run: >-
-          python3 grnetlab/tools/port.py dry-run --onto upstream/main
+          python3 grnetlab/tools/port.py dry-run --onto upstream/main --from HEAD
           --keep "$RUNNER_TEMP/port" --summary "$GITHUB_STEP_SUMMARY"
 
       # JDK 17 compiles (the last one listed becomes JAVA_HOME); unit tests use a JDK 21
