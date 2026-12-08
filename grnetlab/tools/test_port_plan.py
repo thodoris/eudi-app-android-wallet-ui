@@ -20,17 +20,26 @@ Run: python3 -m unittest grnetlab/tools/test_port_plan.py -v
 The end-to-end tests, on throwaway repositories, are in test_port.py.
 """
 
+import importlib
 import sys
 import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+config = importlib.import_module("portlib.config")
+plan = importlib.import_module("portlib.plan")
+proofs = importlib.import_module("portlib.proofs")
+Report = importlib.import_module("portlib.report").Report
+_model = importlib.import_module("portlib.model")
+Action, Base, Commit, ExitCode, Hook, Kind = (
+    _model.Action, _model.Base, _model.Commit, _model.ExitCode, _model.Hook, _model.Kind)
+PathsConfig, PortError, Proof, Release, Status, Watch = (
+    _model.PathsConfig, _model.PortError, _model.Proof, _model.Release, _model.Status, _model.Watch)
 
-from portlib import config, plan, proofs  # noqa: E402
-from portlib.model import (Action, Base, Commit, ExitCode, Hook, Kind, PathsConfig,  # noqa: E402
-                           PortError, Proof, Release, Status, Watch)
-from portlib.report import Report  # noqa: E402
+
+def starts_with_grnetlab(path: str) -> bool:
+    return path.startswith("grnetlab/")
 
 CFG = PathsConfig(
     own=("grnetlab/**", "app/src/grnetlab/**", "CLAUDE.md"),
@@ -241,7 +250,7 @@ class OtherProofsTest(unittest.TestCase):
         self.assertIs(proofs.patch_ids({"a", "b"}, {"a", "b"}, {"b": "x"}).status, Status.FAIL)
 
     def test_own_files_compared_after_every_commit(self):
-        is_own = lambda p: p.startswith("grnetlab/")  # noqa: E731
+        is_own = starts_with_grnetlab
         same = [{"grnetlab/a": ("100644", "1"), "up": ("100644", "u1")}]
         moved = [{"grnetlab/a": ("100644", "1"), "up": ("100644", "u2")}]
         self.assertIs(proofs.own_identical(same, moved, ["1/1"], is_own).status, Status.PASS)
@@ -251,8 +260,25 @@ class OtherProofsTest(unittest.TestCase):
             self.assertIs(p.status, Status.FAIL)
             self.assertIn(word, p.notes[0])
 
+    def test_the_port_commit_changes_only_the_base_file(self):
+        new = Base("T45", "4" * 40)
+        ok = dict(changed=["b.toml"], parents=1, base_file="b.toml", base=new, expected=new,
+                  ported_from=["0" * 40], old_tip="0" * 40)
+        self.assertIs(proofs.port_commit(**ok).status, Status.PASS)
+        for change, word in (({"changed": ["b.toml", "x"]}, "x: changed by the port commit"),
+                             ({"changed": []}, "is not changed"),
+                             ({"parents": 2}, "2 parents"),
+                             ({"base": None}, "nothing readable"),
+                             ({"base": Base("T44", "4" * 40)}, "names T44"),
+                             ({"ported_from": []}, "Ported-From: missing"),
+                             ({"ported_from": ["0" * 40, "1" * 40]}, "Ported-From:")):
+            with self.subTest(change):
+                p = proofs.port_commit(**{**ok, **change})
+                self.assertIs(p.status, Status.FAIL)
+                self.assertTrue(any(word in n for n in p.notes), p.notes)
+
     def test_every_other_path_is_the_release_s(self):
-        is_own = lambda p: p.startswith("grnetlab/")  # noqa: E731
+        is_own = starts_with_grnetlab
         ok = proofs.others_untouched(["grnetlab/a", ".gitignore"], is_own, frozenset({".gitignore"}))
         self.assertIs(ok.status, Status.PASS)
         self.assertIs(proofs.others_untouched(["core/Foo.kt"], is_own, frozenset()).status,

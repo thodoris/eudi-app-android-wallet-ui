@@ -235,8 +235,9 @@ class Git:
 
     # --- remotes ----------------------------------------------------------------------------
 
-    def fetch(self, remote: str, *refspecs: str) -> None:
-        self.run("fetch", "-q", "--no-tags", remote, *refspecs, timeout=NETWORK_TIMEOUT)
+    def fetch(self, remote: str, *refspecs: str, prune: bool = False) -> None:
+        self.run("fetch", "-q", "--no-tags", *(("--prune",) if prune else ()), remote, *refspecs,
+                 timeout=NETWORK_TIMEOUT)
 
     def remote_tip(self, remote: str, ref: str) -> str | None:
         out = self.out("ls-remote", remote, ref, timeout=NETWORK_TIMEOUT)

@@ -1,5 +1,6 @@
 # grnetlab: the guard on the pull request's own code, plus the tests of the guard, the session
-# hooks, the PR opener and the CI build check, the secrets check (G7) and detekt (S1).
+# hooks, the PR opener, the CI build check and the port routine, the secrets check (G7) and
+# detekt (S1).
 # Its job guard-pr is a required check together with guard-base
 # (grnetlab-guard-base.yml): a pull request could weaken this file in its own copy, but any
 # change to it fails the base branch's run until the maintainer merges it (G8).
