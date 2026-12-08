@@ -44,11 +44,13 @@ git remote set-url --push upstream no_push
   commits origin does not have is refused, so they are not left out unnoticed.
 
 ## Run
-**In a terminal, not from a Claude Code session in this repository** (for now). While the
-move is stopped, the working tree lacks `.claude/hooks/grnetlab_hooks.py` too, so the session's
-hooks fail and block every command and edit, and the session's end. That holds for every
-session open in this repository, even when `start` ran in a terminal: leave them alone until
-`continue` or `abort` has run. `dry-run` is safe in a session: it works in a throwaway clone.
+In a terminal or a Claude Code session. While the move is stopped, the working tree holds the
+release and the commits moved so far, usually without `.claude/hooks/grnetlab_hooks.py`: the
+session hooks then print `grnetlab hooks: SKIP <hook>: ...` and give no help until it is back;
+the port's proofs check the result. After `continue` or `abort`, start a new session in this
+repository: one whose `.claude/settings.json` went away and came back may go on without its
+hooks (not verified; the hooks refuse a reload only while their script is there). `dry-run`
+works in a throwaway clone and never touches the working tree.
 
 ```
 python3 grnetlab/tools/port.py start 'Wallet/Demo_Version=<version>-Demo_Build=<n>'
