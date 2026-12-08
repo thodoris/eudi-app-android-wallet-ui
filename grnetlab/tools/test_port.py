@@ -339,6 +339,9 @@ class ConflictTest(PortTest):
         self.assertIn("loses upstream lines", out)
         self.assertNotEqual(self.state().phase, "committed")
         self.assertEqual(self.git("log", "-1", "--format=%s", PORT_BRANCH), "lab: x")
+        self.assertIn(f"no port commit. next: `python3 {self.copy_of_port()} abort`, then `start`",
+                      out)
+        self.assertIn("(PORT-ROUTINE.md, 'A proof fails')", out)
 
     # Each proof's wiring in steps.py, end to end: one wrong move, and that proof's own FAIL.
 
@@ -401,6 +404,20 @@ class ConflictTest(PortTest):
         self.assertEqual(code, ExitCode.FAILED, out)
         self.assertIn("Files a remembered resolution (rerere) resolved", out)
 
+    def test_abort_with_an_unreadable_state_file_names_the_branch_left(self):
+        self.port("start", T45)
+        (self.work / ".git" / "grnetlab-port" / "state.json").write_text("{not json")
+        code, out = self.port("abort")
+        self.assertEqual(code, ExitCode.DONE, out)
+        self.assertIn("unreadable", out)
+        self.assertEqual(self.git("symbolic-ref", "--short", "HEAD"), PORT_BRANCH)
+        self.assertIn(f"the local branch(es) {PORT_BRANCH} stay: `git switch {RELEASE}`, then "
+                      f"`git branch -D {PORT_BRANCH}` before the next `start`", out)
+        self.git("switch", "-q", RELEASE)  # the commands it names work
+        self.git("branch", "-D", PORT_BRANCH)
+        code, out = self.port("start", T45)
+        self.assertEqual(code, ExitCode.CONFLICT, out)
+
     def test_abort_puts_everything_back(self):
         self.port("start", T45)
         code, out = self.port("abort")
@@ -434,6 +451,7 @@ class PreflightTest(PortTest):
         self.assertEqual(code, ExitCode.CANNOT_RUN, out)
         self.assertIn("settings.gradle.kts: gone from the new release (renamed to settings.gradle",
                       out)
+        self.assertIn("(PORT-ROUTINE.md, 'A hook file upstream renamed')", out)
         self.assertIsNone(self.state())
         self.assertEqual(self.git("branch", "--list", PORT_BRANCH), "")
 
@@ -451,6 +469,7 @@ class PreflightTest(PortTest):
         code, out = self.port("start", T45)
         self.assertEqual(code, ExitCode.CANNOT_RUN, out)
         self.assertIn("CLAUDE.md: the new release has a file in our own paths", out)
+        self.assertIn("(PORT-ROUTINE.md, 'A file upstream adds in our own paths')", out)
 
     def test_a_merge_commit_in_the_series_is_refused(self):
         self.make_series()

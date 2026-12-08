@@ -335,6 +335,12 @@ class ConfigTest(unittest.TestCase):
         base = config.parse_base((root / config.BASE_FILE).read_text(encoding="utf-8"))
         self.assertIsNotNone(Release.parse(base.tag))
 
+    def test_the_sections_the_messages_name_are_in_port_routine(self):
+        steps = importlib.import_module("portlib.steps")
+        doc = (HERE.parent / "docs" / "PORT-ROUTINE.md").read_text(encoding="utf-8")
+        for section in (steps.SECTION_RENAMED, steps.SECTION_OWN_ADDED, "A proof fails"):
+            self.assertIn(f"\n## {section}\n", doc, section)
+
     def test_paths_match_as_the_guard_matches_them(self):
         self.assertTrue(config.matches("grnetlab/a/b.kt", ("grnetlab/**",)))
         self.assertFalse(config.matches("app/build.gradle.kts", ("grnetlab/**",)))
