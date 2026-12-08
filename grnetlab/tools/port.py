@@ -33,7 +33,9 @@ _model = importlib.import_module("portlib.model")
 ExitCode, NoAnswer, PortError = _model.ExitCode, _model.NoAnswer, _model.PortError
 
 EPILOG = """\
-A port, step by step (grnetlab/docs/PORT-ROUTINE.md):
+A port, step by step (grnetlab/docs/PORT-ROUTINE.md). Run start, continue and abort in a
+terminal, not from a Claude Code session in this repository: while the move is stopped the
+session hooks' script is not in the working tree either, and the hooks block the session.
   port.py start 'Wallet/Demo_Version=2027.01.45-Demo_Build=45'
       tidies the series (proven: same tree), moves it onto the release in port/<version>,
       proves the result, and makes the port commit
