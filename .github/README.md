@@ -11,7 +11,8 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
 ## What works today
 - Branch `grnetlab/2026.12.44` is upstream's release `2026.12.44` (tag
   `Wallet/Demo_Version=2026.12.44-Demo_Build=44`). Upstream's wallet behaves as in that release;
-  one marked hook in upstream's wallet code (H3) lets our flavour add its own Koin modules.
+  three marked hooks in upstream's wallet code let our flavour add its own Koin modules (H3),
+  navigation graphs (H4) and a Settings entry (H5); it adds no screen or entry yet.
 - Its own flavour `grnetlab` (app ID `gr.grnet.eudiwallet.lab`, name "GRNET Wallet Lab")
   installs beside the official app and behaves like upstream's `demo` flavour: its one profile,
   "Upstream demo", passes every setting of upstream's configuration through. Both apps handle
