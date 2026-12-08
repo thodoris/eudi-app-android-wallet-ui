@@ -99,9 +99,10 @@ path = ".gitignore"
 budget = 6  # the devbox block at the top: upstream changed the middle and end, never the top
 why = "devbox standard ignores: .env, CLAUDE.local.md, .claude/settings.local.json, .claude/worktrees/"
 
-# Watched paths: upstream code our work depends on. A port (and the weekly drift job, planned)
-# reports each one that changed between the two releases: a report to read, not a gate (the
-# tests are the gate, the composition test first). Folders count as one path.
+# Watched paths: upstream code our work depends on. A port reports each one that changed
+# between the two releases, and the weekly drift job each one that changed on upstream's main: a
+# report to read, not a gate (the tests are the gate, the composition test first). Folders count
+# as one path.
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/config/WalletCoreConfig.kt"
 ours = "our wallet configuration wraps it by delegation; a new setting passes through with its demo value"
