@@ -39,6 +39,7 @@ class MainActivity : EudiComponentActivity() {
                 presentationGraph(it)
                 featureProximityGraph(it)
                 featureIssuanceGraph(it)
+                eu.europa.ec.assemblylogic.di.appContributions.forEach { c -> with(c) { graphs(it) } } // grnetlab:H4
             }
         }
     }
