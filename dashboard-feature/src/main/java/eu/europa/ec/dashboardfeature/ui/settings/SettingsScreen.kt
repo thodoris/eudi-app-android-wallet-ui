@@ -301,6 +301,7 @@ private fun SettingsItems(
                 modifier = Modifier.fillMaxWidth(),
                 item = settingsItemUi.data,
                 onItemClick = {
+                    settingsItemUi.route?.let { return@WrapListItem onEventSent(Event.RouteSelected(it)) } // grnetlab:H5
                     onEventSent(
                         Event.ItemClicked(
                             itemType = settingsItemUi.type,

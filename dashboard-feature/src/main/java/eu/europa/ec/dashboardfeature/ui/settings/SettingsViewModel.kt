@@ -61,6 +61,7 @@ data class State(
 sealed class Event : ViewEvent {
     data object Init : Event()
     data object Pop : Event()
+    data class RouteSelected(val route: String) : Event() // grnetlab:H5
     data object LaunchBiometricSystemScreen : Event()
     data class OnBiometricSwitchAuthenticated(val context: Context) : Event()
     data class ItemClicked(
@@ -119,6 +120,7 @@ class SettingsViewModel(
             }
 
             is Event.Pop -> setEffect { Effect.Navigation.Pop }
+            is Event.RouteSelected -> setEffect { Effect.Navigation.SwitchScreen(event.route) } // grnetlab:H5
 
             is Event.LaunchBiometricSystemScreen -> {
                 settingsInteractor.launchBiometricSystemScreen()
@@ -173,6 +175,7 @@ class SettingsViewModel(
 
     private fun handleSettingsMenuItemClicked(itemType: SettingsMenuItemType) {
         when (itemType) {
+            SettingsMenuItemType.VARIANT -> Unit // grnetlab:H5 opened by its route
             SettingsMenuItemType.BIOMETRICS_AUTHENTICATION -> {
                 if (isBiometricAuthenticating) return
                 when (val availability = settingsInteractor.getBiometricsAvailability()) {
