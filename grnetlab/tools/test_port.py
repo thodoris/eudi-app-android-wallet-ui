@@ -248,6 +248,17 @@ class CleanMoveTest(PortTest):
         md = summary.read_text()
         self.assertIn("| every other path is the new release's | PASS |", md)
         self.assertIn("range-diff", md)
+        self.assertIn("\nrange-diff (for reading):\n", out)  # in a terminal too
+
+    def test_a_refused_run_says_why_in_the_summary(self):
+        self.make_series()
+        self.make_45(**{"CLAUDE.md": "upstream's\n"})
+        summary = self.root / "summary.md"
+        code, out = self.port("dry-run", "--onto", T45, "--summary", str(summary))
+        self.assertEqual(code, ExitCode.CANNOT_RUN, out)
+        md = summary.read_text()
+        self.assertIn("**port: cannot run (exit 2)**", md)
+        self.assertIn("CLAUDE.md: the new release has a file in our own paths", md)
 
     def test_a_series_in_order_is_moved_as_it_is(self):
         old_tip = self.make_series(tidy=True)

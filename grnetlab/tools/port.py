@@ -131,15 +131,28 @@ def main(argv: list[str] | None = None) -> int:
         return steps.dry_run(git, args.onto, opts, args.keep, print)
     except PortError as e:
         print(f"port: {e}", file=sys.stderr)
+        _summary_line(args, "port: cannot run (exit 2)", str(e))
         return ExitCode.CANNOT_RUN
     except NoAnswer as e:
         print(f"port: NO ANSWER: {e}", file=sys.stderr)
+        _summary_line(args, "port: NO ANSWER (exit 4)", str(e))
         return ExitCode.INCOMPLETE
     except Exception:  # a bug: say so, and never let it read as a FAIL (exit 1)
         traceback.print_exc()
         print("port: stopped on an unexpected error (a bug in port.py); nothing was proven. "
               "`port.py check` shows where the port stands.", file=sys.stderr)
+        _summary_line(args, "port: stopped on an unexpected error (exit 4)",
+                      "a bug in port.py; nothing was proven. The run's log shows it.")
         return ExitCode.INCOMPLETE
+
+
+def _summary_line(args: argparse.Namespace, title: str, detail: str) -> None:
+    """Why the run stopped, also in the --summary file (CI: the run's summary), so a refused
+    drift run does not leave an empty or misleading summary."""
+    path = getattr(args, "summary", None)
+    if path:
+        with Path(path).open("a", encoding="utf-8") as f:
+            f.write(f"\n**{title}**\n\n```\n{detail}\n```\n")
 
 
 if __name__ == "__main__":
