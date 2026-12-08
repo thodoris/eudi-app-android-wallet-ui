@@ -182,6 +182,17 @@ class PortTest(unittest.TestCase):
     def state(self, cwd: Path | None = None):
         return state.load(Path(self.git("rev-parse", "--absolute-git-dir", cwd=cwd)))
 
+    def push_feat(self, name: str, base: str, message: str, **files: str) -> str:
+        self.git("checkout", "-q", "-b", name, base)
+        sha = self.commit(message, **files)
+        self.git("push", "-q", "origin", name)
+        self.git("checkout", "-q", RELEASE)
+        return sha
+
+    def copy_of_port(self) -> Path:
+        """The running port's own copy of the tools (in the git folder)."""
+        return self.work / ".git" / "grnetlab-port" / "tools" / "port.py"
+
     def resolve_settings(self, text: str) -> None:
         self.write({"settings.gradle.kts": text})
         self.git("add", "settings.gradle.kts")
@@ -223,7 +234,8 @@ class CleanMoveTest(PortTest):
         self.assertEqual(code, ExitCode.DONE, out)
         self.assertIn("the old release branch did not move", out)
         self.assertIn(f"git push origin 'refs/tags/{T45}'", out)
-        self.assertIn(f"compare/grnetlab/2026.12.45...{PORT_BRANCH}?expand=1", out)
+        self.assertIn(f"the pull request from {PORT_BRANCH} into grnetlab/2026.12.45", out)
+        self.assertIn("origin is not on GitHub", out)  # a local folder here
 
     def test_watched_paths_and_the_summary_are_reported(self):
         self.make_series()
@@ -298,6 +310,26 @@ class ConflictTest(PortTest):
         self.assertEqual(code, ExitCode.DONE, out)
         self.assertEqual(self.state().phase, "committed")
 
+    def test_continue_from_the_run_s_copy_while_the_tools_are_not_checked_out(self):
+        code, out = self.port("start", T45)
+        self.assertEqual(code, ExitCode.CONFLICT, out)
+        copy = self.copy_of_port()
+        self.assertIn(f"then: python3 {copy} continue", out)
+        self.assertFalse((self.work / "grnetlab" / "tools").exists())  # as in a real hook conflict
+        self.resolve_settings(self.settings_45.replace(ANCHOR, f"{ANCHOR}\n{HOOK_LINE}"))
+        run = subprocess.run([sys.executable, str(copy), "continue"], cwd=self.work,
+                             capture_output=True, text=True, timeout=300)
+        self.assertEqual(run.returncode, ExitCode.DONE, run.stdout + run.stderr)
+        self.assertEqual(self.state().phase, "committed")
+
+    def test_abort_from_the_run_s_copy_removes_the_copy(self):
+        self.port("start", T45)
+        run = subprocess.run([sys.executable, str(self.copy_of_port()), "abort"], cwd=self.work,
+                             capture_output=True, text=True, timeout=300)
+        self.assertEqual(run.returncode, ExitCode.DONE, run.stdout + run.stderr)
+        self.assertFalse((self.work / ".git" / "grnetlab-port").exists())
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.old_tip)
+
     def test_a_resolution_that_keeps_upstream_s_old_line_fails(self):
         self.port("start", T45)
         self.resolve_settings(SETTINGS_44.replace(ANCHOR, f"{ANCHOR}\n{HOOK_LINE}"))
@@ -358,6 +390,14 @@ class PreflightTest(PortTest):
         self.assertIsNone(self.state())
         self.assertEqual(self.git("branch", "--list", PORT_BRANCH), "")
 
+    def test_a_renamed_hook_file_the_series_does_not_change_is_only_reported(self):
+        self.make_series()
+        self.make_45(**{"settings.gradle.kts": None, "settings.gradle": SETTINGS_44})
+        code, out = self.port("start", T45, "--retire", "hook-h1=upstream renamed the file")
+        self.assertEqual(code, ExitCode.DONE, out)
+        self.assertIn("settings.gradle.kts: gone from the new release (renamed to settings.gradle); "
+                      "the series does not change it", out)
+
     def test_upstream_added_a_file_in_our_own_paths(self):
         self.make_series()
         self.make_45(**{"CLAUDE.md": "upstream's\n"})
@@ -377,13 +417,24 @@ class PreflightTest(PortTest):
         self.assertEqual(code, ExitCode.CANNOT_RUN, out)
         self.assertIn("straight line", out)
 
-    def test_a_local_release_branch_that_differs_from_origin_is_refused(self):
-        self.make_series()
+    def test_a_local_release_branch_behind_origin_is_fine(self):
+        old_tip = self.make_series()
         self.git("reset", "-q", "--hard", f"{RELEASE}~1")
         self.make_45(**{"core/Foo.kt": "class Foo(val x: Int)\n"})
         code, out = self.port("start", T45)
+        self.assertEqual(code, ExitCode.DONE, out)
+        self.assertEqual(self.state().old_tip, old_tip)  # origin's tip, not the local one
+
+    def test_a_local_release_branch_with_its_own_commits_is_refused(self):
+        self.make_series()
+        self.commit("feature: local only\n\nPatch: local", **{"grnetlab/local": "x\n"})
+        self.make_45(**{"core/Foo.kt": "class Foo(val x: Int)\n"})
+        code, out = self.port("start", T45)
         self.assertEqual(code, ExitCode.CANNOT_RUN, out)
-        self.assertIn(f"git branch -f {RELEASE} origin/{RELEASE}", out)
+        self.assertIn(f"has 1 commit(s) that origin's does not (`git log origin/{RELEASE}..{RELEASE}`)",
+                      out)
+        self.assertIn(f"`git checkout --detach` then `git branch -f {RELEASE} origin/{RELEASE}`", out)
+        self.assertIsNone(self.state())
 
     def test_a_dirty_tree_is_refused(self):
         self.make_series()
@@ -412,14 +463,6 @@ class PreflightTest(PortTest):
         code, out = self.port("start", T45, "--parked", "feat/open")
         self.assertEqual(code, ExitCode.DONE, out)
         self.assertIn("Parked: feat/open", self.git("log", "-1", "--format=%B", PORT_BRANCH))
-
-
-    def push_feat(self, name: str, base: str, message: str, **files: str) -> str:
-        self.git("checkout", "-q", "-b", name, base)
-        sha = self.commit(message, **files)
-        self.git("push", "-q", "origin", name)
-        self.git("checkout", "-q", RELEASE)
-        return sha
 
     def test_work_merged_into_an_older_release_is_not_open(self):
         # Release 43 had feat/old merged; release 44 has the same work folded into another
@@ -502,6 +545,37 @@ class PortCommitTest(PortTest):
         self.assertEqual(self.git("show", "--format=", "--name-only", PORT_BRANCH),
                          "grnetlab/upstream-base.toml")
 
+    def test_a_refused_port_commit_puts_the_base_file_back(self):
+        hook = self.work / ".git" / "hooks" / "pre-commit"
+        hook.write_text("#!/bin/sh\necho refused by a hook >&2\nexit 1\n")
+        hook.chmod(0o755)
+        code, out = self.port("start", T45)
+        self.assertEqual(code, ExitCode.CANNOT_RUN, out)
+        self.assertIn("refused by a hook", out)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertEqual(self.state().phase, "moving")
+        hook.unlink()
+        code, out = self.port("continue")
+        self.assertEqual(code, ExitCode.DONE, out)
+
+    def test_fix_commits_after_the_port_commit_are_listed_not_proven(self):
+        self.assertEqual(self.port("start", T45)[0], ExitCode.DONE)
+        self.commit("feature: a-core: follows upstream\n\nPatch: a-core",
+                    **{"grnetlab/platform/a-core/A.kt": "class A(val b: Int, val c: Int)\n"})
+        for command in ("check", "publish"):
+            code, out = self.port(command)
+            self.assertEqual(code, ExitCode.DONE, out)
+            self.assertIn("Commits after the port commit", out)
+            self.assertIn("feature: a-core: follows upstream", out)
+            self.assertIn("PASS       the port commit changes only the base file", out)
+
+    def test_a_port_commit_without_its_ported_from_line_fails_the_check(self):
+        self.assertEqual(self.port("start", T45)[0], ExitCode.DONE)
+        self.git("commit", "-q", "--amend", "-m", "port: rewritten\n\nPatch: upstream-base")
+        code, out = self.port("check")
+        self.assertEqual(code, ExitCode.FAILED, out)
+        self.assertIn("not exactly one commit with `Ported-From:", out)
+
     def test_a_port_commit_that_changes_more_fails_the_check(self):
         self.assertEqual(self.port("start", T45)[0], ExitCode.DONE)
         self.write({"core/Foo.kt": "class Foo(val y: Int)\n"})
@@ -518,6 +592,7 @@ class RetireTest(PortTest):
         code, out = self.port("start", T45)
         self.assertEqual(code, ExitCode.CONFLICT, out)
         self.assertIn("upstream may already have this change", out)
+        self.assertIn("The previous cherry-pick is now empty", out)  # git's own words
         self.port("abort")
 
         code, out = self.port("start", T45, "--retire", "hook-h1=upstream 45 has it")
@@ -556,14 +631,35 @@ class OriginTest(PortTest):
         self.assertIn("the port started from", out)
         self.assertNotIn("git push", out)
 
-    def test_check_late_after_the_switch(self):
+    def merge_the_port(self) -> None:
+        """What the maintainer's merge leaves: the new release branch with the port commit."""
+        self.git("push", "-q", "origin", f"{PORT_BRANCH}:refs/heads/grnetlab/2026.12.45")
+
+    def test_check_late_before_the_merge_is_not_a_pass(self):
         self.assertEqual(self.port("start", T45)[0], ExitCode.DONE)
         code, out = self.port("check", "--late")
-        self.assertEqual(code, ExitCode.DONE, out)
+        self.assertEqual(code, ExitCode.INCOMPLETE, out)
+        self.assertIn("SKIP       the port is not merged", out)
+        self.assertIsNotNone(self.state())
+
+    def test_check_late_lists_work_that_reached_the_old_branch(self):
+        self.assertEqual(self.port("start", T45)[0], ExitCode.DONE)
+        self.merge_the_port()
         self.push_late_commit()
         code, out = self.port("check", "--late")
         self.assertEqual(code, ExitCode.FAILED, out)
         self.assertIn("feature: late", out)
+        self.assertIsNotNone(self.state())
+
+    def test_check_late_that_passes_after_the_merge_ends_the_port(self):
+        self.assertEqual(self.port("start", T45)[0], ExitCode.DONE)
+        self.merge_the_port()
+        code, out = self.port("check", "--late")
+        self.assertEqual(code, ExitCode.DONE, out)
+        self.assertIn("the port is finished", out)
+        self.assertIsNone(self.state())
+        code, out = self.port("check")
+        self.assertEqual(code, ExitCode.CANNOT_RUN, out)
 
     def test_no_answer_from_origin_is_neither_pass_nor_fail(self):
         self.git("config", "remote.origin.uploadpack", "sleep 5; git-upload-pack")
@@ -595,6 +691,18 @@ class DryRunTest(PortTest):
         self.assertEqual(self.git("for-each-ref"), refs)
         self.assertIsNone(self.state())
         self.assertFalse((self.work / ".git" / "rr-cache").exists())
+
+    def test_a_dry_run_says_when_a_port_is_due(self):
+        self.make_series()
+        summary = self.root / "summary.md"
+        code, out = self.port("dry-run", "--onto", self.u44, "--summary", str(summary))
+        self.assertEqual(code, ExitCode.DONE, out)
+        self.assertNotIn("Port due", out)
+        self.make_45(**{"core/Foo.kt": "class Foo(val x: Int)\n"})
+        code, out = self.port("dry-run", "--onto", self.u44, "--summary", str(summary))
+        self.assertEqual(code, ExitCode.DONE, out)
+        self.assertIn(f"Port due: upstream released {T45} (our base: {T44})", out)
+        self.assertIn(f"**Port due: upstream released {T45}", summary.read_text())
 
     def test_a_dry_run_onto_a_commit_that_is_not_a_tag_makes_no_port_commit(self):
         self.make_series()

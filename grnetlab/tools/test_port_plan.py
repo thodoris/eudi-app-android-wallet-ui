@@ -41,6 +41,7 @@ PathsConfig, PortError, Proof, Release, Status, Watch = (
 def starts_with_grnetlab(path: str) -> bool:
     return path.startswith("grnetlab/")
 
+
 CFG = PathsConfig(
     own=("grnetlab/**", "app/src/grnetlab/**", "CLAUDE.md"),
     hooks=(Hook("H1", "settings.gradle.kts", 'rootProject.name = "x"', "in"),),
@@ -351,6 +352,25 @@ class ReleaseTest(unittest.TestCase):
         for bad in ("v1.0", "Wallet/Demo_Version=2026.12.44",
                     "refs/tags/Wallet/Demo_Version=2026.12.44-Demo_Build=44"):
             self.assertIsNone(Release.parse(bad))
+
+    def test_the_pull_request_link_fixes_the_base_in_origin_s_repository(self):
+        steps = importlib.import_module("portlib.steps")
+        page = "https://github.com/o/r/compare/grnetlab/1.2.3...port/1.2.3?expand=1"
+        for url in ("git@github.com:o/r.git", "https://github.com/o/r", "https://github.com/o/r.git",
+                    "ssh://git@github.com/o/r.git"):
+            with self.subTest(url):
+                self.assertEqual(steps.compare_link(url, "grnetlab/1.2.3", "port/1.2.3"), page)
+        for url in ("/tmp/origin.git", "git@gitlab.com:o/r.git", "https://github.com/o"):
+            with self.subTest(url):
+                self.assertIsNone(steps.compare_link(url, "grnetlab/1.2.3", "port/1.2.3"))
+
+    def test_releases_sort_by_version_then_build(self):
+        tags = ["Wallet/Demo_Version=2026.12.44-Demo_Build=44",
+                "Wallet/Demo_Version=2027.01.9-Demo_Build=45",
+                "Wallet/Demo_Version=2026.12.100-Demo_Build=46",
+                "Wallet/Demo_Version=2026.12.44-Demo_Build=47"]
+        newest_first = sorted((Release.parse(t) for t in tags), key=lambda r: r.order, reverse=True)
+        self.assertEqual([r.build for r in newest_first], [45, 46, 47, 44])
 
     def test_plan_steps_say_what_they_do(self):
         self.assertEqual([a.value for a in Action], ["pick", "fixup"])
