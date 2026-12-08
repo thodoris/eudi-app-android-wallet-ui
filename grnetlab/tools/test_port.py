@@ -558,6 +558,29 @@ class PortCommitTest(PortTest):
         code, out = self.port("continue")
         self.assertEqual(code, ExitCode.DONE, out)
 
+    def test_a_port_commit_stopped_at_the_time_limit_puts_the_base_file_back(self):
+        hook = self.work / ".git" / "hooks" / "pre-commit"
+        hook.write_text("#!/bin/sh\nsleep 5\n")
+        hook.chmod(0o755)
+        with mock.patch.object(port.steps, "COMMIT_TIMEOUT", 1):
+            code, out = self.port("start", T45)
+        self.assertEqual(code, ExitCode.INCOMPLETE, out)
+        self.assertIn("NO ANSWER", out)
+        time.sleep(5)  # the hook ends by itself
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertEqual(self.state().phase, "moving")
+
+    def test_abort_keeps_a_port_branch_with_fixes_origin_does_not_have(self):
+        self.assertEqual(self.port("start", T45)[0], ExitCode.DONE)
+        self.commit("feature: a-core: follows upstream\n\nPatch: a-core",
+                    **{"grnetlab/platform/a-core/A.kt": "class A(val b: Int, val c: Int)\n"})
+        code, out = self.port("abort")
+        self.assertEqual(code, ExitCode.DONE, out)
+        self.assertIn(f"kept the local branch {PORT_BRANCH}", out)
+        self.assertIn("feature: a-core: follows upstream", out)
+        self.assertTrue(self.git("rev-parse", "-q", "--verify", PORT_BRANCH))
+        self.assertIsNone(self.state())
+
     def test_fix_commits_after_the_port_commit_are_listed_not_proven(self):
         self.assertEqual(self.port("start", T45)[0], ExitCode.DONE)
         self.commit("feature: a-core: follows upstream\n\nPatch: a-core",
@@ -651,6 +674,18 @@ class OriginTest(PortTest):
         self.assertIn("feature: late", out)
         self.assertIsNotNone(self.state())
 
+    def test_late_work_moved_onto_the_new_release_lets_the_port_end(self):
+        self.assertEqual(self.port("start", T45)[0], ExitCode.DONE)
+        late = self.push_late_commit()
+        self.merge_the_port()
+        self.git("fetch", "-q", "origin")
+        self.git("checkout", "-q", "-b", "feat/late", PORT_BRANCH)
+        self.git("cherry-pick", late)  # as the routine says, then merged
+        self.git("push", "-q", "origin", "feat/late:grnetlab/2026.12.45")
+        code, out = self.port("check", "--late")
+        self.assertEqual(code, ExitCode.DONE, out)
+        self.assertIn("the port is finished", out)
+
     def test_check_late_that_passes_after_the_merge_ends_the_port(self):
         self.assertEqual(self.port("start", T45)[0], ExitCode.DONE)
         self.merge_the_port()
@@ -726,6 +761,18 @@ class DryRunTest(PortTest):
         code, out = self.port("continue", cwd=keep)
         self.assertEqual(code, ExitCode.DONE, out)
         self.assertIsNone(self.state())  # the real repository knows nothing of it
+
+    def test_a_round_trip_gives_back_the_same_tree(self):
+        old_tip = self.make_series()
+        self.make_45(**{"core/Foo.kt": "class Foo(val x: Int)\n"})
+        there, back = self.root / "there", self.root / "back"
+        code, out = self.port("dry-run", "--onto", T45, "--keep", str(there))
+        self.assertEqual(code, ExitCode.DONE, out)
+        code, out = self.port("dry-run", "--onto", T44, "--from", "port/dry-run", "--keep",
+                              str(back), cwd=there)  # from inside the kept clone
+        self.assertEqual(code, ExitCode.DONE, out)
+        self.assertEqual(self.git("rev-parse", "HEAD^{tree}", cwd=back),
+                         self.git("rev-parse", f"{old_tip}^{{tree}}"))
 
     def test_a_relative_keep_folder_is_where_the_user_ran_the_command(self):
         self.make_series()

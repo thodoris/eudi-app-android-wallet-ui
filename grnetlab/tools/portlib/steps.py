@@ -30,6 +30,7 @@ The steps (ADR-0001; grnetlab/docs/PORT-ROUTINE.md):
 from __future__ import annotations
 
 import re
+import shlex
 import shutil
 import tempfile
 from collections.abc import Callable
@@ -38,7 +39,8 @@ from pathlib import Path
 
 from . import config, plan, proofs, state
 from .gitio import MIN_GIT, Git
-from .model import (Action, Base, ExitCode, NoAnswer, PortError, PortState, Proof, Release,
+from .model import (Action, Base, ExitCode, NoAnswer, PathsConfig, PortError, PortState, Proof,
+                    Release,
                     Status, TidyPlan)
 from .report import Report
 
@@ -49,6 +51,7 @@ GITHUB_RE = re.compile(r"^(?:git@github\.com:|ssh://git@github\.com/|https://git
 RELEASE_RE = re.compile(r"^grnetlab/(\d{4})\.(\d{2})\.(\d+)$")
 PORT_PATCH = "upstream-base"
 ZERO = "0" * 40
+COMMIT_TIMEOUT = 600  # the port commit runs the commit hooks, which may set themselves up first
 
 
 @dataclass
@@ -96,7 +99,7 @@ def copy_tools(git: Git) -> None:
 
 def command(git: Git, args: str) -> str:
     """A command of the running port, by its copy (it works whatever is checked out)."""
-    return f"python3 {tools_copy(git) / 'port.py'} {args}"
+    return f"python3 {shlex.quote(str(tools_copy(git) / 'port.py'))} {args}"
 
 
 def require_idle(git: Git) -> None:
@@ -183,7 +186,8 @@ def _unmerged(git: Git, release_tip: str, ref: str) -> set[str]:
             if line.startswith("+ ")}
 
 
-def check_target_paths(git: Git, cfg, old_base: str, series_tip: str, target: str) -> list[str]:
+def check_target_paths(git: Git, cfg: PathsConfig, old_base: str, series_tip: str,
+                       target: str) -> list[str]:
     """Refuses a release that lacks an upstream file the series changes, or has a file in our
     own paths. Returns notes on listed upstream files that are gone but that the series does
     not change (a planned hook, a retired one): upstream-paths.toml follows after the port."""
@@ -510,8 +514,9 @@ def commit_port(git: Git, st: PortState) -> None:
     path.write_text(new_text, encoding="utf-8")
     try:  # a normal commit (the hooks run, so it may take a while), of the base file only
         git.run("commit", "-q", "--only", "-F", "-", "--", config.BASE_FILE, stdin=message,
-                timeout=600)
-    except PortError:  # refused (by a hook, for example): put the file back, so `continue` can
+                timeout=COMMIT_TIMEOUT)
+    except (PortError, NoAnswer):  # refused (a hook) or stopped at the time limit: git's commit
+        # did not complete, so put the file back, so that `continue` can run again
         path.write_text(text, encoding="utf-8")
         raise
 
@@ -562,14 +567,22 @@ def check_late(git: Git, st: PortState, say: Print) -> ExitCode:
         say(f"NO ANSWER  {REMOTE} did not answer; run `check --late` again")
         return ExitCode.INCOMPLETE
     now = git.must(f"refs/remotes/{REMOTE}/{st.old_branch}")
-    late = git.out("log", "--format=%h %s", f"{st.old_tip}..{now}").splitlines()
+    late = git.out("log", "--reverse", "--format=%H %s", f"{st.old_tip}..{now}").splitlines()
+    if late and merged:  # a late commit already moved onto the new release (by content) is done
+        missing = {line[2:] for line in git.out(
+            "cherry", f"refs/remotes/{REMOTE}/{new_branch}", now, st.old_tip).splitlines()
+            if line.startswith("+ ")}
+        late = [line for line in late if line.split()[0] in missing]
     if late:
-        say(f"FAIL       {len(late)} commit(s) reached {st.old_branch} after the port started; "
-            f"move each onto the new release as a feat/ branch (git cherry-pick):")
+        say(f"FAIL       {len(late)} commit(s) reached {st.old_branch} after the port started and "
+            f"are not on {new_branch}; move each onto the new release as a feat/ branch "
+            f"(git cherry-pick):")
         for line in late:
-            say(f"  {line}")
+            sha, _, subject = line.partition(" ")
+            say(f"  {sha[:12]} {subject}")
         return ExitCode.FAILED
-    say(f"PASS       nothing reached {st.old_branch} after the port started ({st.old_tip[:12]})")
+    say(f"PASS       nothing that reached {st.old_branch} after the port started "
+        f"({st.old_tip[:12]}) is missing")
     if merged:
         merged = bool(git.out("rev-list", "-1", f"--grep=^Ported-From: {st.old_tip}$",
                               f"refs/remotes/{REMOTE}/{new_branch}"))
@@ -632,7 +645,16 @@ def abort(git: Git, say: Print) -> ExitCode:
         git.rebase_abort()
     if git.current_branch() == st.port_branch:
         git.checkout(st.return_to)
-    if git.resolve(f"refs/heads/{st.port_branch}"):
+    tip = git.resolve(f"refs/heads/{st.port_branch}")
+    unpushed = _commits_only_here(git, st, tip) if tip and st.phase == "committed" else []
+    if unpushed:
+        say(f"kept the local branch {st.port_branch}: it has {len(unpushed)} commit(s) after the "
+            f"port commit that {REMOTE} does not have:")
+        for line in unpushed:
+            say(f"  {line}")
+        say(f"push them or keep them elsewhere; then `git branch -D {st.port_branch}` before "
+            f"the next `start`")
+    elif tip:
         git.delete_branch(st.port_branch)
         say(f"deleted the local branch {st.port_branch} (a copy pushed to {REMOTE} stays there)")
     state.clear(git.git_dir())
@@ -664,6 +686,10 @@ def dry_run(git: Git, onto: str, opts: Options, keep: Path | None, say: Print) -
             clone.run("tag", "-f", tags[0], target)
             target_ref = f"refs/tags/{tags[0]}"
         clone.run("checkout", "-q", "--detach", from_sha)
+        # The clone's local branches are copies of the source's; a source that is itself a kept
+        # dry run has port/dry-run, which `start` would refuse. The clone is thrown away.
+        for branch in clone.out("for-each-ref", "--format=%(refname:short)", "refs/heads/").split():
+            clone.run("branch", "-q", "-D", branch)
         sub = Options(retired=opts.retired, dry_run=True, from_rev=from_sha, from_label=label,
                       summary=opts.summary)
         code = start(clone, target_ref, sub, say)
@@ -695,6 +721,16 @@ def port_due(git: Git, series_tip: str) -> str | None:
     if base and newest and newest.order > base.order:
         return f"Port due: upstream released {newest.tag} (our base: {base.tag})"
     return None
+
+
+def _commits_only_here(git: Git, st: PortState, tip: str) -> list[str]:
+    """The commits after the port commit (someone's fixes) that origin's copy of the port branch
+    does not have; nothing when there are none or origin has them all."""
+    _, after = find_port_commit(git, st, tip)
+    pushed = git.resolve(f"refs/remotes/{REMOTE}/{st.port_branch}")
+    if not after or (pushed and git.is_ancestor(tip, pushed)):
+        return []
+    return after
 
 
 def _running(git: Git) -> PortState:
