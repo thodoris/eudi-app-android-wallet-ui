@@ -31,6 +31,7 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
  * configuration compile unchanged. The app's name comes from app/src/grnetlab/AndroidManifest.xml.
  * Every adapter and screen module of ours joins the flavour (grnetlabImplementation), so a new
  * module needs no line here. The flavour's Kotlin, ours only, compiles with warnings as errors (S1).
+ * The flavour's unit tests get upstream's test helpers.
  */
 class AppPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -59,5 +60,9 @@ class AppPlugin : Plugin<Project> {
         target.rootProject.subprojects.map { it.path }.filter(::joinsApp).sorted().forEach { path ->
             target.dependencies.add("${FLAVOR}Implementation", target.dependencies.project(mapOf("path" to path)))
         }
+        target.dependencies.add(
+            FLAVOR_TEST_IMPLEMENTATION,
+            target.dependencies.project(mapOf("path" to UPSTREAM_TEST_HELPERS)),
+        )
     }
 }

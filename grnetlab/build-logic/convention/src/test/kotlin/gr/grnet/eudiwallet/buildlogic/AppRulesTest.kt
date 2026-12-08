@@ -82,4 +82,10 @@ class AppRulesTest {
             listOf(FLAVOR, FLAVOR_DIMENSION, UPSTREAM_FLAVOR, APP_ID),
         )
     }
+
+    @Test
+    fun `the flavour's unit tests get upstream's test helpers`() {
+        assertEquals("testGrnetlabImplementation", FLAVOR_TEST_IMPLEMENTATION)
+        assertEquals(":test-logic", UPSTREAM_TEST_HELPERS)
+    }
 }

@@ -26,6 +26,16 @@ const val FLAVOR_DIMENSION = "contentType"
 const val UPSTREAM_FLAVOR = "demo"
 const val APP_ID = "gr.grnet.eudiwallet.lab"
 
+/**
+ * Upstream's test helpers (Mockito, coroutines-test, Turbine, its CoroutineTestRule), which the
+ * flavour's unit tests use as upstream's own tests do. Upstream's app module has no unit tests of
+ * its own, so its recipe does not add them there.
+ */
+const val UPSTREAM_TEST_HELPERS = ":test-logic"
+
+/** The configuration of the flavour's unit tests (app/src/testGrnetlab), as the Android plugin names it. */
+val FLAVOR_TEST_IMPLEMENTATION: String = "test${FLAVOR.replaceFirstChar { it.uppercase() }}Implementation"
+
 /** Upstream's recipe of the app module, applied before grnetlab.app. */
 const val APP_RECIPE = "project.android.application"
 
@@ -49,7 +59,8 @@ private val OUR_APP_COMPILE = Regex("compile${FLAVOR.replaceFirstChar { it.upper
  * Does the app's Kotlin task [taskName] compile only our code, so that its warnings are errors
  * (S1)? Those of our flavour do (compileGrnetlabDebugKotlin, compileGrnetlabDebugUnitTestKotlin),
  * because upstream's app module has no Kotlin of its own; if a release adds some to app/src/main,
- * its warnings fail our flavour's build and the drift job shows it first.
+ * its warnings fail our flavour's build (the weekly drift job, which builds upstream's main, shows
+ * it before a port).
  */
 fun compilesOnlyOurAppCode(taskName: String): Boolean = OUR_APP_COMPILE.matches(taskName)
 
