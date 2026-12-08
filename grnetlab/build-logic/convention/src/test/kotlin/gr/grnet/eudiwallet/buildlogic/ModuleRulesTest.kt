@@ -20,6 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ModuleRulesTest {
 
@@ -29,6 +30,9 @@ class ModuleRulesTest {
     private val profileCore = ours("profile-core", "platform")
     private val upstreamAdapter = ours("upstream-adapter", "platform")
     private val setupFeature = ours("setup-feature", "platform")
+    private val webuildFeature = ours("webuild-feature", "pilots/webuild")
+    private val probeFeature = ours("probe-feature", "lab/probe")
+    private val derivedFeature = ours("pdf-feature", "derived/pdf")
     private val webuildCore = ours("webuild-core", "pilots/webuild")
     private val webuildAdapter = ours("webuild-adapter", "pilots/webuild")
     private val aptitudeCore = ours("aptitude-core", "pilots/aptitude")
@@ -89,6 +93,32 @@ class ModuleRulesTest {
         assertNull(dependencyViolation(setupFeature, upstream(":test-feature")))
         assertNotNull(dependencyViolation(setupFeature, ours("other-feature", "platform")))
         assertNotNull(dependencyViolation(setupFeature, upstream(":issuance-feature")))
+    }
+
+    @Test
+    fun `platform screens may also use upstream's Settings and start modules, other screens may not`() {
+        assertNull(dependencyViolation(setupFeature, upstream(":dashboard-feature")))
+        assertNull(dependencyViolation(setupFeature, upstream(":startup-feature")))
+        for (screen in listOf(webuildFeature, probeFeature, derivedFeature)) {
+            for (path in listOf(":dashboard-feature", ":startup-feature")) {
+                val problem = assertNotNull(dependencyViolation(screen, upstream(path)), "${screen.path} -> $path")
+                assertTrue("in ${screen.where} " in problem && "not $path (A3)" in problem, problem)
+            }
+        }
+        assertNotNull(dependencyViolation(upstreamAdapter, upstream(":startup-feature")))
+        assertNotNull(dependencyViolation(webuildAdapter, upstream(":dashboard-feature")))
+        assertNotNull(dependencyViolation(profileCore, upstream(":startup-feature")))
+        assertNotNull(dependencyViolation(setupFeature, upstream(":issuance-feature")))
+        assertEquals(
+            "a feature module in pilots/webuild may use upstream's *-logic modules and :common-feature and " +
+                ":test-feature, not :startup-feature (A3)",
+            dependencyViolation(webuildFeature, upstream(":startup-feature")),
+        )
+        assertEquals(
+            "a feature module in platform may use upstream's *-logic modules and :common-feature and " +
+                ":test-feature and :dashboard-feature and :startup-feature, not :issuance-feature (A3)",
+            dependencyViolation(setupFeature, upstream(":issuance-feature")),
+        )
     }
 
     @Test

@@ -83,6 +83,16 @@ val UPSTREAM_ALLOWED: Map<String, Set<ModuleKind>> = mapOf(
     ":test-feature" to setOf(ModuleKind.FEATURE),
 )
 
+/**
+ * Upstream screen modules that our platform screen modules may also use, and why: each wraps an
+ * interactor of that module next to the screen it leads to (ADR-0002, update 2026-12-08). Pilot,
+ * derived and lab screens may not.
+ */
+val UPSTREAM_SCREENS_FOR_PLATFORM: Map<String, String> = mapOf(
+    ":dashboard-feature" to "the Settings entry wraps its SettingsInteractor (hook H5)",
+    ":startup-feature" to "the start gate wraps its SplashInteractor",
+)
+
 /** Which kinds of ours each kind may depend on: screens → adapters → core. */
 private val ALLOWED_KINDS: Map<ModuleKind, Set<ModuleKind>> = mapOf(
     ModuleKind.CORE to setOf(ModuleKind.CORE),
@@ -128,13 +138,20 @@ private fun upstreamViolation(from: Module.Ours, path: String): String? = when {
     from.kind == ModuleKind.CORE -> "a core module depends on no upstream module (A1)"
     path.endsWith("-logic") -> null
     from.kind in UPSTREAM_ALLOWED[path].orEmpty() -> null
+    isPlatformScreen(from) && path in UPSTREAM_SCREENS_FOR_PLATFORM -> null
     else ->
-        "a ${from.kind.label} module may use upstream's *-logic modules" +
-            allowedExtras(from.kind) + ", not $path (A3)"
+        "a ${from.kind.label} module in ${from.where} may use upstream's *-logic modules" +
+            allowedExtras(from) + ", not $path (A3)"
 }
 
-private fun allowedExtras(kind: ModuleKind): String =
-    UPSTREAM_ALLOWED.filterValues { kind in it }.keys.joinToString("") { " and $it" }
+private fun isPlatformScreen(module: Module.Ours): Boolean =
+    module.kind == ModuleKind.FEATURE && module.area == Area.PLATFORM
+
+private fun allowedExtras(from: Module.Ours): String {
+    val forKind = UPSTREAM_ALLOWED.filterValues { from.kind in it }.keys
+    val forPlatform = if (isPlatformScreen(from)) UPSTREAM_SCREENS_FOR_PLATFORM.keys else emptySet()
+    return (forKind + forPlatform).joinToString("") { " and $it" }
+}
 
 private fun kindViolation(from: Module.Ours, to: Module.Ours): String? {
     val allowed = ALLOWED_KINDS.getValue(from.kind)
