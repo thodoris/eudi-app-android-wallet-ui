@@ -22,6 +22,7 @@ import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.controller.WalletCoreLogController
 import eu.europa.ec.corelogic.di.provideWalletCoreConfig
 import eu.europa.ec.corelogic.di.provideWalletCoreLogController
+import gr.grnet.eudiwallet.keyprotection.adapter.di.keyProtected
 import gr.grnet.eudiwallet.profile.ProfileStorage
 import gr.grnet.eudiwallet.profile.ProfileStore
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
@@ -32,8 +33,9 @@ import org.koin.dsl.module
 
 /**
  * Loaded after upstream's modules (hook H3), so its WalletCoreConfig and WalletCoreLogController
- * replace upstream's bindings (the composition test lists them). The active profile is read once,
- * when Koin starts.
+ * replace upstream's bindings (the composition test lists them). The WalletCoreConfig is
+ * upstream's under the active profile, under key protection (keyProtectionAdapterModule). The
+ * active profile is read once, when Koin starts.
  */
 val upstreamAdapterModule = module {
     single<ProfileStorage> {
@@ -41,7 +43,7 @@ val upstreamAdapterModule = module {
     }
     single(createdAtStart = true) { ProfileStore(get()).active() }
     single<WalletCoreConfig> {
-        ProfileWalletCoreConfig(base = provideWalletCoreConfig(get(), get()), active = get())
+        keyProtected(ProfileWalletCoreConfig(base = provideWalletCoreConfig(get(), get()), active = get()))
     }
     factory<WalletCoreLogController> {
         val logController = get<LogController>()

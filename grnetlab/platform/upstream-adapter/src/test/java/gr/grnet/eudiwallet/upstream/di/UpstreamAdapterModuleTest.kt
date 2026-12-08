@@ -25,6 +25,9 @@ import eu.europa.ec.corelogic.provider.RegistrationCheckProvider
 import eu.europa.ec.eudi.wallet.EudiWalletConfig
 import eu.europa.ec.eudi.wallet.logging.Logger
 import eu.europa.ec.resourceslogic.provider.ResourceProvider
+import gr.grnet.eudiwallet.keyprotection.adapter.check.StrongBoxCheck
+import gr.grnet.eudiwallet.keyprotection.adapter.config.KeyProtectionWalletCoreConfig
+import gr.grnet.eudiwallet.keyprotection.adapter.dpop.TeeDpopSecureArea
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
@@ -67,6 +70,9 @@ class UpstreamAdapterModuleTest {
                 factory<LogController> { mock() }
                 factory<RegistrationCheckProvider> { mock() }
                 factory<ResourceProvider> { mock() }
+                // Key protection's bindings that ours reads (keyProtectionAdapterModule).
+                single<StrongBoxCheck> { mock() }
+                single<TeeDpopSecureArea> { mock() }
             },
             upstreamAdapterModule,
             *after,
@@ -74,8 +80,11 @@ class UpstreamAdapterModuleTest {
     }.koin
 
     @Test
-    fun `the module replaces upstream's WalletCoreConfig with the profile's`() {
-        assertTrue(start().get<WalletCoreConfig>() is ProfileWalletCoreConfig)
+    fun `the module replaces upstream's WalletCoreConfig with the profile's, under key protection`() {
+        val config = start().get<WalletCoreConfig>()
+
+        assertTrue(config is KeyProtectionWalletCoreConfig)
+        assertTrue((config as KeyProtectionWalletCoreConfig).inner is ProfileWalletCoreConfig)
     }
 
     @Test
