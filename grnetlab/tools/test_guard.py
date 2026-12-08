@@ -269,6 +269,23 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.status("G1", out), "FAIL", out)
         self.assertIn("settings.gradle.kts: H1 is marked in, but no line has its marker grnetlab:H1", out)
 
+    def test_g1_hook_upstream_took_passes_once_its_entries_leave_the_list(self):
+        text = UPSTREAM_FILES["settings.gradle.kts"].replace(
+            'rootProject.name = "EUDI Wallet"\n',
+            'rootProject.name = "EUDI Wallet"\napply(from = "x") // grnetlab:H1\n')
+        toml = PATHS_TOML.replace('status = "planned"', 'status = "in"')
+        self.repo.commit(**{"grnetlab__upstream-paths_toml": toml, "settings.gradle_kts": text})
+        # A port retired the hook (--retire): its file is upstream's again, the list still has it.
+        self.repo.commit(**{"settings.gradle_kts": UPSTREAM_FILES["settings.gradle.kts"]})
+        _, out = self.guard(only="G1")
+        self.assertEqual(self.status("G1", out), "FAIL", out)
+        self.assertIn("upstream took the hook and the port retired it (remove its entries from "
+                      "upstream-paths.toml)", out)
+        start, end = toml.index("[[hook]]"), toml.index("[[edit]]")
+        self.repo.commit(**{"grnetlab__upstream-paths_toml": toml[:start] + toml[end:]})
+        _, out = self.guard(only="G1")
+        self.assertEqual(self.status("G1", out), "PASS", out)
+
     def test_g1_hook_marked_in_with_only_another_hooks_marker_fails(self):
         text = UPSTREAM_FILES["settings.gradle.kts"].replace(
             'rootProject.name = "EUDI Wallet"\n',
