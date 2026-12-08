@@ -20,6 +20,32 @@ what is not built.
 4. **Rules are checks.** Each rule below has an id; the guard, detekt, the compiler or a test
    enforces it, in CI and on every pull request.
 
+## Quality bar
+What a change is judged by besides the checks below; the reviewer agent reads it too.
+- When goals conflict, the higher one wins:
+  1. clean architecture, so upstream's additions come in easily;
+  2. defence against mistakes, a coding session's own included;
+  3. easy to extend for demos and scenarios;
+  4. the maintainer's time: every click, merge, decision and phone check;
+  5. a working pilot wallet, soon.
+
+  A safeguard stays only if what it prevents costs more than the safeguard costs over the
+  project's life.
+- Better than upstream where upstream is weak, and known pitfalls avoided even where upstream
+  has them. Upstream's own code stays upstream's: a piece is replaced only when needed.
+- Robust and self-explanatory, without shortcuts. Tooling too: typed; tested against real
+  failure cases, each test seen failing once against broken code; clear errors; recovery
+  described in its `--help`.
+- Every assumption is checked in source: library APIs at the pinned version, the classpath,
+  lifetimes, what tests resolve.
+- Upstream stays cheap to follow: hooks as small as possible, and each port proven by
+  machines, not by someone reading code.
+- Checks steer towards good code early and cheaply, and create no manual work. Changes to the
+  checks are batched.
+- EUDI choices follow ARF v3.0.0, cited by file and section.
+- Reports are faithful: a check that did not run is SKIP and one that did not finish is
+  NO ANSWER. Neither is a PASS.
+
 ## The build
 - One added flavour, `grnetlab` (app ID `gr.grnet.eudiwallet.lab`, name "GRNET Wallet Lab",
   version name `<upstream version>-grnetlab`), declared only in the app module by our plugin
