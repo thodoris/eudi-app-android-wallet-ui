@@ -88,6 +88,9 @@ Patch: <slug>
 | `Upstream-Status: <text>` | `hook:` commits | `ours only`, `offered upstream <link>`, `accepted upstream <link>` |
 | `Origin: <link>` | derived features | the pull request or commit the feature was studied from |
 | `Experiment: review at next port` | lab commits | reminds the port to keep or drop it |
+| `Ported-From: <old tip>` | the port commit | the series' tip before the port; `check` and `publish` find the port commit by it |
+| `Parked: <branch>` | the port commit | a `feat/` branch left out of the port on purpose (`--parked`) |
+| `Retired: <id> (<reason>)` | the port commit | a `Patch:` id dropped on purpose (`--retire`) |
 
 Every commit has exactly one parent: no merge commits.
 

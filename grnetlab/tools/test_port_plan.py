@@ -21,6 +21,7 @@ The end-to-end tests, on throwaway repositories, are in test_port.py.
 """
 
 import importlib
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -334,6 +335,16 @@ class ConfigTest(unittest.TestCase):
         self.assertTrue(cfg.hooks and cfg.watches)
         base = config.parse_base((root / config.BASE_FILE).read_text(encoding="utf-8"))
         self.assertIsNotNone(Release.parse(base.tag))
+
+    def test_the_sections_the_messages_and_help_name_are_in_port_routine(self):
+        steps = importlib.import_module("portlib.steps")
+        doc = (HERE.parent / "docs" / "PORT-ROUTINE.md").read_text(encoding="utf-8")
+        named = {steps.SECTION_RENAMED, steps.SECTION_OWN_ADDED}
+        for source in [HERE / "port.py", *sorted((HERE / "portlib").glob("*.py"))]:
+            named |= set(re.findall(r"PORT-ROUTINE\.md, '([^']+)'", source.read_text()))
+        self.assertIn("A proof fails", named)  # the help and the FAIL line name it
+        for section in sorted(named):
+            self.assertIn(f"\n## {section}\n", doc, section)
 
     def test_paths_match_as_the_guard_matches_them(self):
         self.assertTrue(config.matches("grnetlab/a/b.kt", ("grnetlab/**",)))

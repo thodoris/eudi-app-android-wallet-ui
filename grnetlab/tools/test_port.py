@@ -25,6 +25,7 @@ import contextlib
 import importlib.util
 import io
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -247,6 +248,39 @@ class CleanMoveTest(PortTest):
         md = summary.read_text()
         self.assertIn("| every other path is the new release's | PASS |", md)
         self.assertIn("range-diff", md)
+        self.assertIn("\nrange-diff (for reading):\n", out)  # in a terminal too
+
+    def test_a_refused_run_says_why_in_the_summary(self):
+        self.make_series()
+        self.make_45(**{"CLAUDE.md": "upstream's\n"})
+        summary = self.root / "summary.md"
+        code, out = self.port("dry-run", "--onto", T45, "--summary", str(summary))
+        self.assertEqual(code, ExitCode.CANNOT_RUN, out)
+        md = summary.read_text()
+        self.assertIn("**port: cannot run (exit 2)**", md)
+        self.assertIn("CLAUDE.md: the new release has a file in our own paths", md)
+
+    def test_no_answer_and_a_bug_say_so_in_the_summary(self):
+        self.make_series()
+        cases = ((port.NoAnswer("origin did not answer"), "**port: NO ANSWER (exit 4)**"),
+                 (RuntimeError("a bug"), "**port: stopped on an unexpected error (exit 4)**"))
+        for i, (error, title) in enumerate(cases):
+            summary = self.root / f"summary-{i}.md"
+            with mock.patch.object(port.steps, "dry_run", side_effect=error):
+                got, out = self.port("dry-run", "--onto", T44, "--summary", str(summary))
+            self.assertEqual(got, ExitCode.INCOMPLETE, out)
+            self.assertIn(title, summary.read_text())
+
+    def test_a_summary_that_cannot_be_written_never_changes_the_exit_code(self):
+        self.make_series()
+        self.make_45(**{"CLAUDE.md": "upstream's\n"})
+        missing = self.root / "no-such-folder" / "summary.md"
+        code, out = self.port("dry-run", "--onto", T45, "--summary", str(missing))
+        self.assertEqual(code, ExitCode.CANNOT_RUN, out)  # the refusal, not a second error
+        self.assertIn("cannot write", out)
+        code, out = self.port("dry-run", "--onto", T44, "--summary", str(missing))
+        self.assertEqual(code, ExitCode.DONE, out)  # a passing run stays a pass
+        self.assertIn("cannot write", out)
 
     def test_a_series_in_order_is_moved_as_it_is(self):
         old_tip = self.make_series(tidy=True)
@@ -338,6 +372,55 @@ class ConflictTest(PortTest):
         self.assertIn("loses upstream lines", out)
         self.assertNotEqual(self.state().phase, "committed")
         self.assertEqual(self.git("log", "-1", "--format=%s", PORT_BRANCH), "lab: x")
+        self.assertIn(f"no port commit. next: `python3 {self.copy_of_port()} abort`, then `start`",
+                      out)
+        self.assertIn("(PORT-ROUTINE.md, 'A proof fails')", out)
+
+    # Each proof's wiring in steps.py, end to end: one wrong move, and that proof's own FAIL.
+
+    def assert_proof_failed(self, out: str, proof: str, note: str) -> None:
+        self.assertRegex(out, rf"FAIL +{re.escape(proof)}\n( +- .*\n)*? +- .*{re.escape(note)}")
+
+    def test_a_skipped_commit_fails_the_count_and_the_patch_ids(self):
+        self.port("start", T45)
+        self.git("rebase", "--skip")  # drops the hook commit; git applies the rest
+        code, out = self.port("continue")
+        self.assertEqual(code, ExitCode.FAILED, out)
+        self.assert_proof_failed(out, "one commit for one commit", "a commit was dropped or added")
+        self.assert_proof_failed(out, "every Patch id survived", "lost: hook-h1")
+        self.assertNotEqual(self.state().phase, "committed")
+
+    def test_a_file_of_ours_added_in_a_resolution_fails_our_files_proof(self):
+        self.port("start", T45)
+        self.write({"grnetlab/x.txt": "not in the series\n"})
+        self.git("add", "grnetlab/x.txt")
+        self.resolve_settings(self.settings_45.replace(ANCHOR, f"{ANCHOR}\n{HOOK_LINE}"))
+        code, out = self.port("continue")
+        self.assertEqual(code, ExitCode.FAILED, out)
+        self.assert_proof_failed(out, "our own files are byte-identical", "grnetlab/x.txt added")
+
+    def test_an_unlisted_upstream_file_changed_in_a_resolution_fails_two_proofs(self):
+        self.port("start", T45)
+        self.write({"core/Foo.kt": "class Foo(val changed: Int)\n"})
+        self.git("add", "core/Foo.kt")
+        self.resolve_settings(self.settings_45.replace(ANCHOR, f"{ANCHOR}\n{HOOK_LINE}"))
+        code, out = self.port("continue")
+        self.assertEqual(code, ExitCode.FAILED, out)
+        self.assert_proof_failed(out, "each commit changes upstream files as before",
+                                 "core/Foo.kt added now, not before")
+        self.assert_proof_failed(out, "every other path is the new release's",
+                                 "core/Foo.kt: differs from the new release")
+
+    def test_a_resolution_that_drops_an_upstream_line_fails_per_commit_too(self):
+        self.port("start", T45)
+        dropped = self.settings_45.replace("pluginManagement {}\n", "")
+        self.resolve_settings(dropped.replace(ANCHOR, f"{ANCHOR}\n{HOOK_LINE}"))
+        code, out = self.port("continue")
+        self.assertEqual(code, ExitCode.FAILED, out)
+        self.assert_proof_failed(out, "each commit changes upstream files as before",
+                                 "removed now, not before: 'pluginManagement {}'")
+        self.assert_proof_failed(out, "upstream files carry exactly our lines",
+                                 "loses upstream lines")
 
     def test_a_remembered_wrong_resolution_is_shown_and_still_fails(self):
         self.port("start", T45)
@@ -348,11 +431,45 @@ class ConflictTest(PortTest):
 
         code, out = self.port("start", T45)  # rerere replays the wrong resolution, unstaged
         self.assertEqual(code, ExitCode.CONFLICT, out)
-        self.assertIn("settings.gradle.kts   (rerere filled it in: read it)", out)
+        self.assertIn("settings.gradle.kts   (rerere filled it in: read it; if it is wrong, "
+                      "`git rerere forget settings.gradle.kts` first", out)
         self.git("add", "settings.gradle.kts")
         code, out = self.port("continue")
         self.assertEqual(code, ExitCode.FAILED, out)
         self.assertIn("Files a remembered resolution (rerere) resolved", out)
+
+    def test_a_corrected_remembered_resolution_is_remembered_once_forgotten(self):
+        right = self.settings_45.replace(ANCHOR, f"{ANCHOR}\n{HOOK_LINE}")
+        wrong = SETTINGS_44.replace(ANCHOR, f"{ANCHOR}\n{HOOK_LINE}")
+        self.port("start", T45)
+        self.resolve_settings(wrong)
+        self.port("continue")
+        self.port("abort")
+        code, out = self.port("start", T45)
+        self.assertEqual(code, ExitCode.CONFLICT, out)
+        self.assertEqual((self.work / "settings.gradle.kts").read_text(), wrong)
+        self.git("rerere", "forget", "settings.gradle.kts")  # as the output and the doc say
+        self.resolve_settings(right)
+        code, out = self.port("continue")
+        self.assertEqual(code, ExitCode.DONE, out)
+        self.port("abort")
+        code, out = self.port("start", T45)
+        self.assertEqual(code, ExitCode.CONFLICT, out)
+        self.assertEqual((self.work / "settings.gradle.kts").read_text(), right)
+
+    def test_abort_with_an_unreadable_state_file_names_the_branch_left(self):
+        self.port("start", T45)
+        (self.work / ".git" / "grnetlab-port" / "state.json").write_text("{not json")
+        code, out = self.port("abort")
+        self.assertEqual(code, ExitCode.DONE, out)
+        self.assertIn("unreadable", out)
+        self.assertEqual(self.git("symbolic-ref", "--short", "HEAD"), PORT_BRANCH)
+        self.assertIn(f"the local branch(es) {PORT_BRANCH} stay: `git switch {RELEASE}`, then "
+                      f"`git branch -D {PORT_BRANCH}` before the next `start`", out)
+        self.git("switch", "-q", RELEASE)  # the commands it names work
+        self.git("branch", "-D", PORT_BRANCH)
+        code, out = self.port("start", T45)
+        self.assertEqual(code, ExitCode.CONFLICT, out)
 
     def test_abort_puts_everything_back(self):
         self.port("start", T45)
@@ -387,6 +504,7 @@ class PreflightTest(PortTest):
         self.assertEqual(code, ExitCode.CANNOT_RUN, out)
         self.assertIn("settings.gradle.kts: gone from the new release (renamed to settings.gradle",
                       out)
+        self.assertIn("(PORT-ROUTINE.md, 'A hook file upstream renamed')", out)
         self.assertIsNone(self.state())
         self.assertEqual(self.git("branch", "--list", PORT_BRANCH), "")
 
@@ -404,6 +522,7 @@ class PreflightTest(PortTest):
         code, out = self.port("start", T45)
         self.assertEqual(code, ExitCode.CANNOT_RUN, out)
         self.assertIn("CLAUDE.md: the new release has a file in our own paths", out)
+        self.assertIn("(PORT-ROUTINE.md, 'A file upstream adds in our own paths')", out)
 
     def test_a_merge_commit_in_the_series_is_refused(self):
         self.make_series()
@@ -640,6 +759,18 @@ class RetireTest(PortTest):
         self.assertIn("retired: hook-h1", out)
         message = self.git("log", "-1", "--format=%B", PORT_BRANCH)
         self.assertIn("Retired: hook-h1 (upstream 45 has it)", message)
+
+    def test_a_commit_that_needs_a_retired_one_is_named(self):
+        self.make_series()
+        self.commit("feature: a-core uses X\n\nPatch: a-core-x",
+                    **{"grnetlab/lab/x/X.kt": "class X(val a: A)\n"})
+        self.git("push", "-q", "origin", RELEASE)
+        self.make_45()
+        code, out = self.port("start", T45, "--retire", "lab-x=dropped")
+        self.assertEqual(code, ExitCode.CANNOT_RUN, out)
+        self.assertIn("feature: a-core uses X does not apply where the plan puts it (it changes "
+                      "what a retired commit changed: retire its Patch id too", out)
+        self.assertIsNone(self.state())
 
     def test_retire_names_an_id_of_the_series(self):
         self.make_series()
