@@ -52,6 +52,9 @@ class Report:
         for heading, lines in self.sections:
             out.append(f"\n{heading} (report, not a gate):")
             out.extend(f"  {line}" for line in lines)
+        for heading, text in self.details:
+            out.append(f"\n{heading}:")
+            out.extend(f"  {line}" for line in text.splitlines())
         return "\n".join(out) + "\n"
 
     def markdown(self) -> str:
