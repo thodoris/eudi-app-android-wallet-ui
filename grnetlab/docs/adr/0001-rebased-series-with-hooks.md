@@ -108,3 +108,11 @@ rather than shell, so its proofs are tested on throwaway repositories like the g
 - git's behaviour is fixed for each run (no autosquash, no moving other branches, `rerere` on
   without staging a replayed resolution), and a dry run works in a throwaway clone, so its
   remembered resolutions never reach a real port.
+- **Upstream's code in CI.** A `port/` branch is built with the debug signing key on disk
+  (`DEBUG_KEYSTORE_B64`), before anyone here has read the new release: its merge into
+  `grnetlab/<version>` builds the same code with the same key anyway, and the APK is needed for
+  the phone check before that merge. The drift job builds upstream's `main` with a read-only
+  token, no secrets and no Gradle cache saved by setup-gradle; code in it could still write
+  Actions cache entries through the runner's own token, which later builds with the key read.
+  Accepted: the code is the European Commission's reference wallet, which the fork builds at
+  every port anyway, and the key is only the debug signing key of the maintainer's own builds.

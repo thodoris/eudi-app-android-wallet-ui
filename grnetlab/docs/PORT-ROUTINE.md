@@ -105,7 +105,9 @@ also show upstream's old text.
    so at a conflict `grnetlab/tools/` is usually not in the working tree.
 
 A file marked "rerere filled it in" was resolved from git's memory of an earlier resolution:
-read it before `git add`. The proofs then check the resolution.
+read it before `git add`. The proofs then check the resolution. If it is wrong, run
+`git rerere forget <file>` before correcting it: git does not record a change to a resolution
+it filled in, and would bring the wrong one back at every `start`.
 
 When no file is in conflict, the output shows git's own words. A commit that became empty
 means upstream already has the change: do not skip it. Run
@@ -127,7 +129,8 @@ No port commit is made, and the output ends with the next step. Each FAIL names 
 the file.
 - A wrong conflict resolution (the usual cause): run the copy's `abort`, then `start` again. At
   the conflict git fills in the earlier resolution from its memory, marked "rerere filled it
-  in": correct it before `git add`; git then remembers the corrected one.
+  in": run `git rerere forget <file>`, correct the file, then `git add` it. Without the forget,
+  git keeps the wrong resolution and brings it back at every `start`.
 - Upstream took some lines of a hook but not all: the right resolution keeps upstream's line,
   so ours is "added before, not now". Run the copy's `abort`, `start` again with
   `--retire <the hook's Patch id>=upstream took part of it`, and after the port commit add the
