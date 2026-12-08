@@ -255,6 +255,68 @@ class GuardTest(unittest.TestCase):
         _, out = self.guard(only="G1")
         self.assertIn("budget 2", out)
 
+    def test_g1_hook_marked_in_keeps_its_marker(self):
+        text = UPSTREAM_FILES["settings.gradle.kts"].replace(
+            'rootProject.name = "EUDI Wallet"\n',
+            'rootProject.name = "EUDI Wallet"\napply(from = "x") // grnetlab:H1\n')
+        toml = PATHS_TOML.replace('status = "planned"', 'status = "in"')
+        self.repo.commit(**{"grnetlab__upstream-paths_toml": toml, "settings.gradle_kts": text})
+        _, out = self.guard(only="G1")
+        self.assertEqual(self.status("G1", out), "PASS", out)
+        # A port that resolves the hook's conflict to upstream's side leaves the file unchanged.
+        self.repo.commit(**{"settings.gradle_kts": UPSTREAM_FILES["settings.gradle.kts"]})
+        _, out = self.guard(only="G1")
+        self.assertEqual(self.status("G1", out), "FAIL", out)
+        self.assertIn("settings.gradle.kts: H1 is marked in, but no line has its marker grnetlab:H1", out)
+
+    def test_g1_hook_upstream_took_passes_once_its_entries_leave_the_list(self):
+        text = UPSTREAM_FILES["settings.gradle.kts"].replace(
+            'rootProject.name = "EUDI Wallet"\n',
+            'rootProject.name = "EUDI Wallet"\napply(from = "x") // grnetlab:H1\n')
+        toml = PATHS_TOML.replace('status = "planned"', 'status = "in"')
+        self.repo.commit(**{"grnetlab__upstream-paths_toml": toml, "settings.gradle_kts": text})
+        # A port retired the hook (--retire): its file is upstream's again, the list still has it.
+        self.repo.commit(**{"settings.gradle_kts": UPSTREAM_FILES["settings.gradle.kts"]})
+        _, out = self.guard(only="G1")
+        self.assertEqual(self.status("G1", out), "FAIL", out)
+        self.assertIn("upstream took the hook and the port retired it (remove its entries from "
+                      "upstream-paths.toml)", out)
+        start, end = toml.index("[[hook]]"), toml.index("[[edit]]")
+        self.repo.commit(**{"grnetlab__upstream-paths_toml": toml[:start] + toml[end:]})
+        _, out = self.guard(only="G1")
+        self.assertEqual(self.status("G1", out), "PASS", out)
+
+    def test_g1_hook_marked_in_before_its_commit_says_to_mark_it_planned(self):
+        # On a feat/ branch, the list may mark a hook in before the commit that adds its lines.
+        toml = PATHS_TOML.replace('status = "planned"', 'status = "in"')
+        self.repo.commit(**{"grnetlab__upstream-paths_toml": toml})
+        _, out = self.guard(only="G1")
+        self.assertEqual(self.status("G1", out), "FAIL", out)
+        self.assertIn("its commit is not there yet (mark it planned until then)", out)
+
+    def test_g1_hook_marked_in_with_only_another_hooks_marker_fails(self):
+        text = UPSTREAM_FILES["settings.gradle.kts"].replace(
+            'rootProject.name = "EUDI Wallet"\n',
+            'rootProject.name = "EUDI Wallet"\napply(from = "x") // grnetlab:H10\n')
+        toml = PATHS_TOML.replace('status = "planned"', 'status = "in"')
+        self.repo.commit(**{"grnetlab__upstream-paths_toml": toml, "settings.gradle_kts": text})
+        _, out = self.guard(only="G1")
+        self.assertIn("settings.gradle.kts: H1 is marked in, but no line has its marker grnetlab:H1", out)
+
+    def test_g1_hook_marked_in_whose_file_is_missing_fails(self):
+        toml = PATHS_TOML.replace('status = "planned"', 'status = "in"').replace(
+            'path = "settings.gradle.kts"', 'path = "gone.gradle.kts"')
+        self.repo.commit(**{"grnetlab__upstream-paths_toml": toml})
+        _, out = self.guard(only="G1")
+        self.assertEqual(self.status("G1", out), "FAIL", out)
+        self.assertIn("gone.gradle.kts: H1 is marked in, but the file is missing", out)
+
+    def test_g1_planned_hook_needs_no_marker(self):
+        self.repo.commit(grnetlab__x__README_md="ours\n")
+        _, out = self.guard(only="G1")
+        self.assertEqual(self.status("G1", out), "PASS", out)
+        self.assertNotIn("marked in", out)
+
     def test_g1_edit_within_budget_passes(self):
         self.repo.commit(_gitignore="build/\n.kotlin/*\n.env\n")
         _, out = self.guard(only="G1")
