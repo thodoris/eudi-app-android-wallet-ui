@@ -30,6 +30,7 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
 | `main` | Mirror of upstream `main`, unchanged |
 | `grnetlab/<release>` | One upstream release tag plus our short series of commits; a new branch for each upstream release, made by rebasing the series onto it. Old branches stay. |
 | `feat/<topic>` | Work in progress, merged into the current `grnetlab/<release>` by pull request (rebase) |
+| `port/<release>` | A port in progress: our series moved onto a new upstream release by the port routine ([grnetlab/docs/PORT-ROUTINE.md](../grnetlab/docs/PORT-ROUTINE.md)), merged into the new `grnetlab/<release>` by the maintainer |
 
 Our changes are always `git log --oneline <upstream tag>..grnetlab/<release>`. Everything of
 ours lives in `grnetlab/`, `app/src/grnetlab/`, `app/src/testGrnetlab/` and a few small marked

@@ -162,8 +162,9 @@ upstream:
 - `[[hook]]` and `[[edit]]`: the only upstream files we may change, with budgets (a hook that
   spans several files has one entry per file);
 - `[[watch]]`: upstream files and folders our work depends on, each with what of ours depends
-  on it (`ours`). A port and the weekly drift job report the ones that changed between the two
-  releases: a report to read, not a gate. The build and tests of the port branch are the gate.
+  on it (`ours`). A port (and the weekly drift job, planned) reports the ones that changed
+  between the two releases: a report to read, not a gate. The build and tests of the port
+  branch are the gate (CI on `port/` branches: planned).
 
 Any other path outside our folders is an upstream file and must not change (check G1).
 
