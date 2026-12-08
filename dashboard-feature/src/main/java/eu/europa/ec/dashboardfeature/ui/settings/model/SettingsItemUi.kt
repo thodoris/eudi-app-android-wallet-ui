@@ -30,5 +30,6 @@ enum class SettingsMenuItemType(val itemId: String) {
     DC_API("dcApiId"),
     RETRIEVE_LOGS("retrieveLogsId"),
     CHANGELOG("changelogId"),
+    VARIANT_SETUP("variantSetupId"), // grnetlab:H5 a variant's setup screen
     RESET_WALLET("resetWalletId"),
 }

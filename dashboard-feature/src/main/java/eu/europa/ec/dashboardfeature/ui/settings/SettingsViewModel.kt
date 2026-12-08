@@ -278,6 +278,9 @@ class SettingsViewModel(
             }
 
             SettingsMenuItemType.RESET_WALLET -> setEffect { Effect.ShowBottomSheet }
+            SettingsMenuItemType.VARIANT_SETUP -> settingsInteractor.getVariantSetupRoute()?.let { // grnetlab:H5
+                setEffect { Effect.Navigation.SwitchScreen(screenRoute = it) }
+            }
         }
     }
 

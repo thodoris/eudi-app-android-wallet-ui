@@ -38,6 +38,7 @@ import eu.europa.ec.uilogic.component.wrap.SwitchDataUi
 interface SettingsInteractor : BiometricInteractor {
     fun getAppVersion(): String
     fun getChangelogUrl(): String?
+    fun getVariantSetupRoute(): String? = null // grnetlab:H5 a variant's setup screen, if any
     fun retrieveLogFileUris(): ArrayList<Uri>
     suspend fun getSettingsItemsUi(changelogUrl: String?): List<SettingsItemUi>
     suspend fun toggleBiometricsAuthentication()
