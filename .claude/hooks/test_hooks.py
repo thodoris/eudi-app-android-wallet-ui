@@ -515,8 +515,8 @@ class Settings(unittest.TestCase):
         # While a port's move is stopped, the working tree has no .claude/hooks/ (the port's
         # proofs check the result); a missing script must not block every tool and the stop.
         # The SKIP line reaches the user as systemMessage; session-start's plain text goes to the
-        # session's context instead, and config-change has no way to show it (it discards
-        # systemMessage).
+        # session's context instead, and config-change has no way to show it (Claude Code's
+        # hooks reference, ConfigChange: it "discards `systemMessage` and `continue`").
         with tempfile.TemporaryDirectory() as tmp:
             for shell, name, run in self.run_commands(Path(tmp)):
                 with self.subTest(shell=shell, hook=name):
