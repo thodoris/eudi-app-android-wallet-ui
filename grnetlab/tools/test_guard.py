@@ -151,6 +151,25 @@ class GuardTest(unittest.TestCase):
                 return parts[0]
         self.fail(f"{check} not in output:\n{output}")
 
+    # --- the default base ---
+    def test_default_base_is_the_newest_release_branch(self):
+        os.chdir(self.repo.root)
+        for version in ("2026.12.9", "2026.12.44", "2026.12.44-old"):
+            self.repo.git("update-ref", f"refs/remotes/origin/grnetlab/{version}", self.release)
+        self.assertEqual(guard.default_base(), "origin/grnetlab/2026.12.44")
+
+    def test_default_base_on_a_port_branch_is_its_upstream_release_tag(self):
+        os.chdir(self.repo.root)
+        self.repo.git("update-ref", "refs/remotes/origin/grnetlab/2026.12.44", self.release)
+        self.repo.git("checkout", "-q", "-b", "port/2026.12.45")
+        with self.assertRaisesRegex(guard.GuardError, "no upstream release tag"):
+            guard.default_base()
+        tag = "Wallet/Demo_Version=2026.12.45-Demo_Build=45"
+        self.repo.git("tag", tag, self.upstream)
+        self.repo.git("tag", "grnetlab/2026.12.45-r1", self.release)  # nearer, not a release tag
+        self.repo.commit()
+        self.assertEqual(guard.default_base(), tag)
+
     # --- G1 ---
     def test_g1_our_folder_passes(self):
         self.repo.commit(grnetlab__x__README_md="ours\n")
