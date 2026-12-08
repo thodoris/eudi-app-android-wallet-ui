@@ -128,14 +128,20 @@ Hook rules (check G1):
 ## Upstream paths
 [`upstream-paths.toml`](../upstream-paths.toml) is the single list of where our work meets
 upstream:
-- `base_tag`, `base_commit_id`: the upstream release under our series;
 - `[own]`: our own paths, our folders included;
 - `[[hook]]` and `[[edit]]`: the only upstream files we may change, with budgets (a hook that
   spans several files has one entry per file);
-- `[[watch]]`: upstream files and folders our work depends on, with their git object id at the
-  base. When one changes at a port, a commit must acknowledge it before the port finishes.
+- `[[watch]]`: upstream files and folders our work depends on, each with what of ours depends
+  on it (`ours`). A port and the weekly drift job report the ones that changed between the two
+  releases: a report to read, not a gate. The build and tests of the port branch are the gate.
 
 Any other path outside our folders is an upstream file and must not change (check G1).
+
+The upstream release under our series is in [`upstream-base.toml`](../upstream-base.toml)
+(`base_tag`, `base_commit_id`), on its own so that port commits fold into one. Only the port
+commit changes it ([PORT-ROUTINE.md](PORT-ROUTINE.md)). The guard (G1), the app build (the
+version name) and the port routine read it. The guard refuses the two keys in
+`upstream-paths.toml`.
 
 ## Patterns
 Follow upstream's patterns; these files show them:
