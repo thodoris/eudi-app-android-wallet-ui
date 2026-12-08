@@ -25,7 +25,9 @@ what is not built.
   version name `<upstream version>-grnetlab`), declared only in the app module by our plugin
   `grnetlab.app` (hook H2). Every library module falls back to upstream's `demo` flavour, so
   upstream's demo classes and resources are used without copies. Upstream's `demo` and `dev`
-  variants stay exactly upstream's. Our adapter and screen modules join the flavour by
+  variants stay exactly upstream's. In the app module, `grnetlab.app` turns compiler warnings
+  into errors in the Kotlin tasks of our flavour only (S1); they compile only our code, since
+  upstream's app module has no Kotlin. Our adapter and screen modules join the flavour by
   themselves.
 - Hook H1 includes our build logic (`grnetlab/build-logic`: our plugins) and applies
   `grnetlab/gradle/settings.gradle.kts`, which includes our modules, found by folder (ADR-0004).
@@ -167,7 +169,7 @@ Our code is stricter than some upstream code (rule G5): constructor injection on
 | G6 | Changed code comes with changed or new tests | guard | Phase 0.5 |
 | G7 | No secrets | pre-commit hooks, in CI on our paths | Phase 0.5 |
 | G8 | The three kinds of change only the maintainer merges (ruleset bypass), not by themselves (see ADR-0003, Consequences) | guard, run from the base branch | Phase 0.5 |
-| S1 | detekt (with its ktlint rules) on our Kotlin; no compiler warnings in our modules | `grnetlab/tools/detekt.sh` (configuration `grnetlab/quality/detekt.yml`); compiler, warnings as errors (our build logic) | Phase 0.5 / 1 |
+| S1 | detekt (with its ktlint rules) on our Kotlin; no compiler warnings in our modules | `grnetlab/tools/detekt.sh` (configuration `grnetlab/quality/detekt.yml`); compiler, warnings as errors (our build logic: our modules, and our flavour's Kotlin in the app module) | Phase 0.5 / 1 |
 | A1 | Core modules depend on no Android, upstream or wallet-core code | compiler, our build logic | Phase 1 |
 | A2 | Adapters never use upstream screen code (`eu.europa.ec.*feature`) | guard | Phase 1 |
 | A3 | Dependency directions; `when (profile)` only in wiring | our build logic; Konsist tests (later) | Phase 1 |
