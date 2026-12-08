@@ -165,9 +165,14 @@ class GuardTest(unittest.TestCase):
         with self.assertRaisesRegex(guard.GuardError, "no upstream release tag"):
             guard.default_base()
         tag = "Wallet/Demo_Version=2026.12.45-Demo_Build=45"
-        self.repo.git("tag", tag, self.upstream)
-        self.repo.git("tag", "grnetlab/2026.12.45-r1", self.release)  # nearer, not a release tag
+        new_release = self.repo.commit("upstream release 45")
+        self.repo.git("tag", tag, new_release)
         self.repo.commit()
+        self.repo.git("tag", "grnetlab/2026.12.45-r1")  # nearer HEAD, but not a release tag
+        with self.assertRaisesRegex(guard.GuardError, "a port is in progress"):
+            guard.default_base()  # the base file still names the old release
+        self.repo.commit("port: the series onto 45\n\nPatch: upstream-base\n",
+                         **{"grnetlab__upstream-base_toml": BASE_TOML.format(base=new_release)})
         self.assertEqual(guard.default_base(), tag)
 
     # --- G1 ---
