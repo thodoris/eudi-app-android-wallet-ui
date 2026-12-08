@@ -18,6 +18,8 @@ package gr.grnet.eudiwallet.keyprotection
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class KeyProtectionRuleTest {
     private fun placement(declared: Boolean, latest: StrongBoxCheckResult?) =
@@ -48,5 +50,22 @@ class KeyProtectionRuleTest {
     @Test
     fun `before any check has finished the keys go to the TEE`() {
         assertEquals(KeyPlacement.TEE, placement(declared = true, latest = null))
+    }
+
+    @Test
+    fun `the start gate waits only on a phone that declares StrongBox and has no result`() {
+        assertTrue(KeyProtectionRule.waitsAtStart(KeyProtectionState(strongBoxDeclared = true, latestResult = null)))
+        StrongBoxCheckResult.entries.forEach { latest ->
+            assertFalse(
+                KeyProtectionRule.waitsAtStart(KeyProtectionState(strongBoxDeclared = true, latestResult = latest)),
+                "latest $latest",
+            )
+        }
+        (StrongBoxCheckResult.entries + null).forEach { latest ->
+            assertFalse(
+                KeyProtectionRule.waitsAtStart(KeyProtectionState(strongBoxDeclared = false, latestResult = latest)),
+                "not declared, latest $latest",
+            )
+        }
     }
 }
