@@ -1,6 +1,6 @@
 # 0001. A rebased series on each upstream release, with a few hooks
 
-- Status: accepted
+- Status: accepted; updated 2026-12-06 and 2026-12-08 (at the end)
 - Date: 2026-12-06 (the approach dates from the fork's start, 2026-12-05)
 
 ## Context
@@ -24,8 +24,7 @@
 - A port proves itself (Phase 2 of the plan, `grnetlab/tools/port.sh`): the series is tidied
   first and the tidy is proven to change nothing; after the move, our own files must be
   byte-identical, every `Patch:` id must survive, each hook's change is compared before and after
-  ("diff of diffs"), and every changed watched path must be acknowledged. (Changed by the
-  update of 2026-12-08 below.)
+  ("diff of diffs"), and every changed watched path must be acknowledged.
 - A weekly job moves the series onto upstream `main` in CI to warn early; it never pushes.
 - Hooks are planned as permanent: upstream may build its own equivalent, and then the hook
   leaves the series.
