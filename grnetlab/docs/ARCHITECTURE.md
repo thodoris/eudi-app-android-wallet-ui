@@ -5,10 +5,10 @@ own architecture is described in its [README](../../README.md) and [wiki](../../
 covers only what this fork adds. Decisions are in [adr/](adr/); commit and PR rules in
 [COMMITS.md](COMMITS.md).
 
-**State (2026-12-08):** the flavour `grnetlab`, our build rules, hooks H1 to H5, the wiring
-point, the first platform modules and the port routine exist; the only profile is "Upstream
-demo", which changes nothing. This file describes the structure every change must follow from
-the first module on. "Planned" marks what is not built.
+**State (2026-12-09):** the flavour `grnetlab`, our build rules, hooks H1 to H5, the wiring
+point, the first platform modules, key protection (ADR-0006) and the port routine exist; the
+only profile is "Upstream demo", which changes nothing. This file describes the structure every
+change must follow from the first module on. "Planned" marks what is not built.
 
 ## Principles
 1. **Upstream stays upstream.** Upstream's code and its `demo` configuration compile unchanged.
@@ -105,8 +105,18 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
   Built: `ProfileStorageImpl` (SharedPreferences, `commit()`), `ProfileWalletCoreConfig`,
   `CauseLoggingWalletCoreLogController` (Wallet Core's errors logged with their causes,
   ADR-0005) and `upstreamAdapterModule`, which binds the active profile and replaces upstream's
-  `WalletCoreConfig` and `WalletCoreLogController`.
-- Planned: `:grnetlab-setup-feature`: the setup screen, the Settings entry, the diagnostics card.
+  `WalletCoreConfig` (upstream's under the active profile, under key protection) and
+  `WalletCoreLogController`.
+- `:grnetlab-key-protection-core` (ADR-0006): where wallet-core makes its keys (the rule), the
+  StrongBox check's results and the rules of its stored record, the start gate's wait rule.
+- `:grnetlab-key-protection-adapter` (ADR-0006): the StrongBox check (`StrongBoxCheckImpl`, on
+  multipaz as wallet-core makes its keys), its record on the phone, `TeeDpopSecureArea`,
+  `KeyProtectionWalletCoreConfig` and `keyProtectionAdapterModule`. Our one `WalletCoreConfig`
+  binding has three layers: key protection around the profile around upstream's.
+- `:grnetlab-setup-feature`: our platform screens. Built: the start gate
+  (`StartGateSplashInteractor`, which replaces upstream's `SplashInteractor` binding:
+  key protection's first-start wait, ADR-0006). Planned: the setup screen, the Settings entry,
+  the diagnostics card.
 
 Pilots, derived features and lab follow the same rule: a core part and, only if they touch
 upstream or wallet-core, an adapter part.
@@ -136,7 +146,8 @@ H3 loads them after upstream's; upstream's demo and dev name no contribution. A 
 (navigation graphs, Settings entries) have an explicit order and names; our routes start with
 `GRNETLAB_`. The composition test (A5, `CompositionTest` in `app/src/testGrnetlab/`) starts the
 graph through upstream's `setupKoin` with H3, checks that our modules are loaded and resolve, and
-lists the exact upstream bindings we replace (now `WalletCoreConfig` and `WalletCoreLogController`);
+lists the exact upstream bindings we replace (now `WalletCoreConfig`, `WalletCoreLogController`
+and `SplashInteractor`);
 any other fails it.
 
 ## Extension points in upstream code (hooks)

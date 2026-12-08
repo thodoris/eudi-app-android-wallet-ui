@@ -17,9 +17,14 @@
 package gr.grnet.eudiwallet.app
 
 import android.app.Application
+import eu.europa.ec.businesslogic.config.ConfigLogic
 import eu.europa.ec.businesslogic.controller.storage.PrefsController
 import eu.europa.ec.corelogic.config.WalletCoreConfig
+import eu.europa.ec.corelogic.controller.WalletCoreDocumentsController
 import eu.europa.ec.corelogic.controller.WalletCoreLogController
+import eu.europa.ec.startupfeature.interactor.SplashInteractor
+import gr.grnet.eudiwallet.keyprotection.adapter.config.KeyProtectionWalletCoreConfig
+import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
 import org.junit.After
@@ -49,7 +54,12 @@ import kotlin.reflect.KClass
  * module list are internal to assembly-logic, so they are reached by their JVM names; a port
  * that renames them fails here. As in upstream's own graph test, the wallet's Application is
  * replaced by a plain one, and the encrypted preferences, which need the Android Keystore, by
- * an inert stand-in.
+ * an inert stand-in. Our start gate makes upstream's splash interactor from upstream's own
+ * bindings; two of them, the documents controller and ConfigLogic, lead to upstream's database
+ * (SQLCipher's native library) and to its configuration's preference reads. Upstream's own graph
+ * test (TestKoinGraphResolution) resolves those with an in-memory database and preferences, which
+ * this module cannot build (Room is not on its compile classpath), so here they are inert
+ * stand-ins: the test resolves our wiring of upstream's interactor, not upstream's graph.
  */
 @OptIn(KoinInternalApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -61,7 +71,13 @@ class CompositionTest {
     fun start() {
         val setupKoin = assembly.getMethod("setupKoin", Application::class.java)
         koin = (setupKoin.invoke(null, RuntimeEnvironment.getApplication()) as KoinApplication).koin
-        loadKoinModules(module { single<PrefsController> { inert() } })
+        loadKoinModules(
+            module {
+                single<PrefsController> { inert() }
+                factory<WalletCoreDocumentsController> { inert() }
+                single<ConfigLogic> { inert() }
+            },
+        )
     }
 
     @After
@@ -71,8 +87,11 @@ class CompositionTest {
 
     @Test
     fun hookH3LoadsOurModulesAfterUpstreams() {
-        assertTrue(koin.get<WalletCoreConfig>() is ProfileWalletCoreConfig)
+        val config = koin.get<WalletCoreConfig>()
+        assertTrue(config is KeyProtectionWalletCoreConfig)
+        assertTrue((config as KeyProtectionWalletCoreConfig).inner is ProfileWalletCoreConfig)
         assertTrue(koin.get<WalletCoreLogController>() is CauseLoggingWalletCoreLogController)
+        assertTrue(koin.get<SplashInteractor>() is StartGateSplashInteractor)
     }
 
     @Test
@@ -112,6 +131,7 @@ class CompositionTest {
         val ALLOWED_REPLACEMENTS: Set<Pair<KClass<*>, Qualifier?>> = setOf(
             WalletCoreConfig::class to null,
             WalletCoreLogController::class to null,
+            SplashInteractor::class to null,
         )
 
         /**
