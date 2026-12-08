@@ -25,6 +25,7 @@ import contextlib
 import importlib.util
 import io
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -338,6 +339,52 @@ class ConflictTest(PortTest):
         self.assertIn("loses upstream lines", out)
         self.assertNotEqual(self.state().phase, "committed")
         self.assertEqual(self.git("log", "-1", "--format=%s", PORT_BRANCH), "lab: x")
+
+    # Each proof's wiring in steps.py, end to end: one wrong move, and that proof's own FAIL.
+
+    def assert_proof_failed(self, out: str, proof: str, note: str) -> None:
+        self.assertRegex(out, rf"FAIL +{re.escape(proof)}\n( +- .*\n)*? +- .*{re.escape(note)}")
+
+    def test_a_skipped_commit_fails_the_count_and_the_patch_ids(self):
+        self.port("start", T45)
+        self.git("rebase", "--skip")  # drops the hook commit; git applies the rest
+        code, out = self.port("continue")
+        self.assertEqual(code, ExitCode.FAILED, out)
+        self.assert_proof_failed(out, "one commit for one commit", "a commit was dropped or added")
+        self.assert_proof_failed(out, "every Patch id survived", "lost: hook-h1")
+        self.assertNotEqual(self.state().phase, "committed")
+
+    def test_a_file_of_ours_added_in_a_resolution_fails_our_files_proof(self):
+        self.port("start", T45)
+        self.write({"grnetlab/x.txt": "not in the series\n"})
+        self.git("add", "grnetlab/x.txt")
+        self.resolve_settings(self.settings_45.replace(ANCHOR, f"{ANCHOR}\n{HOOK_LINE}"))
+        code, out = self.port("continue")
+        self.assertEqual(code, ExitCode.FAILED, out)
+        self.assert_proof_failed(out, "our own files are byte-identical", "grnetlab/x.txt added")
+
+    def test_an_unlisted_upstream_file_changed_in_a_resolution_fails_two_proofs(self):
+        self.port("start", T45)
+        self.write({"core/Foo.kt": "class Foo(val changed: Int)\n"})
+        self.git("add", "core/Foo.kt")
+        self.resolve_settings(self.settings_45.replace(ANCHOR, f"{ANCHOR}\n{HOOK_LINE}"))
+        code, out = self.port("continue")
+        self.assertEqual(code, ExitCode.FAILED, out)
+        self.assert_proof_failed(out, "each commit changes upstream files as before",
+                                 "core/Foo.kt added now, not before")
+        self.assert_proof_failed(out, "every other path is the new release's",
+                                 "core/Foo.kt: differs from the new release")
+
+    def test_a_resolution_that_drops_an_upstream_line_fails_per_commit_too(self):
+        self.port("start", T45)
+        dropped = self.settings_45.replace("pluginManagement {}\n", "")
+        self.resolve_settings(dropped.replace(ANCHOR, f"{ANCHOR}\n{HOOK_LINE}"))
+        code, out = self.port("continue")
+        self.assertEqual(code, ExitCode.FAILED, out)
+        self.assert_proof_failed(out, "each commit changes upstream files as before",
+                                 "removed now, not before: 'pluginManagement {}'")
+        self.assert_proof_failed(out, "upstream files carry exactly our lines",
+                                 "loses upstream lines")
 
     def test_a_remembered_wrong_resolution_is_shown_and_still_fails(self):
         self.port("start", T45)
