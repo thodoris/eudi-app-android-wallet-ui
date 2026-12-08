@@ -252,7 +252,24 @@ def check_g1(ch: Change) -> Result:
             continue
         for kind, entry in allowed[path]:
             check_budget(ch, r, path, kind, entry)
+    check_hooks_in(ch, r)
     return r
+
+
+def check_hooks_in(ch: Change, r: Result) -> None:
+    """Each hook marked `in` keeps its marker in its file. A hook whose lines were all lost (a
+    conflict resolved to upstream's side at a port, a revert) leaves its file unchanged, so the
+    checks above never see it; this one does, for every hook alike."""
+    for entry in ch.config.get("hook", []):
+        if entry.get("status") != "in":
+            continue
+        name, path = entry["id"], entry["path"]
+        text = ch.show(ch.head, path)
+        if text is None:
+            r.fail(f"{path}: {name} is marked in, but the file is missing")
+        elif not re.search(rf"grnetlab:{re.escape(name)}\b", text):
+            r.fail(f"{path}: {name} is marked in, but no line has its marker grnetlab:{name} "
+                   "(its lines were lost, or mark it planned in upstream-paths.toml)")
 
 
 def check_budget(ch: Change, r: Result, path: str, kind: str, entry: dict) -> None:
