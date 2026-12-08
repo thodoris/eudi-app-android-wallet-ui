@@ -42,7 +42,9 @@
 - Hook H2 names `grnetlab.app` in the app's `plugins { }`, after upstream's recipe. It adds the
   flavour `grnetlab` (dimension `contentType`, falling back to `demo`; app ID
   `gr.grnet.eudiwallet.lab`; version name `<upstream version>-grnetlab` from `base_tag`), and
-  adds every adapter and screen module of ours to it (`grnetlabImplementation`).
+  adds every adapter and screen module of ours to it (`grnetlabImplementation`). Since
+  2026-12-08 it also gives the flavour's unit tests upstream's test helpers
+  (`testGrnetlabImplementation(project(":test-logic"))`), as upstream's module tests have them.
 - `grnetlab/build-logic` also holds three plugins for our modules, `grnetlab.core`,
   `grnetlab.adapter` and `grnetlab.feature`. A module applies upstream's recipe first, then ours:
   ```kotlin

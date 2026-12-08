@@ -1,6 +1,6 @@
 # 0001. A rebased series on each upstream release, with a few hooks
 
-- Status: accepted; updated 2026-12-06 and 2026-12-08 (at the end)
+- Status: accepted; updated 2026-12-06 and twice 2026-12-08 (at the end)
 - Date: 2026-12-06 (the approach dates from the fork's start, 2026-12-05)
 
 ## Context
@@ -65,6 +65,7 @@ routine pull request:
   `SettingsViewModel.kt` 3 (one `when` branch emitting upstream's `SwitchScreen` effect).
 
 A missing H1 or H2 breaks the build; a missing H3 or H4 fails the composition test (Phase 1).
+(For H4 and every other hook, replaced by G1's marker check: update of 2026-12-08, at the end.)
 No separate test per hook: G1 checks each hook's marker, size and place, and that its anchor is
 still exactly one line of the file with a block of the hook next to it.
 
@@ -116,3 +117,22 @@ rather than shell, so its proofs are tested on throwaway repositories like the g
   Actions cache entries through the runner's own token, which later builds with the key read.
   Accepted: the code is the European Commission's reference wallet, which the fork builds at
   every port anyway, and the key is only the debug signing key of the maintainer's own builds.
+
+## Update 2026-12-08: H4 and H5 as built (Phase 3); how a lost hook fails
+- **H4** (`MainActivity.kt`, 1 line of 4): after `featureIssuanceGraph(it)`, each contribution's
+  `graphs(navController)` (H3's contract, empty by default), with the full name of
+  `appContributions` so that no import line is added.
+- **H5** (1 + 1 + 3 lines, the budgets 2, 2 and 3): `VARIANT_SETUP("variantSetupId")` after
+  `CHANGELOG`; `fun getVariantSetupRoute(): String? = null` after `getChangelogUrl()`; in
+  `SettingsViewModel`, a branch that emits `SwitchScreen(route)` when the route is not null.
+  Upstream's interactor lists no such item, so demo and dev do not change. The names are neutral,
+  so the hook can be offered upstream. Kept, not dropped: without it the only ways in are a
+  launcher shortcut or a second activity, and both need a hook in upstream's link handling and
+  cannot use upstream's PIN screen.
+- **A lost hook:** G1 now fails each hook marked `in` whose file has no line with its marker
+  `grnetlab:H<n>` (or whose file is gone). A hook whose lines were all lost at a port (a conflict
+  resolved to upstream's side) leaves its file unchanged, so the budget, marker and anchor checks
+  never saw it. This replaces the composition test planned for H4: a Robolectric start of
+  `MainActivity` might do it (not verified) but costs far more. A broken hook still fails the
+  build or a test (H5: `SettingsHookTest`, which drives upstream's `SettingsViewModel`); a broken
+  H4 shows on the phone with the first screen it brings.

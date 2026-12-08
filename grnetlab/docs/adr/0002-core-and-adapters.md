@@ -1,6 +1,6 @@
 # 0002. Core modules, adapters and screens
 
-- Status: accepted
+- Status: accepted; updated 2026-12-08 (at the end)
 - Date: 2026-12-06
 
 ## Context
@@ -70,3 +70,16 @@ The first two platform modules follow this decision:
   `business-logic`, whose `LogController` upstream's `provideWalletCoreLogController` takes
   (ADR-0005).
 - Steps 3 to 6 are not used.
+
+## Update 2026-12-08: platform screens may use two upstream screen modules
+- Context: Phase 3 wraps two of upstream's interactors. The Settings entry for our setup screen
+  wraps `SettingsInteractor` (`:dashboard-feature`, hook H5); the start gate wraps
+  `SplashInteractor` (`:startup-feature`) for the first-start wait of key protection and the
+  route of an unknown stored profile. Both are screen modules, which our screens could not use.
+- Decision: our platform screen modules (`grnetlab/platform/*-feature`) may also depend on
+  `:dashboard-feature` and `:startup-feature`, so each wrapper sits next to the screen it leads
+  to. Pilot, derived and lab screens may not, and any other upstream screen module still fails
+  the build (`UPSTREAM_SCREENS_FOR_PLATFORM` in `ModuleRules.kt`, with its test).
+- Alternative not chosen: keep the rule and put both wrappers in the app's `src/grnetlab` wiring
+  code, which would then hold logic outside our module rules and their tests.
+- Each upstream file the wrappers rely on is a watched path in `grnetlab/upstream-paths.toml`.
