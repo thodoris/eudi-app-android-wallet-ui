@@ -286,6 +286,14 @@ class GuardTest(unittest.TestCase):
         _, out = self.guard(only="G1")
         self.assertEqual(self.status("G1", out), "PASS", out)
 
+    def test_g1_hook_marked_in_before_its_commit_says_to_mark_it_planned(self):
+        # On a feat/ branch, the list may mark a hook in before the commit that adds its lines.
+        toml = PATHS_TOML.replace('status = "planned"', 'status = "in"')
+        self.repo.commit(**{"grnetlab__upstream-paths_toml": toml})
+        _, out = self.guard(only="G1")
+        self.assertEqual(self.status("G1", out), "FAIL", out)
+        self.assertIn("its commit is not there yet (mark it planned until then)", out)
+
     def test_g1_hook_marked_in_with_only_another_hooks_marker_fails(self):
         text = UPSTREAM_FILES["settings.gradle.kts"].replace(
             'rootProject.name = "EUDI Wallet"\n',
