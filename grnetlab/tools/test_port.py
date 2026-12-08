@@ -565,10 +565,19 @@ class PortCommitTest(PortTest):
         with mock.patch.object(port.steps, "COMMIT_TIMEOUT", 1):
             code, out = self.port("start", T45)
         self.assertEqual(code, ExitCode.INCOMPLETE, out)
-        self.assertIn("NO ANSWER", out)
+        self.assertIn("NO ANSWER: the port commit did not finish within 1 s", out)
+        self.assertIn("index.lock", out)
         time.sleep(5)  # the hook ends by itself
         self.assertEqual(self.git("status", "--porcelain"), "")
         self.assertEqual(self.state().phase, "moving")
+        code, out = self.port("continue")  # git's locks are still there
+        self.assertEqual(code, ExitCode.CANNOT_RUN, out)
+        self.assertIn("git's index is locked", out)
+        hook.unlink()
+        for lock in (self.work / ".git").glob("*.lock"):
+            lock.unlink()
+        code, out = self.port("continue")
+        self.assertEqual(code, ExitCode.DONE, out)
 
     def test_abort_keeps_a_port_branch_with_fixes_origin_does_not_have(self):
         self.assertEqual(self.port("start", T45)[0], ExitCode.DONE)
@@ -580,6 +589,14 @@ class PortCommitTest(PortTest):
         self.assertIn("feature: a-core: follows upstream", out)
         self.assertTrue(self.git("rev-parse", "-q", "--verify", PORT_BRANCH))
         self.assertIsNone(self.state())
+
+    def test_abort_keeps_a_port_branch_whose_port_commit_was_rewritten(self):
+        self.assertEqual(self.port("start", T45)[0], ExitCode.DONE)
+        self.git("commit", "-q", "--amend", "-m", "port: rewritten\n\nPatch: upstream-base")
+        code, out = self.port("abort")
+        self.assertEqual(code, ExitCode.DONE, out)
+        self.assertIn(f"kept the local branch {PORT_BRANCH}", out)
+        self.assertTrue(self.git("rev-parse", "-q", "--verify", PORT_BRANCH))
 
     def test_fix_commits_after_the_port_commit_are_listed_not_proven(self):
         self.assertEqual(self.port("start", T45)[0], ExitCode.DONE)

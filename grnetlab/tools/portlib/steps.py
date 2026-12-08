@@ -40,8 +40,7 @@ from pathlib import Path
 from . import config, plan, proofs, state
 from .gitio import MIN_GIT, Git
 from .model import (Action, Base, ExitCode, NoAnswer, PathsConfig, PortError, PortState, Proof,
-                    Release,
-                    Status, TidyPlan)
+                    Release, Status, TidyPlan)
 from .report import Report
 
 REMOTE = "origin"
@@ -497,6 +496,12 @@ def commit_port(git: Git, st: PortState) -> None:
         raise PortError(f"the port commit goes on {st.port_branch}, but "
                         f"{on or 'a detached HEAD'} is checked out: "
                         f"`git checkout {st.port_branch}`, then `{command(git, 'continue')}`")
+    locks = _index_locks(git)
+    if locks:
+        raise PortError(f"git's index is locked ({', '.join(str(p) for p in locks)}), as a commit "
+                        f"stopped at its time limit leaves it; a git command or a commit hook may "
+                        f"still be running. When none is, remove the lock files, then "
+                        f"`{command(git, 'continue')}`")
     if not git.is_clean():
         raise PortError("there are uncommitted changes (staged or not); the port commit holds "
                         f"only {config.BASE_FILE}: `git stash` them, then "
@@ -515,10 +520,23 @@ def commit_port(git: Git, st: PortState) -> None:
     try:  # a normal commit (the hooks run, so it may take a while), of the base file only
         git.run("commit", "-q", "--only", "-F", "-", "--", config.BASE_FILE, stdin=message,
                 timeout=COMMIT_TIMEOUT)
-    except (PortError, NoAnswer):  # refused (a hook) or stopped at the time limit: git's commit
-        # did not complete, so put the file back, so that `continue` can run again
+    except PortError:  # refused (by a commit hook, for example): put the file back
         path.write_text(text, encoding="utf-8")
         raise
+    except NoAnswer as e:  # git was stopped at the time limit; its hook may still be running
+        path.write_text(text, encoding="utf-8")
+        raise NoAnswer(f"the port commit did not finish within {COMMIT_TIMEOUT} s, and a commit "
+                       f"hook may still be running; the base file is back as it was. When no hook "
+                       f"runs any more, remove the lock files git left "
+                       f"({', '.join(str(p) for p in _index_locks(git)) or 'none'}), then "
+                       f"`{command(git, 'continue')}`") from e
+
+
+def _index_locks(git: Git) -> list[Path]:
+    """Lock files a git commit leaves when it is killed (`--only` makes a second index)."""
+    folder = git.git_dir()
+    return sorted(p for p in (folder / "index.lock", *folder.glob("next-index-*.lock"))
+                  if p.exists())
 
 
 def port_commit_proof(git: Git, st: PortState, sha: str | None) -> Proof:
@@ -725,11 +743,14 @@ def port_due(git: Git, series_tip: str) -> str | None:
 
 def _commits_only_here(git: Git, st: PortState, tip: str) -> list[str]:
     """The commits after the port commit (someone's fixes) that origin's copy of the port branch
-    does not have; nothing when there are none or origin has them all."""
-    _, after = find_port_commit(git, st, tip)
+    does not have; nothing when there are none or origin has them all. When the port commit
+    cannot be found (rewritten), every commit of the branch counts as someone's."""
+    port_commit, after = find_port_commit(git, st, tip)
     pushed = git.resolve(f"refs/remotes/{REMOTE}/{st.port_branch}")
-    if not after or (pushed and git.is_ancestor(tip, pushed)):
+    if pushed and git.is_ancestor(tip, pushed):
         return []
+    if port_commit is None:
+        return git.out("log", "--reverse", "--format=%h %s", f"{st.target}..{tip}").splitlines()
     return after
 
 
