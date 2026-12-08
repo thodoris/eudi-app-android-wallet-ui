@@ -488,6 +488,40 @@ class Settings(unittest.TestCase):
                     found.setdefault(event, set()).add(name)
         self.assertEqual(found, expected)
 
+    @staticmethod
+    def commands() -> list[tuple[str, str]]:
+        """(hook name, command) of each hook in settings.json."""
+        settings = json.loads((HERE.parent / "settings.json").read_text())
+        return [(hook["command"].rsplit(" ", 1)[1], hook["command"])
+                for groups in settings["hooks"].values() for group in groups for hook in group["hooks"]]
+
+    def run_commands(self, project: Path) -> list[tuple[str, str, subprocess.CompletedProcess]]:
+        """Runs each command as Claude Code does, in sh and in bash, with a hook's JSON on stdin."""
+        env = {**os.environ, "CLAUDE_PROJECT_DIR": str(project)}
+        return [(shell, name, subprocess.run([shell, "-c", command], input='{"x": 1}', env=env,
+                                             cwd=project, capture_output=True, text=True, timeout=20))
+                for shell in ("sh", "bash") for name, command in self.commands()]
+
+    def test_each_command_runs_the_script_and_passes_its_answer_on(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / ".claude" / "hooks" / "grnetlab_hooks.py"
+            script.parent.mkdir(parents=True)
+            script.write_text("import sys\nprint(sys.argv[1:], sys.stdin.read())\nsys.exit(2)\n")
+            for shell, name, run in self.run_commands(Path(tmp)):
+                with self.subTest(shell=shell, hook=name):
+                    self.assertEqual((run.returncode, run.stdout), (2, f"['{name}'] {{\"x\": 1}}\n"), run.stderr)
+
+    def test_each_command_skips_when_the_script_is_missing(self):
+        # While a port's move is stopped, the working tree has no .claude/hooks/ (the port's
+        # proofs check the result); a missing script must not block every tool and the stop.
+        with tempfile.TemporaryDirectory() as tmp:
+            for shell, name, run in self.run_commands(Path(tmp)):
+                with self.subTest(shell=shell, hook=name):
+                    self.assertEqual(run.returncode, 0, run.stderr)
+                    self.assertEqual(run.stdout, f"grnetlab hooks: SKIP {name}: .claude/hooks/grnetlab_hooks.py "
+                                                 "is not in the working tree (a port's move stopped?)\n")
+                    self.assertEqual(run.stderr, "")
+
 
 class Help(unittest.TestCase):
     def test_help(self):
