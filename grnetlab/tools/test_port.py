@@ -398,11 +398,31 @@ class ConflictTest(PortTest):
 
         code, out = self.port("start", T45)  # rerere replays the wrong resolution, unstaged
         self.assertEqual(code, ExitCode.CONFLICT, out)
-        self.assertIn("settings.gradle.kts   (rerere filled it in: read it)", out)
+        self.assertIn("settings.gradle.kts   (rerere filled it in: read it; if it is wrong, "
+                      "`git rerere forget settings.gradle.kts` first", out)
         self.git("add", "settings.gradle.kts")
         code, out = self.port("continue")
         self.assertEqual(code, ExitCode.FAILED, out)
         self.assertIn("Files a remembered resolution (rerere) resolved", out)
+
+    def test_a_corrected_remembered_resolution_is_remembered_once_forgotten(self):
+        right = self.settings_45.replace(ANCHOR, f"{ANCHOR}\n{HOOK_LINE}")
+        wrong = SETTINGS_44.replace(ANCHOR, f"{ANCHOR}\n{HOOK_LINE}")
+        self.port("start", T45)
+        self.resolve_settings(wrong)
+        self.port("continue")
+        self.port("abort")
+        code, out = self.port("start", T45)
+        self.assertEqual(code, ExitCode.CONFLICT, out)
+        self.assertEqual((self.work / "settings.gradle.kts").read_text(), wrong)
+        self.git("rerere", "forget", "settings.gradle.kts")  # as the output and the doc say
+        self.resolve_settings(right)
+        code, out = self.port("continue")
+        self.assertEqual(code, ExitCode.DONE, out)
+        self.port("abort")
+        code, out = self.port("start", T45)
+        self.assertEqual(code, ExitCode.CONFLICT, out)
+        self.assertEqual((self.work / "settings.gradle.kts").read_text(), right)
 
     def test_abort_with_an_unreadable_state_file_names_the_branch_left(self):
         self.port("start", T45)
@@ -706,6 +726,18 @@ class RetireTest(PortTest):
         self.assertIn("retired: hook-h1", out)
         message = self.git("log", "-1", "--format=%B", PORT_BRANCH)
         self.assertIn("Retired: hook-h1 (upstream 45 has it)", message)
+
+    def test_a_commit_that_needs_a_retired_one_is_named(self):
+        self.make_series()
+        self.commit("feature: a-core uses X\n\nPatch: a-core-x",
+                    **{"grnetlab/lab/x/X.kt": "class X(val a: A)\n"})
+        self.git("push", "-q", "origin", RELEASE)
+        self.make_45()
+        code, out = self.port("start", T45, "--retire", "lab-x=dropped")
+        self.assertEqual(code, ExitCode.CANNOT_RUN, out)
+        self.assertIn("feature: a-core uses X does not apply where the plan puts it (it changes "
+                      "what a retired commit changed: retire its Patch id too", out)
+        self.assertIsNone(self.state())
 
     def test_retire_names_an_id_of_the_series(self):
         self.make_series()
