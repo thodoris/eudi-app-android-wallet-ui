@@ -527,6 +527,13 @@ def default_base() -> str:
         if not tag:
             raise GuardError(f"on {branch}: no upstream release tag ({RELEASE_TAG_GLOB}) under "
                              f"HEAD; give --base")
+        named = load_config("HEAD").get("base_commit_id")
+        if named != git("rev-parse", f"{tag}^{{commit}}").strip():
+            # Before the port commit the base file names the old release, and every upstream
+            # change between the two releases would read as ours.
+            raise GuardError(f"on {branch}: a port is in progress ({BASE_FILE} does not name "
+                             f"{tag} yet): the port routine's `check` proves it; the guard runs "
+                             f"once the port commit is made")
         return tag
     refs = git("for-each-ref", "--format=%(refname:short)", "refs/remotes/origin/grnetlab/").split()
     releases = [r for r in refs if re.fullmatch(r"origin/grnetlab/\d{4}\.\d{2}\.\d+", r)]
