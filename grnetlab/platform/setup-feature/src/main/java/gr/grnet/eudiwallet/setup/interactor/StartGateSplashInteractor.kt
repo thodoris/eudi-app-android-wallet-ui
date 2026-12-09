@@ -53,7 +53,11 @@ class StartGateSplashInteractor(
     }
 
     companion object {
-        /** A healthy StrongBox finishes the check in about 2-3 s; a failing one takes ~36 s. */
+        /**
+         * Not measured yet on a healthy phone (two keys with attestation, signed with and
+         * verified); a failing StrongBox took about 36 s to fail. A check that ends later leaves
+         * that first session's keys in the TEE (ADR-0006).
+         */
         val FIRST_START_WAIT: Duration = 5.seconds
     }
 }
