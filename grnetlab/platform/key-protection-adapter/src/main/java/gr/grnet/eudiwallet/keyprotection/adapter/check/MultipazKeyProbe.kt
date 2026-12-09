@@ -37,7 +37,8 @@ import kotlin.random.Random
 /**
  * The probe on multipaz's Android keystore secure area, with key settings as wallet-core makes
  * its document and DPoP keys: ES256 (ESP256), an attestation challenge, no user authentication,
- * StrongBox on or off. The key is deleted whatever happens after it was made.
+ * StrongBox on or off, under an alias of our own ([aliasFor]). The key is deleted whatever
+ * happens after it was made.
  */
 class MultipazKeyProbe(
     private val secureArea: SecureArea,
@@ -53,7 +54,7 @@ class MultipazKeyProbe(
                     setAlgorithm(Algorithm.ESP256)
                     setUseStrongBox(strongBox)
                 }
-                secureArea.createKey(null, settings)
+                secureArea.createKey(aliasFor(strongBox), settings)
             }
             alias = key.alias
             val message = Random.nextBytes(MESSAGE_BYTES)
@@ -79,6 +80,14 @@ class MultipazKeyProbe(
         /** The size of wallet-core's attestation challenge for document keys. */
         const val CHALLENGE_BYTES = 32
         const val MESSAGE_BYTES = 64
+
+        /**
+         * The probe's key alias in each keystore. multipaz 0.101.0 uses a key's alias as its
+         * Android Keystore alias, in the app's one keystore with wallet-core's keys; an alias it
+         * generates is 12 base64url characters, so ours can never equal one, and a key that a
+         * killed check left behind is replaced by the next check's.
+         */
+        fun aliasFor(strongBox: Boolean): String = "grnetlab_strongbox_check_" + if (strongBox) "strongbox" else "tee"
 
         /** multipaz needs the application context before its keystore secure area (the first call wins). */
         suspend fun create(context: Context): MultipazKeyProbe {
