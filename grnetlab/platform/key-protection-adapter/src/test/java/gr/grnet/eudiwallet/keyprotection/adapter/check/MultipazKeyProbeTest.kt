@@ -62,8 +62,8 @@ class MultipazKeyProbeTest {
     }
 
     private fun keyAndSignatureWork() = secureArea.stub {
-        onBlocking { createKey(anyOrNull(), any()) } doReturn keyInfo
-        onBlocking { sign(any(), any(), any()) } doReturn signature
+        on { createKey(anyOrNull(), any()) } doReturn keyInfo
+        on { sign(any(), any(), any()) } doReturn signature
     }
 
     /** The settings the probe asked for, under its own alias for that keystore. */
@@ -115,8 +115,8 @@ class MultipazKeyProbeTest {
         ) {}
         var signOtherData = false
         secureArea.stub {
-            onBlocking { createKey(anyOrNull(), any()) } doReturn softwareKey
-            onBlocking { sign(any(), any(), any()) } doSuspendableAnswer { call ->
+            on { createKey(anyOrNull(), any()) } doReturn softwareKey
+            on { sign(any(), any(), any()) } doSuspendableAnswer { call ->
                 val data: ByteArray = call.getArgument(1)
                 Crypto.sign(privateKey, Algorithm.ESP256, if (signOtherData) data + byteArrayOf(0) else data)
             }
@@ -134,7 +134,7 @@ class MultipazKeyProbeTest {
     @Test
     fun `a key that cannot be made fails at create, and nothing is deleted`() = runTest {
         val error = IllegalStateException("Error creating key")
-        secureArea.stub { onBlocking { createKey(anyOrNull(), any()) } doThrow error }
+        secureArea.stub { on { createKey(anyOrNull(), any()) } doThrow error }
 
         assertEquals(KeyStepFailure(KeyStep.CREATE, error), probe.probe(strongBox = true))
 
@@ -145,8 +145,8 @@ class MultipazKeyProbeTest {
     fun `a signature that cannot be made fails at sign, and the key is deleted`() = runTest {
         val error = IllegalStateException("Error signing")
         secureArea.stub {
-            onBlocking { createKey(anyOrNull(), any()) } doReturn keyInfo
-            onBlocking { sign(any(), any(), any()) } doThrow error
+            on { createKey(anyOrNull(), any()) } doReturn keyInfo
+            on { sign(any(), any(), any()) } doThrow error
         }
 
         assertEquals(KeyStepFailure(KeyStep.SIGN, error), probe.probe(strongBox = true))
