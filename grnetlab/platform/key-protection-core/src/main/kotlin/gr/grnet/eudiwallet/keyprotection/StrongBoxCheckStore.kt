@@ -36,7 +36,10 @@ enum class AttemptDecision {
     /** No check: the phone does not declare StrongBox, or this OS build has a result. */
     NOT_NEEDED,
 
-    /** No check: too many attempts never finished, so "inconclusive" is stored now. */
+    /**
+     * No check: too many attempts never finished, so this OS build is done now, with
+     * "inconclusive" or an earlier PASSED or FAILED kept ([StrongBoxCheckStore.resultAfter]).
+     */
     GAVE_UP,
 }
 
@@ -61,9 +64,10 @@ class StrongBoxCheckStore(
     /**
      * Called before a check would start. Not needed when the phone does not declare StrongBox, or
      * this OS build has a result. The [MAX_ATTEMPTS] + 1st attempt without one gives up and
-     * stores [StrongBoxCheckResult.INCONCLUSIVE]: a check that kills the app must not run at every
-     * start. [again] ("Check again") starts it even so, counting from a first attempt. A started
-     * attempt is on disk before this returns.
+     * stores [StrongBoxCheckResult.INCONCLUSIVE], or keeps an earlier PASSED or FAILED
+     * ([resultAfter]): a check that kills the app must not run at every start. [again] ("Check
+     * again") starts it even so, counting from a first attempt. A started attempt is on disk
+     * before this returns.
      */
     fun beginAttempt(strongBoxDeclared: Boolean, again: Boolean = false): AttemptDecision {
         val record = storage.read()
@@ -75,15 +79,18 @@ class StrongBoxCheckStore(
             if (decision == AttemptDecision.START) {
                 record.copy(attemptsStarted = started + 1, attemptsOsBuild = osBuild)
             } else {
-                record.withResult(StrongBoxCheckResult.INCONCLUSIVE)
+                record.withResult(resultAfter(record.result, StrongBoxCheckResult.INCONCLUSIVE))
             },
         )
         return decision
     }
 
-    /** Stores a finished check's [result] for this OS build. */
-    fun finish(result: StrongBoxCheckResult) {
-        storage.write(storage.read().withResult(result))
+    /** Stores a finished check's [result] for this OS build; returns the result that applies now ([resultAfter]). */
+    fun finish(result: StrongBoxCheckResult): StrongBoxCheckResult {
+        val record = storage.read()
+        val applies = resultAfter(record.result, result)
+        storage.write(record.withResult(applies))
+        return applies
     }
 
     private fun StrongBoxCheckRecord.withResult(result: StrongBoxCheckResult) =
@@ -91,5 +98,14 @@ class StrongBoxCheckStore(
 
     companion object {
         const val MAX_ATTEMPTS = 3
+
+        /**
+         * The result that applies after a check's [outcome]. An inconclusive one (the control
+         * failed, our code failed, or the attempts gave up) says nothing about StrongBox, so it
+         * keeps an earlier PASSED or FAILED, also one of an earlier OS build: a phone whose
+         * StrongBox failed must not go back to it because a later check could not tell.
+         */
+        fun resultAfter(previous: StrongBoxCheckResult?, outcome: StrongBoxCheckResult): StrongBoxCheckResult =
+            if (outcome == StrongBoxCheckResult.INCONCLUSIVE && previous != null) previous else outcome
     }
 }
