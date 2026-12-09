@@ -35,11 +35,13 @@ import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
 import gr.grnet.eudiwallet.upstream.storage.ProfileStorageImpl
 import kotlinx.coroutines.Job
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.Koin
+import org.koin.core.KoinApplication
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
@@ -67,6 +69,17 @@ class UpstreamAdapterModuleTest {
     }
 
     /**
+     * Koin keeps a single's instance in the definition of its module, which every test shares,
+     * until the application that made it is closed.
+     */
+    private val started = mutableListOf<KoinApplication>()
+
+    @After
+    fun closeKoin() {
+        started.forEach { it.close() }
+    }
+
+    /**
      * Upstream's bindings that the module uses or replaces, then the module, as hook H3 loads it,
      * then [after], which replaces some of ours for a test.
      */
@@ -87,7 +100,7 @@ class UpstreamAdapterModuleTest {
             upstreamAdapterModule,
             *after,
         )
-    }.koin
+    }.also { started += it }.koin
 
     @Test
     fun `the module replaces upstream's WalletCoreConfig with the profile's, under key protection`() {
