@@ -250,6 +250,24 @@ class StrongBoxCheckImplTest {
     }
 
     @Test
+    fun `an inconclusive check whose result cannot be saved keeps the earlier FAILED in this process`() = runTest {
+        storage.record = StrongBoxCheckRecord(result = FAILED, resultOsBuild = "build-0")
+        storage.writesBeforeFailure = 1
+        val check = newCheck(FakeProbe(control = keystoreError))
+
+        check.start()
+        advanceUntilIdle()
+        // Only the process still holds the kept result once the record is gone.
+        storage.record = StrongBoxCheckRecord()
+
+        assertEquals(FAILED, check.state.latestResult)
+        assertEquals(3, lines.size)
+        assertEquals(StrongBoxCheckRun.ControlFailed(keystoreError).logLine(), lines[0])
+        assertTrue(lines[1], lines[1].startsWith("grnetlab: StrongBox check result not saved; "))
+        assertEquals(StrongBoxCheckRun.keptLine(FAILED), lines[2])
+    }
+
+    @Test
     fun `an attempt that cannot be saved starts no check`() = runTest {
         storage.writesBeforeFailure = 0
         val check = newCheck()

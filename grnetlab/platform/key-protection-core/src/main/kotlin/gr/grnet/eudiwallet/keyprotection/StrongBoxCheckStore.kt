@@ -17,11 +17,16 @@
 package gr.grnet.eudiwallet.keyprotection
 
 /**
- * What the phone keeps about the StrongBox checks. Each value belongs to the OS build
- * (`Build.FINGERPRINT`) named next to it, so an OS update leads to a new check.
+ * What the phone keeps about the StrongBox checks, each value with an OS build
+ * (`Build.FINGERPRINT`), so an OS update leads to a new check.
  */
 data class StrongBoxCheckRecord(
     val result: StrongBoxCheckResult? = null,
+    /**
+     * The OS build whose check last decided [result]: the check found it there, or, when that
+     * check was inconclusive or gave up, kept it from an earlier build
+     * ([StrongBoxCheckStore.resultAfter]). The record does not tell the two apart.
+     */
     val resultOsBuild: String? = null,
     /** Checks started on [attemptsOsBuild] that have not stored a result. */
     val attemptsStarted: Int = 0,
