@@ -68,9 +68,19 @@ sealed interface StrongBoxCheckRun {
     companion object {
         const val PREFIX = "grnetlab: StrongBox check"
 
-        /** The line when too many attempts never finished. */
-        const val GAVE_UP_LINE =
-            "$PREFIX INCONCLUSIVE (${StrongBoxCheckStore.MAX_ATTEMPTS} attempts never finished; upstream's settings stay)"
+        /** The line when too many attempts never finished, with the result that [applies] now. */
+        fun gaveUpLine(applies: StrongBoxCheckResult?): String {
+            val why = "${StrongBoxCheckStore.MAX_ATTEMPTS} attempts never finished"
+            return if (applies == null || applies == StrongBoxCheckResult.INCONCLUSIVE) {
+                "$PREFIX INCONCLUSIVE ($why; upstream's settings stay)"
+            } else {
+                "$PREFIX gave up ($why); the earlier ${applies.name} still applies"
+            }
+        }
+
+        /** The line when an inconclusive check keeps the earlier result that [applies]. */
+        fun keptLine(applies: StrongBoxCheckResult): String =
+            "$PREFIX kept the earlier ${applies.name}: an inconclusive check replaces no result"
 
         /** How many causes a line names at most. */
         const val MAX_CAUSES = 5

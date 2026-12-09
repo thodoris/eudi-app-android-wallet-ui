@@ -75,7 +75,8 @@ class StrongBoxCheckImpl(
         }
         when (decision) {
             AttemptDecision.START -> finish(runSteps())
-            AttemptDecision.GAVE_UP -> log(StrongBoxCheckRun.GAVE_UP_LINE)
+            AttemptDecision.GAVE_UP ->
+                log(StrongBoxCheckRun.gaveUpLine(runCatching { store.latestResult() }.getOrNull()))
             AttemptDecision.NOT_NEEDED -> Unit
         }
     }
@@ -92,11 +93,14 @@ class StrongBoxCheckImpl(
         },
     )
 
+    /** An inconclusive run keeps an earlier PASSED or FAILED, in the record and in this process. */
     private fun finish(run: StrongBoxCheckRun) {
-        finished = run.result
         log(run.logLine())
-        runCatching { store.finish(run.result) }.onFailure {
+        val applies = runCatching { store.finish(run.result) }.getOrElse {
             log("${StrongBoxCheckRun.PREFIX} result not saved; it applies in this process only: ${describe(it)}")
+            StrongBoxCheckStore.resultAfter(runCatching { store.latestResult() }.getOrNull(), run.result)
         }
+        if (applies != run.result) log(StrongBoxCheckRun.keptLine(applies))
+        finished = applies
     }
 }

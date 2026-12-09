@@ -90,6 +90,42 @@ class StrongBoxCheckStoreTest {
     }
 
     @Test
+    fun `giving up after an OS update keeps the earlier FAILED, and this OS build is done`() {
+        storage.record = StrongBoxCheckRecord(result = FAILED, resultOsBuild = "build-1")
+        repeat(StrongBoxCheckStore.MAX_ATTEMPTS) { store.beginAttempt(strongBoxDeclared = true) }
+
+        assertEquals(GAVE_UP, store.beginAttempt(strongBoxDeclared = true))
+
+        assertEquals(StrongBoxCheckRecord(result = FAILED, resultOsBuild = "build-2"), storage.record)
+        assertEquals(NOT_NEEDED, store.beginAttempt(strongBoxDeclared = true))
+    }
+
+    @Test
+    fun `an inconclusive check keeps an earlier PASSED or FAILED, and is stored when there is none`() {
+        listOf(PASSED, FAILED).forEach { earlier ->
+            storage.record = StrongBoxCheckRecord(result = earlier, resultOsBuild = "build-1")
+            store.beginAttempt(strongBoxDeclared = true)
+
+            assertEquals(earlier, store.finish(INCONCLUSIVE), "earlier $earlier")
+            assertEquals(StrongBoxCheckRecord(result = earlier, resultOsBuild = "build-2"), storage.record)
+        }
+        storage.record = StrongBoxCheckRecord()
+        store.beginAttempt(strongBoxDeclared = true)
+
+        assertEquals(INCONCLUSIVE, store.finish(INCONCLUSIVE))
+        assertEquals(StrongBoxCheckRecord(result = INCONCLUSIVE, resultOsBuild = "build-2"), storage.record)
+    }
+
+    @Test
+    fun `only an inconclusive outcome keeps the earlier result`() {
+        (StrongBoxCheckResult.entries + null).forEach { previous ->
+            assertEquals(PASSED, StrongBoxCheckStore.resultAfter(previous, PASSED), "previous $previous")
+            assertEquals(FAILED, StrongBoxCheckStore.resultAfter(previous, FAILED), "previous $previous")
+            assertEquals(previous ?: INCONCLUSIVE, StrongBoxCheckStore.resultAfter(previous, INCONCLUSIVE))
+        }
+    }
+
+    @Test
     fun `attempts started on an earlier OS build do not count`() {
         storage.record = StrongBoxCheckRecord(attemptsStarted = 3, attemptsOsBuild = "build-1")
 

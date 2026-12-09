@@ -27,7 +27,8 @@ enum class StrongBoxCheckResult {
     /**
      * The TEE control failed, our code failed before the keystore, or three attempts never
      * finished. Upstream's settings stay, so a fault of ours shows as upstream's failure, never as
-     * a quiet move to the TEE.
+     * a quiet move to the TEE. It replaces no earlier PASSED or FAILED
+     * ([StrongBoxCheckStore.resultAfter]).
      */
     INCONCLUSIVE,
 }

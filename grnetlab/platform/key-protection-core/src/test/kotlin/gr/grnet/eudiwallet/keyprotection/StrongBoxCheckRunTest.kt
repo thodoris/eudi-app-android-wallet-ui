@@ -91,10 +91,22 @@ class StrongBoxCheckRunTest {
     }
 
     @Test
-    fun `giving up names the attempts`() {
+    fun `giving up names the attempts and the result that applies`() {
+        val inconclusive =
+            "grnetlab: StrongBox check INCONCLUSIVE (3 attempts never finished; upstream's settings stay)"
+        assertEquals(inconclusive, StrongBoxCheckRun.gaveUpLine(null))
+        assertEquals(inconclusive, StrongBoxCheckRun.gaveUpLine(StrongBoxCheckResult.INCONCLUSIVE))
         assertEquals(
-            "grnetlab: StrongBox check INCONCLUSIVE (3 attempts never finished; upstream's settings stay)",
-            StrongBoxCheckRun.GAVE_UP_LINE,
+            "grnetlab: StrongBox check gave up (3 attempts never finished); the earlier FAILED still applies",
+            StrongBoxCheckRun.gaveUpLine(StrongBoxCheckResult.FAILED),
+        )
+    }
+
+    @Test
+    fun `an inconclusive check that keeps a result says which`() {
+        assertEquals(
+            "grnetlab: StrongBox check kept the earlier FAILED: an inconclusive check replaces no result",
+            StrongBoxCheckRun.keptLine(StrongBoxCheckResult.FAILED),
         )
     }
 }

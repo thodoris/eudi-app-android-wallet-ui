@@ -195,8 +195,44 @@ class StrongBoxCheckImplTest {
 
         assertEquals(0, probesMade)
         assertEquals(INCONCLUSIVE, check.state.latestResult)
-        assertEquals(listOf(StrongBoxCheckRun.GAVE_UP_LINE), lines)
+        assertEquals(listOf(StrongBoxCheckRun.gaveUpLine(INCONCLUSIVE)), lines)
     }
+
+    @Test
+    fun `giving up after an OS update keeps the earlier FAILED and says so`() = runTest {
+        storage.record = StrongBoxCheckRecord(
+            result = FAILED,
+            resultOsBuild = "build-0",
+            attemptsStarted = 3,
+            attemptsOsBuild = "build-1",
+        )
+        val check = newCheck()
+
+        check.start()
+        advanceUntilIdle()
+
+        assertEquals(0, probesMade)
+        assertEquals(StrongBoxCheckRecord(result = FAILED, resultOsBuild = "build-1"), storage.record)
+        assertEquals(FAILED, check.state.latestResult)
+        assertEquals(listOf(StrongBoxCheckRun.gaveUpLine(FAILED)), lines)
+    }
+
+    @Test
+    fun `an inconclusive check after an OS update keeps the earlier FAILED, stored and in this process`() =
+        runTest {
+            storage.record = StrongBoxCheckRecord(result = FAILED, resultOsBuild = "build-0")
+            val check = newCheck(FakeProbe(control = keystoreError))
+
+            check.start()
+            advanceUntilIdle()
+
+            assertEquals(StrongBoxCheckRecord(result = FAILED, resultOsBuild = "build-1"), storage.record)
+            assertEquals(FAILED, check.state.latestResult)
+            assertEquals(
+                listOf(StrongBoxCheckRun.ControlFailed(keystoreError).logLine(), StrongBoxCheckRun.keptLine(FAILED)),
+                lines,
+            )
+        }
 
     @Test
     fun `a result that cannot be saved still applies in this process`() = runTest {
