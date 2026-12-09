@@ -68,13 +68,13 @@ class TeeDpopSecureAreaTest {
         val batch = BatchCreateKeyResult(listOf(keyInfo), null)
         val reason = mock<Reason>()
         inner.stub {
-            onBlocking { createKey(null, settings) } doReturn keyInfo
-            onBlocking { batchCreateKey(2, settings) } doReturn batch
-            onBlocking { sign("dpop-key", byteArrayOf(1), reason) } doReturn signature
-            onBlocking { keyAgreement("dpop-key", publicKey, reason) } doReturn byteArrayOf(2)
-            onBlocking { getKeyInfo("dpop-key") } doReturn keyInfo
-            onBlocking { getKeyInvalidated("dpop-key") } doReturn true
-            onBlocking { unlockKey("dpop-key", reason) } doReturn emptyList()
+            on { createKey(null, settings) } doReturn keyInfo
+            on { batchCreateKey(2, settings) } doReturn batch
+            on { sign("dpop-key", byteArrayOf(1), reason) } doReturn signature
+            on { keyAgreement("dpop-key", publicKey, reason) } doReturn byteArrayOf(2)
+            on { getKeyInfo("dpop-key") } doReturn keyInfo
+            on { getKeyInvalidated("dpop-key") } doReturn true
+            on { unlockKey("dpop-key", reason) } doReturn emptyList()
         }
 
         assertSame(keyInfo, area.createKey(null, settings))
@@ -98,7 +98,7 @@ class TeeDpopSecureAreaTest {
             gate.await()
             inner
         }
-        inner.stub { onBlocking { getKeyInfo(any()) } doReturn keyInfo }
+        inner.stub { on { getKeyInfo(any()) } doReturn keyInfo }
 
         val first = async { waiting.getKeyInfo("a") }
         val second = async { waiting.getKeyInfo("b") }
