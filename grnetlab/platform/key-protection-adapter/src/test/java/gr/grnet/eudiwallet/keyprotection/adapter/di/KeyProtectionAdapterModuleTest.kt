@@ -32,6 +32,7 @@ import gr.grnet.eudiwallet.keyprotection.adapter.config.KeyProtectionWalletCoreC
 import gr.grnet.eudiwallet.keyprotection.adapter.dpop.TeeDpopSecureArea
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -41,6 +42,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.Koin
+import org.koin.core.KoinApplication
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.mockito.kotlin.doReturn
@@ -66,9 +68,17 @@ class KeyProtectionAdapterModuleTest {
     }
 
     /**
-     * The app's context with a PackageManager that declares StrongBox or not. Robolectric's
-     * setSystemFeature had no effect on hasSystemFeature in CI (SDK 37; cause not identified).
+     * Koin keeps a single's instance in the definition of its module, which every test shares,
+     * until the application that made it is closed.
      */
+    private val started = mutableListOf<KoinApplication>()
+
+    @After
+    fun closeKoin() {
+        started.forEach { it.close() }
+    }
+
+    /** The app's context with a PackageManager that declares StrongBox or not. */
     private fun phone(strongBoxDeclared: Boolean): Context {
         val packageManager = mock<PackageManager> {
             on { hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE) } doReturn strongBoxDeclared
@@ -87,7 +97,7 @@ class KeyProtectionAdapterModuleTest {
                 keyProtectionAdapterModule,
                 module { single<WalletCoreConfig> { keyProtected(upstream) } },
             )
-        }.koin
+        }.also { started += it }.koin
     }
 
     @Test
