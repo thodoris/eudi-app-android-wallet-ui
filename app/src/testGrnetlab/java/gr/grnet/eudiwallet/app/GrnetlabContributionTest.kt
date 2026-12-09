@@ -18,6 +18,7 @@ package gr.grnet.eudiwallet.app
 
 import eu.europa.ec.assemblylogic.di.AppContribution
 import gr.grnet.eudiwallet.keyprotection.adapter.di.keyProtectionAdapterModule
+import gr.grnet.eudiwallet.setup.di.setupFeatureModule
 import gr.grnet.eudiwallet.upstream.di.upstreamAdapterModule
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -35,6 +36,9 @@ class GrnetlabContributionTest {
 
     @Test
     fun theWiringPointListsOurModulesInOrder() {
-        assertEquals(listOf(upstreamAdapterModule, keyProtectionAdapterModule), GrnetlabContribution().modules)
+        assertEquals(
+            listOf(upstreamAdapterModule, keyProtectionAdapterModule, setupFeatureModule),
+            GrnetlabContribution().modules,
+        )
     }
 }

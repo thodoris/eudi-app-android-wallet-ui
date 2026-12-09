@@ -20,7 +20,9 @@ import android.app.Application
 import eu.europa.ec.businesslogic.controller.storage.PrefsController
 import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.controller.WalletCoreLogController
+import eu.europa.ec.startupfeature.interactor.SplashInteractor
 import gr.grnet.eudiwallet.keyprotection.adapter.config.KeyProtectionWalletCoreConfig
+import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
 import org.junit.After
@@ -76,6 +78,7 @@ class CompositionTest {
         assertTrue(config is KeyProtectionWalletCoreConfig)
         assertTrue((config as KeyProtectionWalletCoreConfig).inner is ProfileWalletCoreConfig)
         assertTrue(koin.get<WalletCoreLogController>() is CauseLoggingWalletCoreLogController)
+        assertTrue(koin.get<SplashInteractor>() is StartGateSplashInteractor)
     }
 
     @Test
@@ -115,6 +118,7 @@ class CompositionTest {
         val ALLOWED_REPLACEMENTS: Set<Pair<KClass<*>, Qualifier?>> = setOf(
             WalletCoreConfig::class to null,
             WalletCoreLogController::class to null,
+            SplashInteractor::class to null,
         )
 
         /**
