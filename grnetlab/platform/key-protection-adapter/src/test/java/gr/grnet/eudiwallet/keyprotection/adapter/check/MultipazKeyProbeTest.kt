@@ -29,17 +29,20 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.doThrow
-import org.mockito.kotlin.isNull
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verifyBlocking
 import org.multipaz.crypto.Algorithm
+import org.multipaz.crypto.Crypto
 import org.multipaz.crypto.EcCurve
 import org.multipaz.crypto.EcPublicKey
 import org.multipaz.crypto.EcPublicKeyDoubleCoordinate
 import org.multipaz.crypto.EcSignature
+import org.multipaz.crypto.SignatureVerificationException
 import org.multipaz.securearea.AndroidKeystoreCreateKeySettings
 import org.multipaz.securearea.CreateKeySettings
 import org.multipaz.securearea.KeyAttestation
@@ -63,9 +66,10 @@ class MultipazKeyProbeTest {
         onBlocking { sign(any(), any(), any()) } doReturn signature
     }
 
-    private fun askedSettings(): AndroidKeystoreCreateKeySettings {
+    /** The settings the probe asked for, under its own alias for that keystore. */
+    private fun askedSettings(strongBox: Boolean): AndroidKeystoreCreateKeySettings {
         val settings = argumentCaptor<CreateKeySettings>()
-        verifyBlocking(secureArea) { createKey(isNull(), settings.capture()) }
+        verifyBlocking(secureArea) { createKey(eq(MultipazKeyProbe.aliasFor(strongBox)), settings.capture()) }
         return settings.firstValue as AndroidKeystoreCreateKeySettings
     }
 
@@ -75,7 +79,7 @@ class MultipazKeyProbeTest {
 
         assertNull(probe.probe(strongBox = true))
 
-        val settings = askedSettings()
+        val settings = askedSettings(strongBox = true)
         assertTrue(settings.useStrongBox)
         assertEquals(Algorithm.ESP256, settings.algorithm)
         assertEquals(MultipazKeyProbe.CHALLENGE_BYTES, settings.attestationChallenge.size)
@@ -91,7 +95,40 @@ class MultipazKeyProbeTest {
 
         assertNull(probe.probe(strongBox = false))
 
-        assertFalse(askedSettings().useStrongBox)
+        assertFalse(askedSettings(strongBox = false).useStrongBox)
+    }
+
+    @Test
+    fun `the aliases are ours, one per keystore, never one that multipaz generates`() {
+        assertEquals("grnetlab_strongbox_check_tee", MultipazKeyProbe.aliasFor(strongBox = false))
+        assertEquals("grnetlab_strongbox_check_strongbox", MultipazKeyProbe.aliasFor(strongBox = true))
+    }
+
+    @Test
+    fun `the real signature check passes the key's own signature and fails at verify on another`() = runTest {
+        val privateKey = Crypto.createEcPrivateKey(EcCurve.P256)
+        val softwareKey = object : KeyInfo(
+            "probe-key",
+            Algorithm.ESP256,
+            privateKey.publicKey,
+            KeyAttestation(privateKey.publicKey, null),
+        ) {}
+        var signOtherData = false
+        secureArea.stub {
+            onBlocking { createKey(anyOrNull(), any()) } doReturn softwareKey
+            onBlocking { sign(any(), any(), any()) } doSuspendableAnswer { call ->
+                val data: ByteArray = call.getArgument(1)
+                Crypto.sign(privateKey, Algorithm.ESP256, if (signOtherData) data + byteArrayOf(0) else data)
+            }
+        }
+        val realProbe = MultipazKeyProbe(secureArea)
+
+        assertNull(realProbe.probe(strongBox = true))
+        signOtherData = true
+        val failure = realProbe.probe(strongBox = true)
+
+        assertEquals(KeyStep.VERIFY, failure?.step)
+        assertTrue("${failure?.error}", failure?.error is SignatureVerificationException)
     }
 
     @Test
