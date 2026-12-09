@@ -17,6 +17,8 @@
 package gr.grnet.eudiwallet.keyprotection.adapter.di
 
 import android.app.Application
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import eu.europa.ec.businesslogic.controller.log.LogController
 import eu.europa.ec.corelogic.config.WalletCoreConfig
@@ -45,7 +47,6 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.time.Duration.Companion.seconds
 
@@ -64,12 +65,23 @@ class KeyProtectionAdapterModuleTest {
         on { issuersConfig } doReturn emptyList()
     }
 
-    /** Key protection's module with upstream's LogController, and our binding's outer layer. */
+    /**
+     * The app's context with a PackageManager that declares StrongBox or not. Robolectric's
+     * setSystemFeature had no effect on hasSystemFeature in CI (SDK 37; cause not identified).
+     */
+    private fun phone(strongBoxDeclared: Boolean): Context {
+        val packageManager = mock<PackageManager> {
+            on { hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE) } doReturn strongBoxDeclared
+        }
+        return object : ContextWrapper(application) {
+            override fun getPackageManager(): PackageManager = packageManager
+        }
+    }
+
+    /** Key protection's module on [phone], with upstream's LogController, and our binding's outer layer. */
     private fun start(strongBoxDeclared: Boolean): Koin {
-        shadowOf(application.packageManager)
-            .setSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE, strongBoxDeclared)
         return koinApplication {
-            androidContext(application)
+            androidContext(phone(strongBoxDeclared))
             modules(
                 module { factory<LogController> { mock() } },
                 keyProtectionAdapterModule,
