@@ -44,8 +44,8 @@ class StrongBoxCheckRunTest {
 
         assertEquals(StrongBoxCheckResult.FAILED, run.result)
         assertEquals(
-            "grnetlab: StrongBox check FAILED (TEE control passed; keys go to the TEE, the lower level of " +
-                "protection): create: IllegalStateException: Error creating key; cause: RuntimeException: " +
+            "grnetlab: StrongBox check FAILED (TEE control passed; keys go to the TEE, not StrongBox): " +
+                "create: IllegalStateException: Error creating key; cause: RuntimeException: " +
                 "Failed to generate key pair; cause: IllegalArgumentException: Keystore error (-49)",
             run.logLine(),
         )

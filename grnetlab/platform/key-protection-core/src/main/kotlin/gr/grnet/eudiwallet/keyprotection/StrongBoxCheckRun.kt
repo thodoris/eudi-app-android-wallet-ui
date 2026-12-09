@@ -54,7 +54,7 @@ sealed interface StrongBoxCheckRun {
         override val result get() = StrongBoxCheckResult.FAILED
 
         override fun logLine() =
-            "$PREFIX FAILED (TEE control passed; keys go to the TEE, the lower level of protection): " +
+            "$PREFIX FAILED (TEE control passed; keys go to the TEE, not StrongBox): " +
                 "${failure.step.label}: ${describe(failure.error)}"
     }
 
