@@ -25,6 +25,7 @@ import eu.europa.ec.corelogic.provider.RegistrationCheckProvider
 import eu.europa.ec.eudi.wallet.EudiWalletConfig
 import eu.europa.ec.eudi.wallet.logging.Logger
 import eu.europa.ec.resourceslogic.provider.ResourceProvider
+import gr.grnet.eudiwallet.keyprotection.KeyProtectionState
 import gr.grnet.eudiwallet.keyprotection.adapter.check.StrongBoxCheck
 import gr.grnet.eudiwallet.keyprotection.adapter.config.KeyProtectionWalletCoreConfig
 import gr.grnet.eudiwallet.keyprotection.adapter.dpop.TeeDpopSecureArea
@@ -33,6 +34,7 @@ import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
 import gr.grnet.eudiwallet.upstream.storage.ProfileStorageImpl
+import kotlinx.coroutines.Job
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -48,6 +50,13 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 
 class UpstreamAdapterModuleTest {
+    /** A phone without StrongBox: the rule keeps upstream's settings, and no check runs. */
+    private object NoStrongBoxCheck : StrongBoxCheck {
+        override val state = KeyProtectionState(strongBoxDeclared = false, latestResult = null)
+
+        override fun start(again: Boolean): Job = Job().apply { complete() }
+    }
+
     private val editor = mock<SharedPreferences.Editor> {
         on { putString(ProfileStorageImpl.KEY, "upstream-demo") } doReturn it
         on { commit() } doReturn true
@@ -70,9 +79,10 @@ class UpstreamAdapterModuleTest {
                 factory<LogController> { mock() }
                 factory<RegistrationCheckProvider> { mock() }
                 factory<ResourceProvider> { mock() }
-                // Key protection's bindings that ours reads (keyProtectionAdapterModule).
-                single<StrongBoxCheck> { mock() }
-                single<TeeDpopSecureArea> { mock() }
+                // Key protection's bindings that ours reads (keyProtectionAdapterModule); these
+                // tests never make a DPoP key.
+                single<StrongBoxCheck> { NoStrongBoxCheck }
+                single { TeeDpopSecureArea { error("no DPoP key in these tests") } }
             },
             upstreamAdapterModule,
             *after,
