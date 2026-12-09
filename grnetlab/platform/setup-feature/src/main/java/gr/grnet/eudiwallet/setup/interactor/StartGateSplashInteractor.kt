@@ -1,0 +1,59 @@
+/*
+ * Copyright (c) 2026 GRNET
+ *
+ * Licensed under the EUPL, Version 1.2 or - as soon they will be approved by the European
+ * Commission - subsequent versions of the EUPL (the "Licence"); You may not use this work
+ * except in compliance with the Licence.
+ *
+ * You may obtain a copy of the Licence at:
+ * https://joinup.ec.europa.eu/software/page/eupl
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the Licence is distributed on an "AS IS" basis, WITHOUT WARRANTIES OR CONDITIONS OF
+ * ANY KIND, either express or implied. See the Licence for the specific language
+ * governing permissions and limitations under the Licence.
+ */
+
+package gr.grnet.eudiwallet.setup.interactor
+
+import eu.europa.ec.startupfeature.interactor.SplashInteractor
+import eu.europa.ec.startupfeature.interactor.SplashRoutePartialState
+import gr.grnet.eudiwallet.keyprotection.KeyProtectionRule
+import gr.grnet.eudiwallet.keyprotection.adapter.check.StrongBoxCheck
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
+/**
+ * The start gate: upstream's splash interactor [inner], after key protection's first-start
+ * wait. It starts this process's StrongBox check; on a first start (StrongBox declared, no
+ * result ever stored) it waits for the check at most [firstStartWait] before asking [inner],
+ * whose route already builds the wallet (it reads the documents), so the first keys are made
+ * where the check's result puts them. It never cancels the check: a keystore call blocks its
+ * thread, and the check stores its result whenever it ends. Later starts never wait.
+ */
+class StartGateSplashInteractor(
+    val inner: SplashInteractor,
+    private val check: StrongBoxCheck,
+    private val firstStartWait: Duration = FIRST_START_WAIT,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : SplashInteractor {
+    override suspend fun getAfterSplashRoute(): SplashRoutePartialState {
+        // The state reads the check's preferences file: off the main thread, as upstream's route.
+        withContext(dispatcher) {
+            val running = check.start()
+            if (KeyProtectionRule.waitsAtStart(check.state)) {
+                withTimeoutOrNull(firstStartWait) { running.join() }
+            }
+        }
+        return inner.getAfterSplashRoute()
+    }
+
+    companion object {
+        /** A healthy StrongBox finishes the check in about 2-3 s; a failing one takes ~36 s. */
+        val FIRST_START_WAIT: Duration = 5.seconds
+    }
+}

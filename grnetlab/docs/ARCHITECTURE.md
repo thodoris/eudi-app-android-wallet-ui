@@ -136,7 +136,8 @@ H3 loads them after upstream's; upstream's demo and dev name no contribution. A 
 (navigation graphs, Settings entries) have an explicit order and names; our routes start with
 `GRNETLAB_`. The composition test (A5, `CompositionTest` in `app/src/testGrnetlab/`) starts the
 graph through upstream's `setupKoin` with H3, checks that our modules are loaded and resolve, and
-lists the exact upstream bindings we replace (now `WalletCoreConfig` and `WalletCoreLogController`);
+lists the exact upstream bindings we replace (now `WalletCoreConfig`, `WalletCoreLogController`
+and `SplashInteractor`);
 any other fails it.
 
 ## Extension points in upstream code (hooks)
