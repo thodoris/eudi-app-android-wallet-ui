@@ -66,11 +66,10 @@ class StartGateSplashInteractor(
 
     companion object {
         /**
-         * The check makes two keys with attestation, signs with them and verifies. On a OnePlus 12
-         * with a working StrongBox (2026-12-12) it ended inside this wait (its log line came
-         * before wallet-core's first); its duration is not logged. A failing StrongBox took
-         * about 36 s to fail. A check that ends later leaves that first session's keys in the
-         * TEE (ADR-0006).
+         * The check makes two keys with attestation, signs with them and verifies. A working
+         * StrongBox has finished inside this wait, a failing one took about 36 s to fail
+         * (ADR-0006, its updates). A check that ends later leaves that first session's keys in
+         * the TEE.
          */
         val FIRST_START_WAIT: Duration = 5.seconds
     }

@@ -31,7 +31,7 @@ import org.koin.core.qualifier.named
  * [UnknownProfileWorker]. The worker runs without the splash, after an update even before the
  * app is opened, so the start gate cannot stop it.
  */
-inline fun <reified W : ListenableWorker> Module.upstreamWorkerOnlyUnderAKnownProfile() {
+internal inline fun <reified W : ListenableWorker> Module.upstreamWorkerOnlyUnderAKnownProfile() {
     factory<ListenableWorker>(named<W>()) { params ->
         when (val active = get<ActiveProfile>()) {
             is ActiveProfile.Known -> get<W>(named<W>()) { params }

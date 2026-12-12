@@ -24,6 +24,8 @@ import eu.europa.ec.uilogic.config.ConfigUILogic
 import eu.europa.ec.uilogic.di.provideConfigUILogic
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.setup.config.VariantConfigUILogic
+import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractor
+import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
@@ -65,6 +67,7 @@ val setupFeatureModule = module {
             resourceProvider = get(),
         )
     }
+    factory<ProfileBlockedInteractor> { ProfileBlockedInteractorImpl(active = get()) }
     viewModelOf(::SetupViewModel)
     viewModelOf(::ProfileBlockedViewModel)
 }

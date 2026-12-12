@@ -31,6 +31,14 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   again" repeats the StrongBox check. A new result applies to the issuers' DPoP keys from the
   next document issued and to the documents' keys from the next start of the app; the result
   and its reason go to the app's log (Settings, "Retrieve logs", in builds that keep a log).
+- **"This app cannot open this wallet"** (our flavour only): the wallet was set up with a
+  profile this build does not have, for example when an older build is installed over a newer
+  one. The app stops at that screen and its background work does nothing, so no profile's
+  documents are used with another profile's settings
+  ([ADR-0007](../grnetlab/docs/adr/0007-unknown-profile-stops-the-wallet.md)). The way out:
+  install a build that has the profile; the wallet stays as it was. Until profiles can be
+  switched, the only other way is to clear the app's storage in Android's settings, which
+  deletes the wallet and its documents.
 - The safeguards come first (2026-12): every change arrives by pull request with checks; see
   "How changes get in" below.
 - Planned, not built yet: more profiles (Upstream dev, APTITUDE, WE BUILD, Lab), switched in the
