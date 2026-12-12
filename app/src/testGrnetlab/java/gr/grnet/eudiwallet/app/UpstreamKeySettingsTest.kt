@@ -18,6 +18,7 @@ package gr.grnet.eudiwallet.app
 
 import android.app.Application
 import eu.europa.ec.corelogic.di.provideWalletCoreConfig
+import eu.europa.ec.corelogic.provider.RegistrationCheckProvider
 import eu.europa.ec.eudi.wallet.document.KeyProtectionPolicy
 import eu.europa.ec.eudi.wallet.issue.openid4vci.dpop.DPopConfig
 import eu.europa.ec.resourceslogic.provider.ResourceProviderImpl
@@ -25,7 +26,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.mock
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -42,7 +42,7 @@ import org.robolectric.annotation.Config
 @Config(application = Application::class)
 class UpstreamKeySettingsTest {
     private val upstream = provideWalletCoreConfig(
-        registrationCheckProvider = mock(),
+        registrationCheckProvider = RegistrationCheckOff(),
         resourceProvider = ResourceProviderImpl(RuntimeEnvironment.getApplication()),
     )
 
@@ -57,5 +57,15 @@ class UpstreamKeySettingsTest {
         upstream.issuersConfig.forEach { issuer ->
             assertEquals(issuer.issuerUrl, DPopConfig.Default, issuer.config.dpopConfig)
         }
+    }
+
+    /**
+     * Upstream's configuration reads this while it builds (a suspend call a plain mock answers
+     * with null); on or off, the key settings are the same.
+     */
+    private class RegistrationCheckOff : RegistrationCheckProvider {
+        override suspend fun isEnabled(): Boolean = false
+
+        override suspend fun setEnabled(enabled: Boolean) = Unit
     }
 }
