@@ -103,6 +103,10 @@ phone, its record, wallet-core's settings, the Koin module).
   the 90 keys took about 60 s (about 0.7 s each) of the 90 s between the issuer's return and the
   documents. Upstream's settings ask for StrongBox the same way, so the official app pays the
   same.
+- That PID, its keys in StrongBox, was presented at the EU's development verifier as SD-JWT: the
+  app's log has "Verifier accepted the response" (the maintainer chose the HAIP profile there;
+  the log does not name it). Later starts used the stored result and logged no new check, as
+  decided (once per OS build).
 - The TEE fallback (a FAILED check) has not been seen on a phone since; its tests cover it.
 - A new result reaches the issuers' DPoP keys from the next issuance (upstream makes a documents
   controller per use, and each reads the issuers' settings again) and the documents' keys from
