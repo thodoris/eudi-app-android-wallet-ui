@@ -24,10 +24,12 @@ import gr.grnet.eudiwallet.profile.ProfileId
 
 /**
  * Runs instead of one of upstream's background workers while the stored profile is one this
- * build does not have: it does none of the work, logs one line and succeeds. Upstream's periodic
- * work stays scheduled, so it runs as upstream's again once a build with the profile is back.
+ * build does not have: it does none of the work, logs one line and succeeds. Nothing is
+ * cancelled: periodic work stays scheduled and runs as upstream's again once a build with the
+ * profile is back; a one-time run, such as the revocation check the dashboard asks for once per
+ * process, is skipped.
  */
-class UnknownProfileWorker(
+internal class UnknownProfileWorker(
     appContext: Context,
     params: WorkerParameters,
     private val skipped: String,

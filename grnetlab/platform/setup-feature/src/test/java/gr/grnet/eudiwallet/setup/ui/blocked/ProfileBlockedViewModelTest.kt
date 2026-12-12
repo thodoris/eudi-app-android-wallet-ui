@@ -20,9 +20,9 @@ import androidx.lifecycle.ViewModelStore
 import eu.europa.ec.testlogic.extension.runFlowTest
 import eu.europa.ec.testlogic.extension.runTest
 import eu.europa.ec.testlogic.rule.CoroutineTestRule
-import gr.grnet.eudiwallet.profile.ActiveProfile
-import gr.grnet.eudiwallet.profile.ProfileId
+import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractor
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -39,7 +39,7 @@ class ProfileBlockedViewModelTest {
 
     @Before
     fun before() {
-        viewModel = ProfileBlockedViewModel(ActiveProfile.Unknown(ProfileId("we-build")))
+        viewModel = ProfileBlockedViewModel(StoredProfile("we-build"))
         store.put("blocked", viewModel)
     }
 
@@ -61,5 +61,9 @@ class ProfileBlockedViewModelTest {
 
             assertEquals(Effect.Navigation.Finish, awaitItem())
         }
+    }
+
+    private class StoredProfile(private val id: String) : ProfileBlockedInteractor {
+        override fun getStoredProfileId(): String = id
     }
 }
