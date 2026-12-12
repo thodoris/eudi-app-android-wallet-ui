@@ -24,6 +24,9 @@ import eu.europa.ec.uilogic.navigation.Screen
  */
 sealed class GrnetlabScreens {
     data object Setup : Screen(name = "GRNETLAB_SETUP")
+
+    /** Where the start gate stops a wallet set up with a profile this build does not have. */
+    data object ProfileBlocked : Screen(name = "GRNETLAB_PROFILE_BLOCKED")
 }
 
 /** The route of our screens' navigation graph, added after upstream's by hook H4. */
