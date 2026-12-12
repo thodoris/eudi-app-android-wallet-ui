@@ -26,7 +26,9 @@ import androidx.lifecycle.ViewModelStore
 import androidx.navigation.NavController
 import androidx.test.core.app.ApplicationProvider
 import eu.europa.ec.uilogic.component.AppIcons
+import gr.grnet.eudiwallet.setup.R
 import gr.grnet.eudiwallet.setup.interactor.AboutWalletPartialState
+import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.card
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -66,5 +68,27 @@ class SetupScreenTest {
         composeRule.waitForIdle()
 
         verify(navController).popBackStack()
+    }
+
+    /** On a phone that declares StrongBox, the card explains the check's result and offers "Check again". */
+    @Test
+    fun `with StrongBox the card has the note and Check again`() {
+        interactor.about = AboutWalletPartialState.Success(card(canCheckKeysAgain = true))
+        showScreen()
+        composeRule.onNodeWithText("https://issuer.example").assertExists()
+
+        composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_keys_note)).assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_keys_check_again)).assertExists()
+    }
+
+    /** Without StrongBox no check runs, so there is no result to explain or repeat. */
+    @Test
+    fun `without StrongBox the card has neither the note nor Check again`() {
+        interactor.about = AboutWalletPartialState.Success(card(canCheckKeysAgain = false))
+        showScreen()
+        composeRule.onNodeWithText("https://issuer.example").assertExists()
+
+        composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_keys_note)).assertDoesNotExist()
+        composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_keys_check_again)).assertDoesNotExist()
     }
 }
