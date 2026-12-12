@@ -69,7 +69,8 @@ class SetupViewModel(
         if (viewState.value.isLoading) return
         setState { copy(isLoading = true, error = null, profiles = interactor.getProfiles()) }
         viewModelScope.launch {
-            show(interactor.getAboutWallet())
+            val result = interactor.getAboutWallet()
+            setState { copy(isLoading = false).showing(result) }
         }
     }
 
@@ -78,19 +79,14 @@ class SetupViewModel(
         if (viewState.value.isCheckingKeys) return
         setState { copy(isCheckingKeys = true) }
         viewModelScope.launch {
-            show(interactor.checkKeysAgain())
+            val result = interactor.checkKeysAgain()
+            setState { copy(isCheckingKeys = false).showing(result) }
         }
     }
 
-    private fun show(result: AboutWalletPartialState) {
-        setState {
-            when (result) {
-                is AboutWalletPartialState.Success ->
-                    copy(isLoading = false, isCheckingKeys = false, about = result.about, error = null)
-
-                is AboutWalletPartialState.Failure ->
-                    copy(isLoading = false, isCheckingKeys = false, error = result.error)
-            }
-        }
+    /** The card, or the error that takes its place; each caller ends only its own wait. */
+    private fun State.showing(result: AboutWalletPartialState): State = when (result) {
+        is AboutWalletPartialState.Success -> copy(about = result.about, error = null)
+        is AboutWalletPartialState.Failure -> copy(error = result.error)
     }
 }

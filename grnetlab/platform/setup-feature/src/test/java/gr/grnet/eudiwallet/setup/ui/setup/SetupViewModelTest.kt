@@ -21,10 +21,8 @@ import eu.europa.ec.testlogic.extension.runFlowTest
 import eu.europa.ec.testlogic.extension.runTest
 import eu.europa.ec.testlogic.rule.CoroutineTestRule
 import gr.grnet.eudiwallet.setup.interactor.AboutWalletPartialState
-import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
-import gr.grnet.eudiwallet.setup.ui.setup.model.AboutWalletUi
-import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
-import kotlinx.coroutines.CompletableDeferred
+import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.PROFILES
+import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.card
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -40,40 +38,7 @@ class SetupViewModelTest {
     @get:Rule
     val coroutineRule = CoroutineTestRule()
 
-    private val profiles = listOf(
-        ProfileUi(id = "first", name = "First", isActive = true),
-        ProfileUi(id = "second", name = "Second", isActive = false),
-    )
-
-    private fun card(newKeys: String) = AboutWalletUi(
-        activeProfile = "First",
-        issuers = listOf("https://issuer.example"),
-        walletProviderHost = "https://provider.example",
-        newKeys = newKeys,
-        canCheckKeysAgain = true,
-    )
-
-    /** Returns [about] when read; "Check again" waits until the test completes [checked]. */
-    private inner class FakeInteractor : SetupInteractor {
-        var about: AboutWalletPartialState = AboutWalletPartialState.Success(card("StrongBox"))
-        val checked = CompletableDeferred<AboutWalletPartialState>()
-        var reads = 0
-        var checks = 0
-
-        override fun getProfiles(): List<ProfileUi> = profiles
-
-        override suspend fun getAboutWallet(): AboutWalletPartialState {
-            reads++
-            return about
-        }
-
-        override suspend fun checkKeysAgain(): AboutWalletPartialState {
-            checks++
-            return checked.await()
-        }
-    }
-
-    private val interactor = FakeInteractor()
+    private val interactor = FakeSetupInteractor()
     private val store = ViewModelStore()
     private lateinit var viewModel: SetupViewModel
 
@@ -93,7 +58,7 @@ class SetupViewModelTest {
     fun `Init lists the profiles and then shows the card`() {
         viewModel.handleEvents(Event.Init)
         assertTrue(viewModel.viewState.value.isLoading)
-        assertEquals(profiles, viewModel.viewState.value.profiles)
+        assertEquals(PROFILES, viewModel.viewState.value.profiles)
 
         coroutineRule.testScope.runCurrent()
 

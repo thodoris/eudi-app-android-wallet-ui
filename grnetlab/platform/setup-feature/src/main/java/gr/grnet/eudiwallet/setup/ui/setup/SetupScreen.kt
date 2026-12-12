@@ -51,7 +51,6 @@ import eu.europa.ec.uilogic.component.wrap.WrapCard
 import gr.grnet.eudiwallet.setup.R
 import gr.grnet.eudiwallet.setup.ui.setup.model.AboutWalletUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
-import kotlinx.coroutines.flow.Flow
 
 /** The setup screen, reached from Settings. */
 @Composable
@@ -75,15 +74,19 @@ fun SetupScreen(
     ) { paddingValues ->
         Content(
             state = state,
-            effectFlow = viewModel.effect,
             onEventSend = viewModel::setEvent,
-            onNavigationRequested = { navigationEffect ->
-                when (navigationEffect) {
-                    Effect.Navigation.Pop -> navController.popBackStack()
-                }
-            },
             paddingValues = paddingValues,
         )
+    }
+
+    // Here, not in Content: while an error shows, ContentScreen shows it instead of Content, and
+    // back must still leave the screen.
+    LaunchedEffect(Unit) {
+        viewModel.effect.collect { effect ->
+            when (effect) {
+                Effect.Navigation.Pop -> navController.popBackStack()
+            }
+        }
     }
 
     OncePerViewModelEffect(viewModel) {
@@ -94,9 +97,7 @@ fun SetupScreen(
 @Composable
 private fun Content(
     state: State,
-    effectFlow: Flow<Effect>,
     onEventSend: (Event) -> Unit,
-    onNavigationRequested: (Effect.Navigation) -> Unit,
     paddingValues: PaddingValues,
 ) {
     Column(
@@ -127,14 +128,6 @@ private fun Content(
                 isCheckingKeys = state.isCheckingKeys,
                 onCheckKeysAgain = { onEventSend(Event.CheckKeysAgain) },
             )
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        effectFlow.collect { effect ->
-            when (effect) {
-                is Effect.Navigation -> onNavigationRequested(effect)
-            }
         }
     }
 }
