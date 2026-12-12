@@ -49,14 +49,14 @@ class GrnetlabGraphsTest {
     }
 
     @Test
-    fun settingsReachesTheSetupScreen() {
+    fun theSetupRouteLeadsToTheSetupScreen() {
         navController.navigate(GrnetlabScreens.Setup.screenRoute)
 
         assertEquals(GrnetlabScreens.Setup.screenRoute, navController.currentDestination?.route)
     }
 
     @Test
-    fun theSplashReachesTheBlockingScreen() {
+    fun theBlockingRouteLeadsToTheBlockingScreen() {
         navController.navigate(GrnetlabScreens.ProfileBlocked.screenRoute)
 
         assertEquals(GrnetlabScreens.ProfileBlocked.screenRoute, navController.currentDestination?.route)
