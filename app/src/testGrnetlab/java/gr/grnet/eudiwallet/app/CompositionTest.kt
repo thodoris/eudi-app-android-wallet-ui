@@ -25,7 +25,9 @@ import eu.europa.ec.corelogic.controller.WalletCoreLogController
 import eu.europa.ec.dashboardfeature.interactor.SettingsInteractor
 import eu.europa.ec.startupfeature.interactor.SplashInteractor
 import eu.europa.ec.storagelogic.dao.RevokedDocumentDao
+import eu.europa.ec.uilogic.config.ConfigUILogic
 import gr.grnet.eudiwallet.keyprotection.adapter.config.KeyProtectionWalletCoreConfig
+import gr.grnet.eudiwallet.setup.config.VariantConfigUILogic
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
 import gr.grnet.eudiwallet.setup.interactor.VariantSettingsInteractor
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
@@ -97,6 +99,7 @@ class CompositionTest {
         assertTrue(koin.get<WalletCoreLogController>() is CauseLoggingWalletCoreLogController)
         assertTrue(koin.get<SplashInteractor>() is StartGateSplashInteractor)
         assertTrue(koin.get<SettingsInteractor>() is VariantSettingsInteractor)
+        assertTrue(koin.get<ConfigUILogic>() is VariantConfigUILogic)
     }
 
     @Test
@@ -138,6 +141,7 @@ class CompositionTest {
             WalletCoreLogController::class to null,
             SplashInteractor::class to null,
             SettingsInteractor::class to null,
+            ConfigUILogic::class to null,
         )
 
         /**

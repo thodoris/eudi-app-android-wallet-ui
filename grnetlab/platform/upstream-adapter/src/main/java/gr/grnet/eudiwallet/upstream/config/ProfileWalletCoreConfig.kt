@@ -26,8 +26,8 @@ import gr.grnet.eudiwallet.profile.WalletProviderHostChoice
  * Upstream's wallet configuration under the active profile. Every setting comes from [base],
  * upstream's configuration for this build, unless the profile's choice replaces it. A setting
  * upstream adds later passes through as well; ProfileWalletCoreConfigTest names it.
- * An unknown profile replaces nothing: until its blocking screen exists, it runs with upstream's
- * values (see ActiveProfile.Unknown).
+ * An unknown profile replaces nothing: the start gate stops such a wallet at a blocking screen
+ * before upstream builds the wallet (see ActiveProfile.Unknown).
  */
 class ProfileWalletCoreConfig(
     private val base: WalletCoreConfig,

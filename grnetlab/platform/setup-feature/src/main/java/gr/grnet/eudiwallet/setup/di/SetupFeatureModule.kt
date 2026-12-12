@@ -20,28 +20,35 @@ import eu.europa.ec.dashboardfeature.di.provideSettingsInteractor
 import eu.europa.ec.dashboardfeature.interactor.SettingsInteractor
 import eu.europa.ec.startupfeature.di.provideSplashInteractor
 import eu.europa.ec.startupfeature.interactor.SplashInteractor
+import eu.europa.ec.uilogic.config.ConfigUILogic
+import eu.europa.ec.uilogic.di.provideConfigUILogic
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
+import gr.grnet.eudiwallet.setup.config.VariantConfigUILogic
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
 import gr.grnet.eudiwallet.setup.interactor.VariantSettingsInteractor
+import gr.grnet.eudiwallet.setup.ui.blocked.ProfileBlockedViewModel
 import gr.grnet.eudiwallet.setup.ui.setup.SetupViewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 /**
- * Our platform screens' bindings. Loaded after upstream's modules (hook H3), so the start gate
- * and our Settings entry replace upstream's SplashInteractor and SettingsInteractor bindings (the
- * composition test lists them); each wraps upstream's own, made as upstream's module makes it.
- * The active profile comes from upstreamAdapterModule.
+ * Our platform screens' bindings. Loaded after upstream's modules (hook H3), so the start gate,
+ * our Settings entry and our UI configuration replace upstream's SplashInteractor,
+ * SettingsInteractor and ConfigUILogic bindings (the composition test lists them); each wraps
+ * upstream's own, made as upstream's module makes it. The active profile comes from
+ * upstreamAdapterModule.
  */
 val setupFeatureModule = module {
     factory<SplashInteractor> {
         StartGateSplashInteractor(
             inner = provideSplashInteractor(get(), get(), get(), get(), get(), get()),
             check = get(),
+            active = get(),
         )
     }
+    single<ConfigUILogic> { VariantConfigUILogic(base = provideConfigUILogic()) }
     factory<SetupInteractor> {
         SetupInteractorImpl(
             active = get(),
@@ -58,4 +65,5 @@ val setupFeatureModule = module {
         )
     }
     viewModelOf(::SetupViewModel)
+    viewModelOf(::ProfileBlockedViewModel)
 }

@@ -35,4 +35,8 @@
     <string name="grnetlab_setup_keys_note">A new result applies from the next start of the app. Keys made earlier stay where they were made. The check\'s result and its reason are in Settings, Retrieve logs.</string>
     <string name="grnetlab_setup_keys_check_again">Check again</string>
     <string name="grnetlab_setup_keys_checking">Checking StrongBox…</string>
+
+    <string name="grnetlab_profile_blocked_title">This app cannot open this wallet</string>
+    <string name="grnetlab_profile_blocked_text">This wallet was set up with the profile \"%1$s\", which this build of the app does not have. Install a build that has it: the wallet and its documents stay as they are until then.</string>
+    <string name="grnetlab_profile_blocked_close">Close</string>
 </resources>

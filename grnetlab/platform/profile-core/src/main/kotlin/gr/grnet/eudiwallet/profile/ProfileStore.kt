@@ -26,8 +26,8 @@ sealed interface ActiveProfile {
     }
 
     /**
-     * A stored id that no compiled profile has; the id is kept. Until the blocking screen for it
-     * exists, the wallet runs with upstream's values, so no build may ship a second profile first.
+     * A stored id that no compiled profile has; the id is kept. The start gate stops such a
+     * wallet at a blocking screen, before upstream builds the wallet.
      */
     data class Unknown(override val id: ProfileId) : ActiveProfile
 }

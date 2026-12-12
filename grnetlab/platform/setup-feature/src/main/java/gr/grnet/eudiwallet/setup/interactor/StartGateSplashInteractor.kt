@@ -20,6 +20,8 @@ import eu.europa.ec.startupfeature.interactor.SplashInteractor
 import eu.europa.ec.startupfeature.interactor.SplashRoutePartialState
 import gr.grnet.eudiwallet.keyprotection.KeyProtectionRule
 import gr.grnet.eudiwallet.keyprotection.adapter.check.StrongBoxCheck
+import gr.grnet.eudiwallet.profile.ActiveProfile
+import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -28,20 +30,30 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The start gate: upstream's splash interactor [inner], after key protection's first-start
- * wait. It starts this process's StrongBox check; on a first start (StrongBox declared, no
- * result ever stored) it waits for the check at most [firstStartWait] before asking [inner],
- * whose route already builds the wallet (it reads the documents), so the first keys are made
- * where the check's result puts them. It never cancels the check: a keystore call blocks its
- * thread, and the check stores its result whenever it ends. Later starts never wait.
+ * The start gate: upstream's splash interactor [inner], after two checks of ours.
+ *
+ * A wallet set up with a profile this build does not have ([ActiveProfile.Unknown]) goes to
+ * the blocking screen instead: [inner] is not asked, since its route builds the wallet with
+ * values that are not that profile's, and no StrongBox check starts, since no key is made there.
+ *
+ * Otherwise key protection's first-start wait: it starts this process's StrongBox check; on a
+ * first start (StrongBox declared, no result ever stored) it waits for the check at most
+ * [firstStartWait] before asking [inner], whose route already builds the wallet (it reads the
+ * documents), so the first keys are made where the check's result puts them. It never cancels
+ * the check: a keystore call blocks its thread, and the check stores its result whenever it
+ * ends. Later starts never wait.
  */
 class StartGateSplashInteractor(
     val inner: SplashInteractor,
     private val check: StrongBoxCheck,
+    private val active: ActiveProfile,
     private val firstStartWait: Duration = FIRST_START_WAIT,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : SplashInteractor {
     override suspend fun getAfterSplashRoute(): SplashRoutePartialState {
+        if (active is ActiveProfile.Unknown) {
+            return SplashRoutePartialState.Success(route = GrnetlabScreens.ProfileBlocked.screenRoute)
+        }
         // The state reads the check's preferences file: off the main thread, as upstream's route.
         withContext(dispatcher) {
             val running = check.start()
@@ -54,9 +66,11 @@ class StartGateSplashInteractor(
 
     companion object {
         /**
-         * Not measured yet on a healthy phone (two keys with attestation, signed with and
-         * verified); a failing StrongBox took about 36 s to fail. A check that ends later leaves
-         * that first session's keys in the TEE (ADR-0006).
+         * The check makes two keys with attestation, signs with them and verifies. On a OnePlus 12
+         * with a working StrongBox (2026-12-12) it ended inside this wait (its log line came
+         * before wallet-core's first); its duration is not logged. A failing StrongBox took
+         * about 36 s to fail. A check that ends later leaves that first session's keys in the
+         * TEE (ADR-0006).
          */
         val FIRST_START_WAIT: Duration = 5.seconds
     }

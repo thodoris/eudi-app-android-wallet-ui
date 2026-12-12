@@ -32,10 +32,14 @@ import eu.europa.ec.resourceslogic.provider.ResourceProvider
 import eu.europa.ec.startupfeature.di.featureStartupModule
 import eu.europa.ec.startupfeature.interactor.SplashInteractor
 import eu.europa.ec.startupfeature.interactor.SplashInteractorImpl
+import eu.europa.ec.uilogic.config.ConfigUILogic
+import eu.europa.ec.uilogic.config.ConfigUILogicImpl
+import eu.europa.ec.uilogic.di.logicUiModule
 import eu.europa.ec.uilogic.serializer.UiSerializer
 import gr.grnet.eudiwallet.keyprotection.adapter.check.StrongBoxCheck
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
+import gr.grnet.eudiwallet.setup.config.VariantConfigUILogic
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
 import gr.grnet.eudiwallet.setup.interactor.VariantSettingsInteractor
@@ -69,6 +73,7 @@ class SetupFeatureModuleTest {
                 factory<DCAPISettingProvider> { mock() }
                 factory<WalletCoreDCAPIRegistrationController> { mock() }
             },
+            logicUiModule,
             featureStartupModule,
             featureDashboardModule,
             setupFeatureModule,
@@ -95,6 +100,14 @@ class SetupFeatureModuleTest {
         assertTrue(interactor is VariantSettingsInteractor)
         assertTrue((interactor as VariantSettingsInteractor).base is SettingsInteractorImpl)
         assertEquals(GrnetlabScreens.Setup.screenRoute, interactor.getVariantSetupRoute())
+    }
+
+    @Test
+    fun `loaded after upstream's module, our UI configuration wraps upstream's`() {
+        val config = app.koin.get<ConfigUILogic>()
+
+        assertTrue(config is VariantConfigUILogic)
+        assertTrue((config as VariantConfigUILogic).base is ConfigUILogicImpl)
     }
 
     @Test
