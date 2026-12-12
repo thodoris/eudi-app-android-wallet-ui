@@ -173,12 +173,13 @@ private fun AboutWalletCard(
                 listOf(about.walletProviderHost),
             )
             LabelledValues(stringResource(R.string.grnetlab_setup_about_new_keys), listOf(about.newKeys))
-            Text(
-                text = stringResource(R.string.grnetlab_setup_keys_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            // Without StrongBox no check runs, so there is no result to explain or repeat.
             if (about.canCheckKeysAgain) {
+                Text(
+                    text = stringResource(R.string.grnetlab_setup_keys_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 WrapButton(
                     modifier = Modifier.fillMaxWidth(),
                     buttonConfig = ButtonConfig(

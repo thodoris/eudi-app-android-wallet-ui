@@ -16,6 +16,7 @@
 
 package gr.grnet.eudiwallet.setup.interactor
 
+import eu.europa.ec.businesslogic.controller.log.LogController
 import eu.europa.ec.corelogic.config.VciConfig
 import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.eudi.wallet.issue.openid4vci.OpenId4VciManager
@@ -42,9 +43,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SetupInteractorImplTest {
@@ -153,24 +157,30 @@ class SetupInteractorImplTest {
     }
 
     @Test
-    fun `a card that cannot be read is a failure with its cause, not a crash`() = runTest {
+    fun `a card that cannot be read is a failure with its cause, not a crash, and is logged`() = runTest {
         val broken = mock<WalletCoreConfig> {
-            on { issuersConfig } doAnswer { throw IllegalStateException("no issuers") }
+            on { issuersConfig } doAnswer { throw IllegalStateException("no issuers", IOException("offline")) }
         }
+        val log = mock<LogController>()
 
-        val result = interactor(config = broken, check = FakeCheck(passed), scope = this).getAboutWallet()
+        val result = interactor(config = broken, check = FakeCheck(passed), log = log, scope = this).getAboutWallet()
 
         assertTrue(result is AboutWalletPartialState.Failure)
         assertEquals(
             "Something went wrong (IllegalStateException: no issuers)",
             (result as AboutWalletPartialState.Failure).error,
         )
+        val line = argumentCaptor<() -> String>().apply { verify(log).e(capture()) }.firstValue()
+        assertTrue(line, line.startsWith("grnetlab: the card \"About this wallet\" could not be read"))
+        assertTrue(line, "IllegalStateException: no issuers" in line)
+        assertTrue(line, "Caused by: java.io.IOException: offline" in line)
     }
 
     private fun interactor(
         active: ActiveProfile = ActiveProfile.Known(second),
         config: WalletCoreConfig = this.config,
         check: StrongBoxCheck = FakeCheck(passed),
+        log: LogController = mock(),
         scope: TestScope? = null,
     ) = SetupInteractorImpl(
         active = active,
@@ -178,6 +188,7 @@ class SetupInteractorImplTest {
         walletCoreConfig = config,
         strongBoxCheck = check,
         resourceProvider = resources,
+        logController = log,
         dispatcher = StandardTestDispatcher(scope?.testScheduler),
     )
 
