@@ -16,6 +16,7 @@
 
 package gr.grnet.eudiwallet.setup.interactor
 
+import androidx.annotation.StringRes
 import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.resourceslogic.provider.ResourceProvider
 import gr.grnet.eudiwallet.keyprotection.KeyProtectionRule
@@ -96,6 +97,7 @@ class SetupInteractorImpl(
         )
     }
 
+    @get:StringRes
     private val KeyStorage.text: Int
         get() = when (this) {
             KeyStorage.STRONGBOX -> R.string.grnetlab_setup_keys_strongbox
