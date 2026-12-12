@@ -18,10 +18,14 @@ package gr.grnet.eudiwallet.upstream.di
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.work.ListenableWorker
+import androidx.work.WorkerParameters
 import eu.europa.ec.businesslogic.controller.log.LogController
 import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.controller.WalletCoreLogController
 import eu.europa.ec.corelogic.provider.RegistrationCheckProvider
+import eu.europa.ec.corelogic.worker.ReIssuanceWorkManager
+import eu.europa.ec.corelogic.worker.RevocationWorkManager
 import eu.europa.ec.eudi.wallet.EudiWalletConfig
 import eu.europa.ec.eudi.wallet.logging.Logger
 import eu.europa.ec.resourceslogic.provider.ResourceProvider
@@ -31,18 +35,24 @@ import gr.grnet.eudiwallet.keyprotection.adapter.config.KeyProtectionWalletCoreC
 import gr.grnet.eudiwallet.keyprotection.adapter.dpop.TeeDpopSecureArea
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
+import gr.grnet.eudiwallet.profile.ProfileId
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
 import gr.grnet.eudiwallet.upstream.storage.ProfileStorageImpl
+import gr.grnet.eudiwallet.upstream.work.UnknownProfileWorker
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.Koin
 import org.koin.core.KoinApplication
 import org.koin.core.module.Module
+import org.koin.core.parameter.parametersOf
+import org.koin.core.qualifier.named
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.mockito.kotlin.argumentCaptor
@@ -96,6 +106,9 @@ class UpstreamAdapterModuleTest {
                 // tests never make a DPoP key.
                 single<StrongBoxCheck> { NoStrongBoxCheck }
                 single { TeeDpopSecureArea { error("no DPoP key in these tests") } }
+                // Upstream's workers, under their own types, as workerOf binds them.
+                factory(named<RevocationWorkManager>()) { revocationWorker }
+                factory(named<ReIssuanceWorkManager>()) { reIssuanceWorker }
             },
             upstreamAdapterModule,
             *after,
@@ -148,6 +161,49 @@ class UpstreamAdapterModuleTest {
         assertEquals(ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO), koin.get<ActiveProfile>())
         verify(editor, times(1)).putString(ProfileStorageImpl.KEY, "upstream-demo")
         verify(editor, times(1)).commit()
+    }
+
+    private val revocationWorker = mock<RevocationWorkManager>()
+    private val reIssuanceWorker = mock<ReIssuanceWorkManager>()
+    private val workerParameters = mock<WorkerParameters>()
+
+    /** The worker WorkManager gets for [name], asked as Koin's worker factory asks for it. */
+    private fun Koin.workerFor(name: String): ListenableWorker =
+        get(named(name)) { parametersOf(workerParameters) }
+
+    @Test
+    fun `under a known profile WorkManager gets upstream's own workers`() {
+        val koin = start()
+
+        assertSame(revocationWorker, koin.workerFor(RevocationWorkManager::class.java.name))
+        assertSame(reIssuanceWorker, koin.workerFor(ReIssuanceWorkManager::class.java.name))
+    }
+
+    @Test
+    fun `under a profile this build does not have, upstream's workers do nothing and say so`() = runTest {
+        val logController = mock<LogController>()
+        val koin = start(
+            module {
+                single<ActiveProfile> { ActiveProfile.Unknown(ProfileId("gone")) }
+                factory { logController }
+            },
+        )
+
+        listOf(RevocationWorkManager::class, ReIssuanceWorkManager::class).forEach { upstream ->
+            val worker = koin.workerFor(upstream.java.name)
+
+            assertTrue(worker is UnknownProfileWorker)
+            assertEquals(ListenableWorker.Result.success(), (worker as UnknownProfileWorker).doWork())
+        }
+        val lines = argumentCaptor<() -> String>()
+        verify(logController, times(2)).i(lines.capture())
+        assertEquals(
+            listOf(
+                "grnetlab: RevocationWorkManager skipped: the stored profile gone is not in this build",
+                "grnetlab: ReIssuanceWorkManager skipped: the stored profile gone is not in this build",
+            ),
+            lines.allValues.map { it() },
+        )
     }
 
     private companion object {
