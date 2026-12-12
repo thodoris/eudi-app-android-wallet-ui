@@ -21,4 +21,18 @@
     <string name="grnetlab_setup_title">Wallet setup</string>
     <string name="grnetlab_setup_profiles">Profiles</string>
     <string name="grnetlab_setup_profile_active">Active</string>
+
+    <string name="grnetlab_setup_about">About this wallet</string>
+    <string name="grnetlab_setup_about_profile">Profile</string>
+    <string name="grnetlab_setup_about_issuers">Issuers</string>
+    <string name="grnetlab_setup_about_wallet_provider">Wallet provider</string>
+    <string name="grnetlab_setup_about_new_keys">New keys are made in</string>
+    <string name="grnetlab_setup_keys_strongbox">StrongBox</string>
+    <string name="grnetlab_setup_keys_strongbox_inconclusive">StrongBox, as upstream: the StrongBox check could not tell whether it works</string>
+    <string name="grnetlab_setup_keys_tee_check_failed">The TEE: StrongBox failed its check</string>
+    <string name="grnetlab_setup_keys_tee_not_checked_yet">The TEE, until StrongBox has been checked</string>
+    <string name="grnetlab_setup_keys_tee_no_strongbox">The TEE: this phone has no StrongBox</string>
+    <string name="grnetlab_setup_keys_note">A new result applies from the next start of the app. Keys made earlier stay where they were made. The check\'s result and its reason are in Settings, Retrieve logs.</string>
+    <string name="grnetlab_setup_keys_check_again">Check again</string>
+    <string name="grnetlab_setup_keys_checking">Checking StrongBox…</string>
 </resources>

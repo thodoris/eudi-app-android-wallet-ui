@@ -39,6 +39,14 @@ val setupFeatureModule = module {
             check = get(),
         )
     }
-    factory<SetupInteractor> { SetupInteractorImpl(active = get(), profiles = BuiltInProfiles.ALL) }
+    factory<SetupInteractor> {
+        SetupInteractorImpl(
+            active = get(),
+            profiles = BuiltInProfiles.ALL,
+            walletCoreConfig = get(),
+            strongBoxCheck = get(),
+            resourceProvider = get(),
+        )
+    }
     viewModelOf(::SetupViewModel)
 }
