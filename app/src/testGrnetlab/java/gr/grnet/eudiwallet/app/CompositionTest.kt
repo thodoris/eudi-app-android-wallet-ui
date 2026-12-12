@@ -17,14 +17,21 @@
 package gr.grnet.eudiwallet.app
 
 import android.app.Application
+import androidx.work.ListenableWorker
+import androidx.work.WorkerParameters
 import eu.europa.ec.businesslogic.config.ConfigLogic
 import eu.europa.ec.businesslogic.controller.storage.PrefsController
 import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.controller.WalletCoreDocumentsController
 import eu.europa.ec.corelogic.controller.WalletCoreLogController
+import eu.europa.ec.corelogic.worker.ReIssuanceWorkManager
+import eu.europa.ec.corelogic.worker.RevocationWorkManager
 import eu.europa.ec.dashboardfeature.interactor.SettingsInteractor
 import eu.europa.ec.startupfeature.interactor.SplashInteractor
+import eu.europa.ec.storagelogic.dao.DeferredDocumentScheduleDao
+import eu.europa.ec.storagelogic.dao.FailedReIssuedDocumentDao
 import eu.europa.ec.storagelogic.dao.RevokedDocumentDao
+import eu.europa.ec.storagelogic.dao.StatusRefreshFailureDao
 import eu.europa.ec.uilogic.config.ConfigUILogic
 import gr.grnet.eudiwallet.keyprotection.adapter.config.KeyProtectionWalletCoreConfig
 import gr.grnet.eudiwallet.setup.config.VariantConfigUILogic
@@ -38,6 +45,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.androidx.workmanager.factory.KoinWorkerFactory
 import org.koin.core.Koin
 import org.koin.core.KoinApplication
 import org.koin.core.annotation.KoinInternalApi
@@ -46,7 +54,9 @@ import org.koin.core.context.stopKoin
 import org.koin.core.module.Module
 import org.koin.core.module.flatten
 import org.koin.core.qualifier.Qualifier
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import org.mockito.kotlin.mock
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -59,12 +69,14 @@ import kotlin.reflect.KClass
  * module list are internal to assembly-logic, so they are reached by their JVM names; a port
  * that renames them fails here. As in upstream's own graph test, the wallet's Application is
  * replaced by a plain one, and the encrypted preferences, which need the Android Keystore, by
- * an inert stand-in. Our start gate makes upstream's splash interactor from upstream's own
- * bindings; two of them, the documents controller and ConfigLogic, lead to upstream's database
- * (SQLCipher's native library) and to its configuration's preference reads. Upstream's own graph
- * test (TestKoinGraphResolution) resolves those with an in-memory database and preferences, which
- * this module cannot build (Room is not on its compile classpath), so here they are inert
- * stand-ins: the test resolves our wiring of upstream's interactor, not upstream's graph.
+ * an inert stand-in. Our wrappers make upstream's splash and settings interactors and its
+ * workers from upstream's own bindings; some of those lead to upstream's database (SQLCipher's
+ * native library: the documents controller and the workers' DAOs) and to its configuration's
+ * preference reads (ConfigLogic). Upstream's own graph test (TestKoinGraphResolution) resolves
+ * those with an in-memory database and preferences, which this module cannot build (Room is not
+ * on its compile classpath), so here they are inert stand-ins: the test resolves our wiring of
+ * upstream's pieces, not upstream's graph. Workers are made as WorkManager makes them, through
+ * Koin's worker factory, as upstream's graph test does.
  */
 @OptIn(KoinInternalApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -82,6 +94,9 @@ class CompositionTest {
                 factory<WalletCoreDocumentsController> { inert() }
                 single<ConfigLogic> { inert() }
                 single<RevokedDocumentDao> { inert() }
+                single<StatusRefreshFailureDao> { inert() }
+                single<FailedReIssuedDocumentDao> { inert() }
+                single<DeferredDocumentScheduleDao> { inert() }
             },
         )
     }
@@ -112,12 +127,28 @@ class CompositionTest {
 
     @Test
     fun everyDefinitionOfOursResolves() {
-        definitions(ourModules()).forEach { definition ->
+        definitions(ourModules()).filter { it.primaryType != ListenableWorker::class }.forEach { definition ->
             val instance = koin.get<Any>(definition.primaryType, definition.qualifier)
             assertTrue(
                 "${definition.primaryType} resolves to a wrong type",
                 definition.primaryType.isInstance(instance),
             )
+        }
+    }
+
+    /** Under the profile of a first start, WorkManager gets upstream's own workers. */
+    @Test
+    fun workManagerGetsUpstreamsWorkersThroughOurBindings() {
+        val workers = definitions(ourModules()).filter { it.primaryType == ListenableWorker::class }
+        assertEquals(WORKERS.map { it.java.name }.toSet(), workers.map { it.qualifier?.value }.toSet())
+
+        WORKERS.forEach { upstream ->
+            val worker = KoinWorkerFactory().createWorker(
+                appContext = RuntimeEnvironment.getApplication(),
+                workerClassName = upstream.java.name,
+                workerParameters = mock<WorkerParameters>(),
+            )
+            assertTrue("$upstream: got $worker", upstream.isInstance(worker))
         }
     }
 
@@ -142,7 +173,13 @@ class CompositionTest {
             SplashInteractor::class to null,
             SettingsInteractor::class to null,
             ConfigUILogic::class to null,
+            ListenableWorker::class to named<RevocationWorkManager>(),
+            ListenableWorker::class to named<ReIssuanceWorkManager>(),
         )
+
+        /** Upstream's workers, each made through a binding of ours that knows the profile. */
+        val WORKERS: List<KClass<out ListenableWorker>> =
+            listOf(RevocationWorkManager::class, ReIssuanceWorkManager::class)
 
         /**
          * A stand-in whose methods do nothing and return null, false or zero. Suspend methods,
