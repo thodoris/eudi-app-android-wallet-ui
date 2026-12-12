@@ -21,6 +21,10 @@ import eu.europa.ec.startupfeature.interactor.SplashRoutePartialState
 import gr.grnet.eudiwallet.keyprotection.KeyProtectionState
 import gr.grnet.eudiwallet.keyprotection.StrongBoxCheckResult
 import gr.grnet.eudiwallet.keyprotection.adapter.check.StrongBoxCheck
+import gr.grnet.eudiwallet.profile.ActiveProfile
+import gr.grnet.eudiwallet.profile.BuiltInProfiles
+import gr.grnet.eudiwallet.profile.ProfileId
+import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -58,8 +62,24 @@ class StartGateSplashInteractorTest {
 
     private val firstStart = KeyProtectionState(strongBoxDeclared = true, latestResult = null)
 
-    private fun TestScope.gate(inner: SplashInteractor, check: StrongBoxCheck) =
-        StartGateSplashInteractor(inner, check, dispatcher = StandardTestDispatcher(testScheduler))
+    private fun TestScope.gate(
+        inner: SplashInteractor,
+        check: StrongBoxCheck,
+        active: ActiveProfile = ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO),
+    ) = StartGateSplashInteractor(inner, check, active, dispatcher = StandardTestDispatcher(testScheduler))
+
+    @Test
+    fun `a stored profile this build does not have goes to the blocking screen, before upstream and the check`() =
+        runTest {
+            val check = FakeCheck(firstStart, Job())
+            val upstream = FakeSplash(this)
+
+            val route = gate(upstream, check, ActiveProfile.Unknown(ProfileId("gone"))).getAfterSplashRoute()
+
+            assertEquals(SplashRoutePartialState.Success(route = GrnetlabScreens.ProfileBlocked.screenRoute), route)
+            assertEquals(emptyList<Long>(), upstream.calledAt)
+            assertEquals(0, check.starts)
+        }
 
     @Test
     fun `on a first start a check that does not end is waited for 5 s, then left running`() = runTest {

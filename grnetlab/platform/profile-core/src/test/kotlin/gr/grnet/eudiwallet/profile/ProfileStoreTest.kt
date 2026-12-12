@@ -73,11 +73,7 @@ class ProfileStoreTest {
 
     @Test
     fun `the built-in profiles start with Upstream demo, which inherits everything`() {
-        assertEquals(
-            listOf(BuiltInProfiles.UPSTREAM_DEMO),
-            BuiltInProfiles.ALL,
-            "A second profile needs the blocking screen for an unknown id first (ActiveProfile.Unknown)",
-        )
+        assertEquals(listOf(BuiltInProfiles.UPSTREAM_DEMO), BuiltInProfiles.ALL)
         assertEquals(BuiltInProfiles.UPSTREAM_DEMO, BuiltInProfiles.DEFAULT)
         assertEquals(IssuersChoice.Inherit, BuiltInProfiles.UPSTREAM_DEMO.issuers)
         assertEquals(WalletProviderHostChoice.Inherit, BuiltInProfiles.UPSTREAM_DEMO.walletProviderHost)
