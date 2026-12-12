@@ -56,6 +56,7 @@ val setupFeatureModule = module {
             walletCoreConfig = get(),
             strongBoxCheck = get(),
             resourceProvider = get(),
+            logController = get(),
         )
     }
     factory<SettingsInteractor> {

@@ -17,6 +17,7 @@
 package gr.grnet.eudiwallet.setup.interactor
 
 import androidx.annotation.StringRes
+import eu.europa.ec.businesslogic.controller.log.LogController
 import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.resourceslogic.provider.ResourceProvider
 import gr.grnet.eudiwallet.keyprotection.KeyProtectionRule
@@ -55,7 +56,9 @@ interface SetupInteractor {
 /**
  * [profiles]: the profiles compiled into the app; [active]: the one this process runs with;
  * [walletCoreConfig]: our one binding (key protection around the profile around upstream's), so
- * the card shows what the wallet uses. Reads the check's record off the main thread.
+ * the card shows what the wallet uses. Reads the check's record off the main thread. A card that
+ * cannot be read goes to [logController] with its stack trace (upstream's LogController.e(Throwable)
+ * keeps only the message).
  */
 class SetupInteractorImpl(
     private val active: ActiveProfile,
@@ -63,6 +66,7 @@ class SetupInteractorImpl(
     private val walletCoreConfig: WalletCoreConfig,
     private val strongBoxCheck: StrongBoxCheck,
     private val resourceProvider: ResourceProvider,
+    private val logController: LogController,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : SetupInteractor {
     override fun getProfiles(): List<ProfileUi> = profiles.map { profile ->
@@ -74,6 +78,9 @@ class SetupInteractorImpl(
             onSuccess = { AboutWalletPartialState.Success(it) },
             onFailure = { error ->
                 if (error is CancellationException) throw error
+                logController.e {
+                    "grnetlab: the card \"About this wallet\" could not be read: ${error.stackTraceToString()}"
+                }
                 AboutWalletPartialState.Failure(
                     "${resourceProvider.genericErrorMessage()} (${error::class.simpleName}: ${error.message})",
                 )
