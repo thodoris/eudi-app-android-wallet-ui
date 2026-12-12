@@ -71,8 +71,9 @@ object KeyProtectionRule {
 
     /**
      * Where new keys go and why, as the setup screen names it; [placement] follows from it, so
-     * the screen and the configuration cannot disagree. Upstream's settings mean StrongBox on a
-     * phone that declares it (its policy `IfSupported`, ADR-0006).
+     * the screen says what the key settings do. Both assume upstream's settings: StrongBox with
+     * `IfSupported` and wallet-core's default DPoP (ADR-0006), which the app's
+     * UpstreamKeySettingsTest checks at every port.
      */
     fun storage(state: KeyProtectionState): KeyStorage {
         if (!state.strongBoxDeclared) return KeyStorage.TEE_NO_STRONGBOX
