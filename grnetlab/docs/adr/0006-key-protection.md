@@ -91,3 +91,26 @@ phone, its record, wallet-core's settings, the Koin module).
   Google's root, so it would send a developer's healthy phone to the TEE.
 - Starting the check when Koin starts, without a gate: it would overlap the activity's first
   keystore use, and the order would rest on an unverified race.
+
+## Update 2026-12-12: seen on a phone whose StrongBox works
+- A OnePlus 12 whose StrongBox failed on Android 16 (security patch 2026-10) attests from
+  StrongBox after its update to Android 17 (patch 2026-11), read from its key attestation
+  records. The check logged PASSED before wallet-core's first log line, so it ended inside the
+  5 s wait and the first keys went to StrongBox; its duration is still not logged.
+- The PID from the EU issuer asked for more keys than the Context's 10: its mandatory reuse
+  policy is `OnceOnly(batchSize=30)` for each of its 3 documents, and wallet-core makes a
+  document's keys before its first request (`DocumentCreator`, `createDocument`). In StrongBox
+  the 90 keys took about 60 s (about 0.7 s each) of the 90 s between the issuer's return and the
+  documents. Upstream's settings ask for StrongBox the same way, so the official app pays the
+  same.
+- That PID, its keys in StrongBox, was presented at the EU's development verifier as SD-JWT: the
+  app's log has "Verifier accepted the response" (the maintainer chose the HAIP profile there;
+  the log does not name it). Later starts used the stored result and logged no new check, as
+  decided (once per OS build).
+- The TEE fallback (a FAILED check) has not been seen on a phone since; its tests cover it.
+- A new result reaches the issuers' DPoP keys from the next issuance (upstream makes a documents
+  controller per use, and each reads the issuers' settings again) and the documents' keys from
+  the next start (their settings are read once per wallet build).
+- Key protection acts only where upstream asks for StrongBox with `IfSupported` and gives an
+  issuer wallet-core's default DPoP; `UpstreamKeySettingsTest` (app) now checks upstream's
+  configuration of this build for both, so a port that changes them fails.
