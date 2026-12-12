@@ -14,3 +14,4 @@ that keeps the decision (a budget set, a consequence seen in practice) is a date
 | [0004](0004-module-build-rules.md) | Our modules: found by folder, built with upstream's recipe and our plugin | accepted |
 | [0005](0005-wallet-core-errors-logged-with-causes.md) | Wallet Core's errors are logged with their causes | accepted |
 | [0006](0006-key-protection.md) | Keys go to the TEE when the phone's StrongBox fails a check | accepted |
+| [0007](0007-unknown-profile-stops-the-wallet.md) | A stored profile this build does not have stops the wallet | accepted |
