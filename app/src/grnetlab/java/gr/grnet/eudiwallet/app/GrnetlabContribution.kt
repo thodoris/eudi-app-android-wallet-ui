@@ -17,16 +17,20 @@
 package gr.grnet.eudiwallet.app
 
 import androidx.annotation.Keep
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
 import eu.europa.ec.assemblylogic.di.AppContribution
 import gr.grnet.eudiwallet.keyprotection.adapter.di.keyProtectionAdapterModule
 import gr.grnet.eudiwallet.setup.di.setupFeatureModule
+import gr.grnet.eudiwallet.setup.router.grnetlabSetupGraph
 import gr.grnet.eudiwallet.upstream.di.upstreamAdapterModule
 import org.koin.core.module.Module
 
 /**
  * The fork's one wiring point (grnetlab/docs/ARCHITECTURE.md, "One wiring point"). Hook H3
  * finds it through META-INF/services in this flavour only and loads [modules] after upstream's,
- * in this order. Our Koin modules are listed here and nowhere else.
+ * in this order; hook H4 adds [graphs] after upstream's navigation graphs. Our Koin modules and
+ * graphs are listed here and nowhere else.
  */
 @Keep
 class GrnetlabContribution : AppContribution {
@@ -35,4 +39,8 @@ class GrnetlabContribution : AppContribution {
         keyProtectionAdapterModule,
         setupFeatureModule,
     )
+
+    override fun NavGraphBuilder.graphs(navController: NavController) {
+        grnetlabSetupGraph(navController)
+    }
 }

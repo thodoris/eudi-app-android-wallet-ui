@@ -14,9 +14,9 @@
  * governing permissions and limitations under the Licence.
  */
 
-// grnetlab: our platform screens (package gr.grnet.eudiwallet.setup). Now the start gate, which
+// grnetlab: our platform screens (package gr.grnet.eudiwallet.setup): the start gate, which
 // wraps upstream's SplashInteractor for key protection's first-start wait
-// (grnetlab/docs/adr/0006-*); later the setup screen and the Settings entry.
+// (grnetlab/docs/adr/0006-*), and the setup screen.
 import com.android.build.api.dsl.LibraryExtension
 
 plugins {
@@ -29,6 +29,7 @@ extensions.configure<LibraryExtension>("android") {
 }
 
 dependencies {
+    implementation(project(":grnetlab-profile-core"))
     implementation(project(":grnetlab-key-protection-core"))
     implementation(project(":grnetlab-key-protection-adapter"))
     // The start gate wraps its SplashInteractor (ADR-0002, update 2026-12-08).

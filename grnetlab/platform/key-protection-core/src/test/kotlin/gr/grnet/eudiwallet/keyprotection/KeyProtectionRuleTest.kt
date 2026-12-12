@@ -68,4 +68,32 @@ class KeyProtectionRuleTest {
             )
         }
     }
+
+    @Test
+    fun `the storage names each case of a phone that declares StrongBox`() {
+        val named = (StrongBoxCheckResult.entries + null).associateWith { latest ->
+            KeyProtectionRule.storage(KeyProtectionState(strongBoxDeclared = true, latestResult = latest))
+        }
+
+        assertEquals(
+            mapOf(
+                StrongBoxCheckResult.PASSED to KeyStorage.STRONGBOX,
+                StrongBoxCheckResult.FAILED to KeyStorage.TEE_CHECK_FAILED,
+                StrongBoxCheckResult.INCONCLUSIVE to KeyStorage.STRONGBOX_CHECK_INCONCLUSIVE,
+                null to KeyStorage.TEE_NOT_CHECKED_YET,
+            ),
+            named,
+        )
+    }
+
+    @Test
+    fun `a phone that does not declare StrongBox makes its keys in the TEE, whatever is stored`() {
+        (StrongBoxCheckResult.entries + null).forEach { latest ->
+            assertEquals(
+                KeyStorage.TEE_NO_STRONGBOX,
+                KeyProtectionRule.storage(KeyProtectionState(strongBoxDeclared = false, latestResult = latest)),
+                "latest $latest",
+            )
+        }
+    }
 }
