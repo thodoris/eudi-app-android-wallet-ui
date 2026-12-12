@@ -104,3 +104,9 @@ phone, its record, wallet-core's settings, the Koin module).
   documents. Upstream's settings ask for StrongBox the same way, so the official app pays the
   same.
 - The TEE fallback (a FAILED check) has not been seen on a phone since; its tests cover it.
+- A new result reaches the issuers' DPoP keys from the next issuance (upstream makes a documents
+  controller per use, and each reads the issuers' settings again) and the documents' keys from
+  the next start (their settings are read once per wallet build).
+- Key protection acts only where upstream asks for StrongBox with `IfSupported` and gives an
+  issuer wallet-core's default DPoP; `UpstreamKeySettingsTest` (app) now checks upstream's
+  configuration of this build for both, so a port that changes them fails.
