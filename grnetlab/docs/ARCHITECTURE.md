@@ -8,8 +8,9 @@ covers only what this fork adds. Decisions are in [adr/](adr/); commit and PR ru
 **State (2026-12-12):** the flavour `grnetlab`, our build rules, hooks H1 to H5, the wiring
 point, the first platform modules, key protection (ADR-0006), the setup screen with its Settings
 entry, the stop for a stored profile this build does not have (ADR-0007) and the port routine
-exist; the only profile is "Upstream demo", which changes nothing. This file describes the structure every
-change must follow from the first module on. "Planned" marks what is not built.
+exist; the only profile is "Upstream demo", which changes nothing. This file describes the
+structure every change must follow from the first module on. "Planned" marks what is not
+built.
 
 ## Principles
 1. **Upstream stays upstream.** Upstream's code and its `demo` configuration compile unchanged.
@@ -115,7 +116,9 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
 - `:grnetlab-key-protection-adapter` (ADR-0006): the StrongBox check (`StrongBoxCheckImpl`, on
   multipaz as wallet-core makes its keys), its record on the phone, `TeeDpopSecureArea`,
   `KeyProtectionWalletCoreConfig` and `keyProtectionAdapterModule`. Our one `WalletCoreConfig`
-  binding has three layers: key protection around the profile around upstream's.
+  binding has three layers: key protection around the profile around upstream's. Key protection
+  acts only on upstream's StrongBox policy `IfSupported` and wallet-core's default DPoP;
+  `UpstreamKeySettingsTest` in `app/src/testGrnetlab/` fails at a port that changes them.
 - `:grnetlab-setup-feature`: our platform screens. Built: the start gate
   (`StartGateSplashInteractor`, which replaces upstream's `SplashInteractor` binding: key
   protection's first-start wait, ADR-0006, and the stop for an unknown stored profile,
@@ -182,8 +185,10 @@ Hook rules (check G1):
 - within the line budget in `upstream-paths.toml`, raised only through an ADR;
 - a lost hook fails: G1 refuses a hook marked `in` whose file has no line with its marker; a
   broken one breaks the build (H1, H2, H5's exhaustive `when`) or a test (H3: the composition
-  test; H5: `SettingsHookTest` in `app/src/testGrnetlab/`). A broken H4 shows on the phone:
-  "Wallet setup" in Settings finds no screen for its route.
+  test; H5: `SettingsHookTest` in `app/src/testGrnetlab/`). A broken H4 crashes the app when
+  it navigates to one of our routes: "Wallet setup" in Settings, and under an unknown profile
+  every start. `GrnetlabGraphsTest` checks the graph our contribution adds, not MainActivity's
+  call; that shows on the phone.
 
 ## Upstream paths
 [`upstream-paths.toml`](../upstream-paths.toml) is the single list of where our work meets

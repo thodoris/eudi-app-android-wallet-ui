@@ -33,7 +33,8 @@ Two paths reach upstream's wallet code (tag 44):
   known profile it resolves upstream's own definition of the worker (still bound under its own
   type) with the same worker parameters; under an unknown one it gives an
   `UnknownProfileWorker`, which logs one line and succeeds without doing the work. Nothing is
-  cancelled: the periodic work runs as upstream's again once a build with the profile is back.
+  cancelled: periodic work runs as upstream's again once a build with the profile is back; a
+  one-time run (the revocation check the dashboard asks for once per process) is skipped.
 
 ## Consequences
 - Through these two paths an unknown profile reaches no upstream wallet code: no issuer, wallet
@@ -45,13 +46,17 @@ Two paths reach upstream's wallet code (tag 44):
 - Not covered: work of another kind that upstream starts in a later release outside these
   two workers, and the in-process deferred-issuance scheduler, which only the dashboard
   starts (never reached from the blocking screen).
-- Not checked: `NfcEngagementService` builds the wallet when an NFC reader taps the phone;
-  whether that can present anything without the app's screens was not read.
-- Checks: the gate's tests, the worker bindings' tests (`UpstreamAdapterModuleTest`), the view
-  model's tests, `VariantConfigUILogicTest`, `CompositionTest` (A5).
+- Open: an NFC reader's tap reaches `NfcEngagementService`, which builds the wallet with
+  upstream's values from the session id that `EudiComponentActivity` sets at every start, the
+  blocked one included. Answering a request needs upstream's presentation screens, which the
+  blocking screen cannot reach, so nothing should be presented; not tried on a phone. To close
+  with the profile switch.
+- Checks: the gate's tests, the worker bindings' tests (`UpstreamAdapterModuleTest`), the
+  screen's view model and interactor tests, `VariantConfigUILogicTest`, `GrnetlabGraphsTest`
+  (the route is in the graph H4 adds), `CompositionTest` (A5).
 
 ## Alternatives
-- Cancel upstream's periodic work from the start gate (the plan's first idea): the work can run
+- Cancel upstream's periodic work from the start gate (the first design): the work can run
   before the app is opened after an update, and it would have to be scheduled again later.
 - Run with upstream's values (the state before): wrong values on the profile's documents.
 - Copy upstream's worker constructors into our bindings: a constructor change upstream would
