@@ -5,9 +5,10 @@ own architecture is described in its [README](../../README.md) and [wiki](../../
 covers only what this fork adds. Decisions are in [adr/](adr/); commit and PR rules in
 [COMMITS.md](COMMITS.md).
 
-**State (2026-12-09):** the flavour `grnetlab`, our build rules, hooks H1 to H5, the wiring
-point, the first platform modules, key protection (ADR-0006) and the port routine exist; the
-only profile is "Upstream demo", which changes nothing. This file describes the structure every
+**State (2026-12-12):** the flavour `grnetlab`, our build rules, hooks H1 to H5, the wiring
+point, the first platform modules, key protection (ADR-0006), the setup screen with its Settings
+entry, the stop for a stored profile this build does not have (ADR-0007) and the port routine
+exist; the only profile is "Upstream demo", which changes nothing. This file describes the structure every
 change must follow from the first module on. "Planned" marks what is not built.
 
 ## Principles
@@ -105,8 +106,10 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
   Built: `ProfileStorageImpl` (SharedPreferences, `commit()`), `ProfileWalletCoreConfig`,
   `CauseLoggingWalletCoreLogController` (Wallet Core's errors logged with their causes,
   ADR-0005) and `upstreamAdapterModule`, which binds the active profile and replaces upstream's
-  `WalletCoreConfig` (upstream's under the active profile, under key protection) and
-  `WalletCoreLogController`.
+  `WalletCoreConfig` (upstream's under the active profile, under key protection),
+  `WalletCoreLogController`, and the binding through which WorkManager makes each of upstream's
+  workers: upstream's own worker under a known profile, `UnknownProfileWorker` (does nothing)
+  under an unknown one (ADR-0007).
 - `:grnetlab-key-protection-core` (ADR-0006): where wallet-core makes its keys (the rule), the
   StrongBox check's results and the rules of its stored record, the start gate's wait rule.
 - `:grnetlab-key-protection-adapter` (ADR-0006): the StrongBox check (`StrongBoxCheckImpl`, on
@@ -114,9 +117,13 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
   `KeyProtectionWalletCoreConfig` and `keyProtectionAdapterModule`. Our one `WalletCoreConfig`
   binding has three layers: key protection around the profile around upstream's.
 - `:grnetlab-setup-feature`: our platform screens. Built: the start gate
-  (`StartGateSplashInteractor`, which replaces upstream's `SplashInteractor` binding:
-  key protection's first-start wait, ADR-0006). Planned: the setup screen, the Settings entry,
-  the diagnostics card.
+  (`StartGateSplashInteractor`, which replaces upstream's `SplashInteractor` binding: key
+  protection's first-start wait, ADR-0006, and the stop for an unknown stored profile,
+  ADR-0007); the setup screen `GRNETLAB_SETUP` (the profiles and the card "About this wallet",
+  with "Check again"); its Settings entry (`VariantSettingsInteractor`, hook H5, which replaces
+  upstream's `SettingsInteractor` binding); the blocking screen `GRNETLAB_PROFILE_BLOCKED` and
+  `VariantConfigUILogic`, which replaces upstream's `ConfigUILogic` binding so that a locked
+  wallet stays on that screen. Planned: switching profiles there (Phase 3).
 
 Pilots, derived features and lab follow the same rule: a core part and, only if they touch
 upstream or wallet-core, an adapter part.
@@ -146,9 +153,12 @@ H3 loads them after upstream's; upstream's demo and dev name no contribution. A 
 (navigation graphs, Settings entries) have an explicit order and names; our routes start with
 `GRNETLAB_`. The composition test (A5, `CompositionTest` in `app/src/testGrnetlab/`) starts the
 graph through upstream's `setupKoin` with H3, checks that our modules are loaded and resolve, and
-lists the exact upstream bindings we replace (now `WalletCoreConfig`, `WalletCoreLogController`
-and `SplashInteractor`);
-any other fails it.
+lists the exact upstream bindings we replace (now `WalletCoreConfig`, `WalletCoreLogController`,
+`SplashInteractor`, `SettingsInteractor`, `ConfigUILogic` and each worker's `ListenableWorker`);
+any other fails it, and so does an upstream worker that no binding of ours covers. Where our
+wrappers reach upstream's database (SQLCipher, which cannot load there) or its encrypted
+preferences, it uses inert stand-ins: the documents controller, the workers' DAOs,
+`ConfigLogic` and `PrefsController`.
 
 ## Extension points in upstream code (hooks)
 Each hook is its own `hook:` commit at the bottom of the series. The full list, with line budgets
@@ -160,7 +170,7 @@ and anchors, is [`upstream-paths.toml`](../upstream-paths.toml).
 | H2 | `app/build.gradle.kts`, in `plugins { }` | name our plugin `grnetlab.app` (the flavour) | in |
 | H3 | `AssemblyModule.kt` | a small contract (Koin modules, navigation graphs) found through `ServiceLoader`; load the contributed Koin modules after upstream's, inside `startKoin { }` | in |
 | H4 | `MainActivity.kt` | after upstream's graphs, one line that adds each contribution's navigation graphs | in |
-| H5 | Settings (`SettingsItemUi`, `SettingsInteractor`, `SettingsViewModel`) | one enum value `VARIANT_SETUP`, one default method `getVariantSetupRoute()` (null upstream), one `when` branch that emits `SwitchScreen` with that route; our Koin module wraps upstream's interactor (Phase 3) | in |
+| H5 | Settings (`SettingsItemUi`, `SettingsInteractor`, `SettingsViewModel`) | one enum value `VARIANT_SETUP`, one default method `getVariantSetupRoute()` (null upstream), one `when` branch that emits `SwitchScreen` with that route; `VariantSettingsInteractor` wraps upstream's interactor | in |
 
 Designs and budgets: ADR-0001, "Update 2026-12-06"; H4 and H5 as built: its update of
 2026-12-08.
@@ -172,8 +182,8 @@ Hook rules (check G1):
 - within the line budget in `upstream-paths.toml`, raised only through an ADR;
 - a lost hook fails: G1 refuses a hook marked `in` whose file has no line with its marker; a
   broken one breaks the build (H1, H2, H5's exhaustive `when`) or a test (H3: the composition
-  test; H5: `SettingsHookTest` in `app/src/testGrnetlab/`). A broken H4 shows on the phone with
-  the first screen it brings (Phase 3's setup screen).
+  test; H5: `SettingsHookTest` in `app/src/testGrnetlab/`). A broken H4 shows on the phone:
+  "Wallet setup" in Settings finds no screen for its route.
 
 ## Upstream paths
 [`upstream-paths.toml`](../upstream-paths.toml) is the single list of where our work meets
@@ -206,6 +216,10 @@ Follow upstream's patterns; these files show them:
 
 Our code is stricter than some upstream code (rule G5): constructor injection only, no
 `runBlocking`, no `GlobalScope`, no service-locator calls.
+
+A test that starts a Koin application (`koinApplication { }`) closes it after the test: a
+module's `single` keeps its instance in the module object, which every test shares, until the
+application that made it is closed.
 
 ## Checks
 | Id | Rule | Checked by | From |
