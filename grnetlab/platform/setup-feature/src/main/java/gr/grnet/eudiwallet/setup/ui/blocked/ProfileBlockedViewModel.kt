@@ -20,7 +20,7 @@ import eu.europa.ec.uilogic.mvi.MviViewModel
 import eu.europa.ec.uilogic.mvi.ViewEvent
 import eu.europa.ec.uilogic.mvi.ViewSideEffect
 import eu.europa.ec.uilogic.mvi.ViewState
-import gr.grnet.eudiwallet.profile.ActiveProfile
+import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractor
 
 data class State(
     /** The stored profile id this build does not have. */
@@ -44,9 +44,9 @@ sealed class Effect : ViewSideEffect {
  * wallet) comes with the profile switch.
  */
 class ProfileBlockedViewModel(
-    private val active: ActiveProfile,
+    private val interactor: ProfileBlockedInteractor,
 ) : MviViewModel<Event, State, Effect>() {
-    override fun setInitialState(): State = State(storedProfileId = active.id.value)
+    override fun setInitialState(): State = State(storedProfileId = interactor.getStoredProfileId())
 
     override fun handleEvents(event: Event) {
         when (event) {
