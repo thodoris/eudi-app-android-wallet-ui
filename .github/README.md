@@ -11,8 +11,8 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
 ## What works today
 - Branch `grnetlab/2026.12.44` is upstream's release `2026.12.44` (tag
   `Wallet/Demo_Version=2026.12.44-Demo_Build=44`). Upstream's wallet behaves as in that release;
-  three marked hooks in upstream's wallet code let our flavour add its own Koin modules (H3),
-  navigation graphs (H4) and a Settings entry (H5); it adds no screen or entry yet.
+  marked hooks in upstream's wallet code let our flavour add its own Koin modules (H3),
+  navigation graphs (H4) and a Settings entry (H5).
 - Its own flavour `grnetlab` (app ID `gr.grnet.eudiwallet.lab`, name "GRNET Wallet Lab")
   installs beside the official app and behaves like upstream's `demo` flavour: its one profile,
   "Upstream demo", passes every setting of upstream's configuration through. Both apps handle
@@ -24,10 +24,15 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   are made in the TEE instead of StrongBox; the first start waits for that check up to 5 s
   ([ADR-0006](../grnetlab/docs/adr/0006-key-protection.md)). Upstream's `demo` and `dev` flavours
   are unchanged.
+- **Settings, "Wallet setup"** (our flavour only, just before "Reset wallet") lists the profiles
+  and shows what the wallet uses: the active profile, the issuers, the wallet provider and where
+  new keys are made (StrongBox or the TEE, and why). On a phone that declares StrongBox, "Check
+  again" repeats the StrongBox check; a new result applies from the next start of the app, and
+  the result with its reason is in Settings, "Retrieve logs".
 - The safeguards come first (2026-12): every change arrives by pull request with checks; see
   "How changes get in" below.
-- Planned, not built yet: more profiles (Upstream dev, APTITUDE, WE BUILD, Lab) chosen in a setup
-  screen.
+- Planned, not built yet: more profiles (Upstream dev, APTITUDE, WE BUILD, Lab), switched in the
+  setup screen.
 
 ## Branches
 | Branch | What it is |

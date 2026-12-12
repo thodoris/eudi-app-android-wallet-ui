@@ -22,9 +22,12 @@ import eu.europa.ec.businesslogic.controller.storage.PrefsController
 import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.controller.WalletCoreDocumentsController
 import eu.europa.ec.corelogic.controller.WalletCoreLogController
+import eu.europa.ec.dashboardfeature.interactor.SettingsInteractor
 import eu.europa.ec.startupfeature.interactor.SplashInteractor
+import eu.europa.ec.storagelogic.dao.RevokedDocumentDao
 import gr.grnet.eudiwallet.keyprotection.adapter.config.KeyProtectionWalletCoreConfig
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
+import gr.grnet.eudiwallet.setup.interactor.VariantSettingsInteractor
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
 import org.junit.After
@@ -76,6 +79,7 @@ class CompositionTest {
                 single<PrefsController> { inert() }
                 factory<WalletCoreDocumentsController> { inert() }
                 single<ConfigLogic> { inert() }
+                single<RevokedDocumentDao> { inert() }
             },
         )
     }
@@ -92,6 +96,7 @@ class CompositionTest {
         assertTrue((config as KeyProtectionWalletCoreConfig).inner is ProfileWalletCoreConfig)
         assertTrue(koin.get<WalletCoreLogController>() is CauseLoggingWalletCoreLogController)
         assertTrue(koin.get<SplashInteractor>() is StartGateSplashInteractor)
+        assertTrue(koin.get<SettingsInteractor>() is VariantSettingsInteractor)
     }
 
     @Test
@@ -132,6 +137,7 @@ class CompositionTest {
             WalletCoreConfig::class to null,
             WalletCoreLogController::class to null,
             SplashInteractor::class to null,
+            SettingsInteractor::class to null,
         )
 
         /**
