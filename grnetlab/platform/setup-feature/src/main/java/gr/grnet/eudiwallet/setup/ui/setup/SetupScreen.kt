@@ -37,13 +37,19 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import eu.europa.ec.uilogic.component.SectionTitle
+import eu.europa.ec.uilogic.component.content.ContentErrorConfig
 import eu.europa.ec.uilogic.component.content.ContentScreen
 import eu.europa.ec.uilogic.component.content.ContentTitle
 import eu.europa.ec.uilogic.component.content.ScreenNavigateAction
 import eu.europa.ec.uilogic.component.utils.OncePerViewModelEffect
 import eu.europa.ec.uilogic.component.utils.SPACING_MEDIUM
+import eu.europa.ec.uilogic.component.utils.SPACING_SMALL
+import eu.europa.ec.uilogic.component.wrap.ButtonConfig
+import eu.europa.ec.uilogic.component.wrap.ButtonType
+import eu.europa.ec.uilogic.component.wrap.WrapButton
 import eu.europa.ec.uilogic.component.wrap.WrapCard
 import gr.grnet.eudiwallet.setup.R
+import gr.grnet.eudiwallet.setup.ui.setup.model.AboutWalletUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
 import kotlinx.coroutines.flow.Flow
 
@@ -56,12 +62,21 @@ fun SetupScreen(
     val state: State by viewModel.viewState.collectAsStateWithLifecycle()
 
     ContentScreen(
+        isLoading = state.isLoading,
         navigatableAction = ScreenNavigateAction.BACKABLE,
         onBack = { viewModel.setEvent(Event.Pop) },
+        contentErrorConfig = state.error?.let { error ->
+            ContentErrorConfig(
+                errorSubTitle = error,
+                onCancel = { viewModel.setEvent(Event.Pop) },
+                onRetry = { viewModel.setEvent(Event.Retry) },
+            )
+        },
     ) { paddingValues ->
         Content(
             state = state,
             effectFlow = viewModel.effect,
+            onEventSend = viewModel::setEvent,
             onNavigationRequested = { navigationEffect ->
                 when (navigationEffect) {
                     Effect.Navigation.Pop -> navController.popBackStack()
@@ -80,6 +95,7 @@ fun SetupScreen(
 private fun Content(
     state: State,
     effectFlow: Flow<Effect>,
+    onEventSend: (Event) -> Unit,
     onNavigationRequested: (Effect.Navigation) -> Unit,
     paddingValues: PaddingValues,
 ) {
@@ -100,6 +116,17 @@ private fun Content(
         )
         WrapCard(modifier = Modifier.fillMaxWidth()) {
             state.profiles.forEach { profile -> ProfileRow(profile) }
+        }
+        state.about?.let { about ->
+            SectionTitle(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.grnetlab_setup_about),
+            )
+            AboutWalletCard(
+                about = about,
+                isCheckingKeys = state.isCheckingKeys,
+                onCheckKeysAgain = { onEventSend(Event.CheckKeysAgain) },
+            )
         }
     }
 
@@ -130,6 +157,70 @@ private fun ProfileRow(profile: ProfileUi) {
                 text = stringResource(R.string.grnetlab_setup_profile_active),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AboutWalletCard(
+    about: AboutWalletUi,
+    isCheckingKeys: Boolean,
+    onCheckKeysAgain: () -> Unit,
+) {
+    WrapCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(SPACING_MEDIUM.dp),
+            verticalArrangement = Arrangement.spacedBy(SPACING_MEDIUM.dp),
+        ) {
+            LabelledValues(stringResource(R.string.grnetlab_setup_about_profile), listOf(about.activeProfile))
+            LabelledValues(stringResource(R.string.grnetlab_setup_about_issuers), about.issuers)
+            LabelledValues(
+                stringResource(R.string.grnetlab_setup_about_wallet_provider),
+                listOf(about.walletProviderHost),
+            )
+            LabelledValues(stringResource(R.string.grnetlab_setup_about_new_keys), listOf(about.newKeys))
+            Text(
+                text = stringResource(R.string.grnetlab_setup_keys_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (about.canCheckKeysAgain) {
+                WrapButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    buttonConfig = ButtonConfig(
+                        type = ButtonType.SECONDARY,
+                        enabled = !isCheckingKeys,
+                        onClick = onCheckKeysAgain,
+                    ),
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (isCheckingKeys) {
+                                R.string.grnetlab_setup_keys_checking
+                            } else {
+                                R.string.grnetlab_setup_keys_check_again
+                            },
+                        ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LabelledValues(label: String, values: List<String>) {
+    Column(verticalArrangement = Arrangement.spacedBy(SPACING_SMALL.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        values.forEach { value ->
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
             )
         }
     }

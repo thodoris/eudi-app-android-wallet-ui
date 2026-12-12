@@ -19,6 +19,7 @@ package gr.grnet.eudiwallet.setup.di
 import eu.europa.ec.businesslogic.config.ConfigLogic
 import eu.europa.ec.businesslogic.controller.storage.PrefKeys
 import eu.europa.ec.commonfeature.interactor.QuickPinInteractor
+import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.controller.WalletCoreDocumentsController
 import eu.europa.ec.resourceslogic.provider.ResourceProvider
 import eu.europa.ec.startupfeature.di.featureStartupModule
@@ -53,6 +54,7 @@ class SetupFeatureModuleTest {
                 factory<PrefKeys> { mock() }
                 single<StrongBoxCheck> { mock() }
                 single<ActiveProfile> { ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO) }
+                single<WalletCoreConfig> { mock() }
             },
             featureStartupModule,
             setupFeatureModule,

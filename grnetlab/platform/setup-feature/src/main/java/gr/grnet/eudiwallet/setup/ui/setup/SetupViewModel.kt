@@ -16,19 +16,29 @@
 
 package gr.grnet.eudiwallet.setup.ui.setup
 
+import androidx.lifecycle.viewModelScope
 import eu.europa.ec.uilogic.mvi.MviViewModel
 import eu.europa.ec.uilogic.mvi.ViewEvent
 import eu.europa.ec.uilogic.mvi.ViewSideEffect
 import eu.europa.ec.uilogic.mvi.ViewState
+import gr.grnet.eudiwallet.setup.interactor.AboutWalletPartialState
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
+import gr.grnet.eudiwallet.setup.ui.setup.model.AboutWalletUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
+import kotlinx.coroutines.launch
 
 data class State(
+    val isLoading: Boolean = false,
     val profiles: List<ProfileUi> = emptyList(),
+    val about: AboutWalletUi? = null,
+    val isCheckingKeys: Boolean = false,
+    val error: String? = null,
 ) : ViewState
 
 sealed class Event : ViewEvent {
     data object Init : Event()
+    data object Retry : Event()
+    data object CheckKeysAgain : Event()
     data object Pop : Event()
 }
 
@@ -38,7 +48,10 @@ sealed class Effect : ViewSideEffect {
     }
 }
 
-/** The setup screen: the profiles of this build. Switching comes with the profile switch. */
+/**
+ * The setup screen: the profiles of this build and the card "About this wallet", with "Check
+ * again" for the StrongBox check. Switching comes with the profile switch.
+ */
 class SetupViewModel(
     private val interactor: SetupInteractor,
 ) : MviViewModel<Event, State, Effect>() {
@@ -46,8 +59,38 @@ class SetupViewModel(
 
     override fun handleEvents(event: Event) {
         when (event) {
-            Event.Init -> setState { copy(profiles = interactor.getProfiles()) }
+            Event.Init, Event.Retry -> load()
+            Event.CheckKeysAgain -> checkKeysAgain()
             Event.Pop -> setEffect { Effect.Navigation.Pop }
+        }
+    }
+
+    private fun load() {
+        if (viewState.value.isLoading) return
+        setState { copy(isLoading = true, error = null, profiles = interactor.getProfiles()) }
+        viewModelScope.launch {
+            show(interactor.getAboutWallet())
+        }
+    }
+
+    /** One check at a time; the card stays as it was until the check has finished. */
+    private fun checkKeysAgain() {
+        if (viewState.value.isCheckingKeys) return
+        setState { copy(isCheckingKeys = true) }
+        viewModelScope.launch {
+            show(interactor.checkKeysAgain())
+        }
+    }
+
+    private fun show(result: AboutWalletPartialState) {
+        setState {
+            when (result) {
+                is AboutWalletPartialState.Success ->
+                    copy(isLoading = false, isCheckingKeys = false, about = result.about, error = null)
+
+                is AboutWalletPartialState.Failure ->
+                    copy(isLoading = false, isCheckingKeys = false, error = result.error)
+            }
         }
     }
 }
