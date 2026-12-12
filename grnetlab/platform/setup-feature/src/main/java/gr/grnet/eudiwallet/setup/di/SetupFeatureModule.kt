@@ -16,21 +16,24 @@
 
 package gr.grnet.eudiwallet.setup.di
 
+import eu.europa.ec.dashboardfeature.di.provideSettingsInteractor
+import eu.europa.ec.dashboardfeature.interactor.SettingsInteractor
 import eu.europa.ec.startupfeature.di.provideSplashInteractor
 import eu.europa.ec.startupfeature.interactor.SplashInteractor
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
+import gr.grnet.eudiwallet.setup.interactor.VariantSettingsInteractor
 import gr.grnet.eudiwallet.setup.ui.setup.SetupViewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 /**
  * Our platform screens' bindings. Loaded after upstream's modules (hook H3), so the start gate
- * replaces upstream's SplashInteractor binding (the composition test lists it); it wraps
- * upstream's own, made as upstream's module makes it. The active profile comes from
- * upstreamAdapterModule.
+ * and our Settings entry replace upstream's SplashInteractor and SettingsInteractor bindings (the
+ * composition test lists them); each wraps upstream's own, made as upstream's module makes it.
+ * The active profile comes from upstreamAdapterModule.
  */
 val setupFeatureModule = module {
     factory<SplashInteractor> {
@@ -45,6 +48,12 @@ val setupFeatureModule = module {
             profiles = BuiltInProfiles.ALL,
             walletCoreConfig = get(),
             strongBoxCheck = get(),
+            resourceProvider = get(),
+        )
+    }
+    factory<SettingsInteractor> {
+        VariantSettingsInteractor(
+            base = provideSettingsInteractor(get(), get(), get(), get(), get(), get(), get()),
             resourceProvider = get(),
         )
     }

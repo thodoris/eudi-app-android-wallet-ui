@@ -1,0 +1,102 @@
+/*
+ * Copyright (c) 2026 GRNET
+ *
+ * Licensed under the EUPL, Version 1.2 or - as soon they will be approved by the European
+ * Commission - subsequent versions of the EUPL (the "Licence"); You may not use this work
+ * except in compliance with the Licence.
+ *
+ * You may obtain a copy of the Licence at:
+ * https://joinup.ec.europa.eu/software/page/eupl
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the Licence is distributed on an "AS IS" basis, WITHOUT WARRANTIES OR CONDITIONS OF
+ * ANY KIND, either express or implied. See the Licence for the specific language
+ * governing permissions and limitations under the Licence.
+ */
+
+package gr.grnet.eudiwallet.setup.interactor
+
+import eu.europa.ec.dashboardfeature.interactor.SettingsInteractor
+import eu.europa.ec.dashboardfeature.ui.settings.model.SettingsItemUi
+import eu.europa.ec.dashboardfeature.ui.settings.model.SettingsMenuItemType
+import eu.europa.ec.resourceslogic.provider.ResourceProvider
+import eu.europa.ec.uilogic.component.ListItemDataUi
+import eu.europa.ec.uilogic.component.ListItemMainContentDataUi
+import gr.grnet.eudiwallet.setup.R
+import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+
+class VariantSettingsInteractorTest {
+    private val resources = mock<ResourceProvider> {
+        on { getString(R.string.grnetlab_setup_title) } doReturn "Wallet setup"
+    }
+
+    private fun item(type: SettingsMenuItemType) = SettingsItemUi(
+        type = type,
+        data = ListItemDataUi(itemId = type.itemId, mainContentData = ListItemMainContentDataUi.Text(type.name)),
+    )
+
+    private fun upstream(vararg types: SettingsMenuItemType) = mock<SettingsInteractor> {
+        on { getAppVersion() } doReturn "2026.12.44"
+        on { getSettingsItemsUi("https://changelog.example") } doReturn types.map(::item)
+    }
+
+    private suspend fun typesOf(interactor: SettingsInteractor) =
+        interactor.getSettingsItemsUi("https://changelog.example").map { it.type }
+
+    @Test
+    fun `our entry comes just before Reset wallet`() = runTest {
+        val interactor = VariantSettingsInteractor(
+            upstream(
+                SettingsMenuItemType.REGISTRATION_CHECK,
+                SettingsMenuItemType.RETRIEVE_LOGS,
+                SettingsMenuItemType.RESET_WALLET,
+            ),
+            resources,
+        )
+
+        assertEquals(
+            listOf(
+                SettingsMenuItemType.REGISTRATION_CHECK,
+                SettingsMenuItemType.RETRIEVE_LOGS,
+                SettingsMenuItemType.VARIANT_SETUP,
+                SettingsMenuItemType.RESET_WALLET,
+            ),
+            typesOf(interactor),
+        )
+    }
+
+    @Test
+    fun `without Reset wallet our entry comes last`() = runTest {
+        val interactor = VariantSettingsInteractor(upstream(SettingsMenuItemType.RETRIEVE_LOGS), resources)
+
+        assertEquals(
+            listOf(SettingsMenuItemType.RETRIEVE_LOGS, SettingsMenuItemType.VARIANT_SETUP),
+            typesOf(interactor),
+        )
+    }
+
+    @Test
+    fun `our entry is named Wallet setup and opens the setup screen`() = runTest {
+        val interactor = VariantSettingsInteractor(upstream(SettingsMenuItemType.RESET_WALLET), resources)
+
+        val entry = interactor.getSettingsItemsUi("https://changelog.example").single {
+            it.type == SettingsMenuItemType.VARIANT_SETUP
+        }
+
+        assertEquals(SettingsMenuItemType.VARIANT_SETUP.itemId, entry.data.itemId)
+        assertEquals(ListItemMainContentDataUi.Text("Wallet setup"), entry.data.mainContentData)
+        assertEquals(GrnetlabScreens.Setup.screenRoute, interactor.getVariantSetupRoute())
+    }
+
+    @Test
+    fun `everything else is upstream's`() {
+        val interactor = VariantSettingsInteractor(upstream(), resources)
+
+        assertEquals("2026.12.44", interactor.getAppVersion())
+    }
+}
