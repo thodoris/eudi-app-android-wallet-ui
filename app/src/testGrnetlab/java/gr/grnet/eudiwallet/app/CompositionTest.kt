@@ -119,10 +119,7 @@ class CompositionTest {
 
     @Test
     fun weReplaceExactlyTheAllowedUpstreamBindings() {
-        val upstreamModules = (assembly.getMethod("getEudiWalletModules").invoke(null) as List<*>)
-            .filterIsInstance<Module>()
-
-        assertEquals(ALLOWED_REPLACEMENTS, bindings(upstreamModules) intersect bindings(ourModules()))
+        assertEquals(ALLOWED_REPLACEMENTS, bindings(upstreamModules()) intersect bindings(ourModules()))
     }
 
     @Test
@@ -136,23 +133,31 @@ class CompositionTest {
         }
     }
 
-    /** Under the profile of a first start, WorkManager gets upstream's own workers. */
+    /**
+     * Every worker of upstream's goes through a binding of ours that knows the profile, so a worker
+     * upstream adds fails here until one covers it; under the profile of a first start,
+     * WorkManager gets upstream's own worker.
+     */
     @Test
-    fun workManagerGetsUpstreamsWorkersThroughOurBindings() {
-        val workers = definitions(ourModules()).filter { it.primaryType == ListenableWorker::class }
-        assertEquals(WORKERS.map { it.java.name }.toSet(), workers.map { it.qualifier?.value }.toSet())
+    fun workManagerGetsEachUpstreamWorkerThroughABindingOfOurs() {
+        val upstreamWorkers = definitions(upstreamModules()).filter { ListenableWorker::class in it.secondaryTypes }
+        val ourWorkers = definitions(ourModules()).filter { it.primaryType == ListenableWorker::class }
+        assertEquals(upstreamWorkers.map { it.qualifier }.toSet(), ourWorkers.map { it.qualifier }.toSet())
 
-        WORKERS.forEach { upstream ->
+        upstreamWorkers.forEach { upstream ->
             val worker = KoinWorkerFactory().createWorker(
                 appContext = RuntimeEnvironment.getApplication(),
-                workerClassName = upstream.java.name,
+                workerClassName = upstream.primaryType.java.name,
                 workerParameters = mock<WorkerParameters>(),
             )
-            assertTrue("$upstream: got $worker", upstream.isInstance(worker))
+            assertTrue("${upstream.primaryType}: got $worker", upstream.primaryType.isInstance(worker))
         }
     }
 
     private fun ourModules(): List<Module> = GrnetlabContribution().modules
+
+    private fun upstreamModules(): List<Module> =
+        (assembly.getMethod("getEudiWalletModules").invoke(null) as List<*>).filterIsInstance<Module>()
 
     private fun definitions(modules: List<Module>) =
         flatten(modules).flatMap { it.mappings.values }.map { it.beanDefinition }.distinct()
@@ -176,10 +181,6 @@ class CompositionTest {
             ListenableWorker::class to named<RevocationWorkManager>(),
             ListenableWorker::class to named<ReIssuanceWorkManager>(),
         )
-
-        /** Upstream's workers, each made through a binding of ours that knows the profile. */
-        val WORKERS: List<KClass<out ListenableWorker>> =
-            listOf(RevocationWorkManager::class, ReIssuanceWorkManager::class)
 
         /**
          * A stand-in whose methods do nothing and return null, false or zero. Suspend methods,
