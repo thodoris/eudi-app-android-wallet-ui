@@ -66,6 +66,12 @@ class ProfileStoreTest {
     }
 
     @Test
+    fun `the active profile's id is the stored one, known or not`() {
+        assertEquals(ProfileId("other"), ActiveProfile.Known(other).id)
+        assertEquals(ProfileId("gone"), ActiveProfile.Unknown(ProfileId("gone")).id)
+    }
+
+    @Test
     fun `the built-in profiles start with Upstream demo, which inherits everything`() {
         assertEquals(
             listOf(BuiltInProfiles.UPSTREAM_DEMO),
