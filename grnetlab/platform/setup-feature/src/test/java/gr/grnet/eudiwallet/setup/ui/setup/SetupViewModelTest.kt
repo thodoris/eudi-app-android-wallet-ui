@@ -23,7 +23,9 @@ import eu.europa.ec.testlogic.rule.CoroutineTestRule
 import gr.grnet.eudiwallet.setup.interactor.AboutWalletPartialState
 import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.PROFILES
 import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.card
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -99,6 +101,39 @@ class SetupViewModelTest {
 
         assertFalse(viewModel.viewState.value.isCheckingKeys)
         assertEquals(card("The TEE"), viewModel.viewState.value.about)
+    }
+
+    @Test
+    fun `a load that ends while a check runs leaves the check running`() {
+        viewModel.handleEvents(Event.Init)
+        coroutineRule.testScope.runCurrent()
+        viewModel.handleEvents(Event.CheckKeysAgain)
+        coroutineRule.testScope.runCurrent()
+
+        viewModel.handleEvents(Event.Retry)
+        coroutineRule.testScope.runCurrent()
+
+        assertFalse(viewModel.viewState.value.isLoading)
+        assertTrue(viewModel.viewState.value.isCheckingKeys)
+    }
+
+    @Test
+    fun `a check that ends while a load runs leaves the load running`() {
+        viewModel.handleEvents(Event.Init)
+        coroutineRule.testScope.runCurrent()
+        viewModel.handleEvents(Event.CheckKeysAgain)
+        val read = CompletableDeferred<Unit>().also { interactor.readGate = it }
+        viewModel.handleEvents(Event.Retry)
+        coroutineRule.testScope.runCurrent()
+
+        interactor.checked.complete(AboutWalletPartialState.Success(card("The TEE")))
+        coroutineRule.testScope.runCurrent()
+        assertFalse(viewModel.viewState.value.isCheckingKeys)
+        assertTrue(viewModel.viewState.value.isLoading)
+
+        read.complete(Unit)
+        coroutineRule.testScope.runCurrent()
+        assertFalse(viewModel.viewState.value.isLoading)
     }
 
     @Test

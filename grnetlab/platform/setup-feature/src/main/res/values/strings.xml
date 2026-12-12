@@ -32,7 +32,7 @@
     <string name="grnetlab_setup_keys_tee_check_failed">The TEE: StrongBox failed its check</string>
     <string name="grnetlab_setup_keys_tee_not_checked_yet">The TEE, until StrongBox has been checked</string>
     <string name="grnetlab_setup_keys_tee_no_strongbox">The TEE: this phone has no StrongBox</string>
-    <string name="grnetlab_setup_keys_note">A new result applies from the next start of the app. Keys made earlier stay where they were made. The check\'s result and its reason are in Settings, Retrieve logs.</string>
+    <string name="grnetlab_setup_keys_note">A new result applies to the issuers\' DPoP keys from the next document issued, and to the documents\' keys from the next start of the app. Keys made earlier stay where they were made. The check\'s result and its reason go to the app\'s log.</string>
     <string name="grnetlab_setup_keys_check_again">Check again</string>
     <string name="grnetlab_setup_keys_checking">Checking StrongBox…</string>
 

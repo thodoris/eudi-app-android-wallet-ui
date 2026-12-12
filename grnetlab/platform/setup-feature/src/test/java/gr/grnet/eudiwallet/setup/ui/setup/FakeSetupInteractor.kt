@@ -23,13 +23,14 @@ import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
 import kotlinx.coroutines.CompletableDeferred
 
 /**
- * The setup screen's interactor for its tests: returns [about] when read; "Check again" waits
- * until the test completes [checked].
+ * The setup screen's interactor for its tests: returns [about] when read, after [readGate] if the
+ * test sets one; "Check again" waits until the test completes [checked].
  */
 class FakeSetupInteractor(
     var about: AboutWalletPartialState = AboutWalletPartialState.Success(card()),
 ) : SetupInteractor {
     val checked = CompletableDeferred<AboutWalletPartialState>()
+    var readGate: CompletableDeferred<Unit>? = null
     var reads = 0
         private set
     var checks = 0
@@ -39,6 +40,7 @@ class FakeSetupInteractor(
 
     override suspend fun getAboutWallet(): AboutWalletPartialState {
         reads++
+        readGate?.await()
         return about
     }
 
