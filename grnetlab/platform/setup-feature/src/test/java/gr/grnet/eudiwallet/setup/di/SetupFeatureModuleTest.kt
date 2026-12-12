@@ -19,6 +19,7 @@ package gr.grnet.eudiwallet.setup.di
 import eu.europa.ec.businesslogic.config.ConfigLogic
 import eu.europa.ec.businesslogic.controller.storage.PrefKeys
 import eu.europa.ec.commonfeature.interactor.QuickPinInteractor
+import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.controller.WalletCoreDocumentsController
 import eu.europa.ec.resourceslogic.provider.ResourceProvider
 import eu.europa.ec.startupfeature.di.featureStartupModule
@@ -26,35 +27,58 @@ import eu.europa.ec.startupfeature.interactor.SplashInteractor
 import eu.europa.ec.startupfeature.interactor.SplashInteractorImpl
 import eu.europa.ec.uilogic.serializer.UiSerializer
 import gr.grnet.eudiwallet.keyprotection.adapter.check.StrongBoxCheck
+import gr.grnet.eudiwallet.profile.ActiveProfile
+import gr.grnet.eudiwallet.profile.BuiltInProfiles
+import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
+import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.koin.core.KoinApplication
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.mockito.kotlin.mock
 
+/** Our modules' bindings, loaded after upstream's as hook H3 loads them. */
 class SetupFeatureModuleTest {
+    /** Closed after each test: a module's single keeps its instance until its application closes. */
+    private val app: KoinApplication = koinApplication {
+        modules(
+            module {
+                factory<QuickPinInteractor> { mock() }
+                factory<UiSerializer> { mock() }
+                factory<ResourceProvider> { mock() }
+                factory<WalletCoreDocumentsController> { mock() }
+                factory<ConfigLogic> { mock() }
+                factory<PrefKeys> { mock() }
+                single<StrongBoxCheck> { mock() }
+                single<ActiveProfile> { ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO) }
+                single<WalletCoreConfig> { mock() }
+            },
+            featureStartupModule,
+            setupFeatureModule,
+        )
+    }
+
+    @After
+    fun close() {
+        app.close()
+    }
+
     @Test
     fun `loaded after upstream's module, the start gate wraps upstream's splash interactor`() {
-        val koin = koinApplication {
-            modules(
-                module {
-                    factory<QuickPinInteractor> { mock() }
-                    factory<UiSerializer> { mock() }
-                    factory<ResourceProvider> { mock() }
-                    factory<WalletCoreDocumentsController> { mock() }
-                    factory<ConfigLogic> { mock() }
-                    factory<PrefKeys> { mock() }
-                    single<StrongBoxCheck> { mock() }
-                },
-                featureStartupModule,
-                setupFeatureModule,
-            )
-        }.koin
-
-        val interactor = koin.get<SplashInteractor>()
+        val interactor = app.koin.get<SplashInteractor>()
 
         assertTrue(interactor is StartGateSplashInteractor)
         assertTrue((interactor as StartGateSplashInteractor).inner is SplashInteractorImpl)
+    }
+
+    @Test
+    fun `the setup screen lists the built-in profiles under the active one`() {
+        val profiles = app.koin.get<SetupInteractor>().getProfiles()
+
+        assertEquals(BuiltInProfiles.ALL.map { it.name }, profiles.map { it.name })
+        assertEquals(listOf(BuiltInProfiles.UPSTREAM_DEMO.name), profiles.filter { it.isActive }.map { it.name })
     }
 }

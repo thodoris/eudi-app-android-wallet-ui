@@ -59,13 +59,7 @@ data class KeyProtectionState(
  * After an OS update the previous result applies until the new check finishes.
  */
 object KeyProtectionRule {
-    fun placement(state: KeyProtectionState): KeyPlacement {
-        if (!state.strongBoxDeclared) return KeyPlacement.UPSTREAM
-        return when (state.latestResult) {
-            StrongBoxCheckResult.PASSED, StrongBoxCheckResult.INCONCLUSIVE -> KeyPlacement.UPSTREAM
-            StrongBoxCheckResult.FAILED, null -> KeyPlacement.TEE
-        }
-    }
+    fun placement(state: KeyProtectionState): KeyPlacement = storage(state).placement
 
     /**
      * Does the start gate wait for this process's check before upstream builds the wallet? Only
@@ -74,4 +68,37 @@ object KeyProtectionRule {
      */
     fun waitsAtStart(state: KeyProtectionState): Boolean =
         state.strongBoxDeclared && state.latestResult == null
+
+    /**
+     * Where new keys go and why, as the setup screen names it; [placement] follows from it, so
+     * the screen and the configuration cannot disagree. Upstream's settings mean StrongBox on a
+     * phone that declares it (its policy `IfSupported`, ADR-0006).
+     */
+    fun storage(state: KeyProtectionState): KeyStorage {
+        if (!state.strongBoxDeclared) return KeyStorage.TEE_NO_STRONGBOX
+        return when (state.latestResult) {
+            StrongBoxCheckResult.PASSED -> KeyStorage.STRONGBOX
+            StrongBoxCheckResult.INCONCLUSIVE -> KeyStorage.STRONGBOX_CHECK_INCONCLUSIVE
+            StrongBoxCheckResult.FAILED -> KeyStorage.TEE_CHECK_FAILED
+            null -> KeyStorage.TEE_NOT_CHECKED_YET
+        }
+    }
+}
+
+/** Where wallet-core makes new keys, and why ([KeyProtectionRule.storage]). */
+enum class KeyStorage(val placement: KeyPlacement) {
+    /** The check passed. */
+    STRONGBOX(KeyPlacement.UPSTREAM),
+
+    /** The check could not tell, so upstream's settings stay. */
+    STRONGBOX_CHECK_INCONCLUSIVE(KeyPlacement.UPSTREAM),
+
+    /** The phone declares StrongBox and the check found it failing. */
+    TEE_CHECK_FAILED(KeyPlacement.TEE),
+
+    /** The phone declares StrongBox and no check has finished yet. */
+    TEE_NOT_CHECKED_YET(KeyPlacement.TEE),
+
+    /** The phone declares no StrongBox, so upstream's settings make the keys in the TEE. */
+    TEE_NO_STRONGBOX(KeyPlacement.UPSTREAM),
 }

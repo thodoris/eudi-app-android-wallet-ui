@@ -18,13 +18,18 @@ package gr.grnet.eudiwallet.profile
 
 /** The profile the wallet runs with, read once when it starts. */
 sealed interface ActiveProfile {
-    data class Known(val profile: Profile) : ActiveProfile
+    /** The stored id, known to this build or not. */
+    val id: ProfileId
+
+    data class Known(val profile: Profile) : ActiveProfile {
+        override val id: ProfileId get() = profile.id
+    }
 
     /**
      * A stored id that no compiled profile has; the id is kept. Until the blocking screen for it
      * exists, the wallet runs with upstream's values, so no build may ship a second profile first.
      */
-    data class Unknown(val id: ProfileId) : ActiveProfile
+    data class Unknown(override val id: ProfileId) : ActiveProfile
 }
 
 /** Where the active profile's id is kept on the phone. [write] returns once the id is on disk, or fails. */
