@@ -17,10 +17,17 @@
 package gr.grnet.eudiwallet.setup.di
 
 import eu.europa.ec.businesslogic.config.ConfigLogic
+import eu.europa.ec.businesslogic.controller.log.LogController
 import eu.europa.ec.businesslogic.controller.storage.PrefKeys
+import eu.europa.ec.commonfeature.interactor.BiometricInteractor
 import eu.europa.ec.commonfeature.interactor.QuickPinInteractor
 import eu.europa.ec.corelogic.config.WalletCoreConfig
+import eu.europa.ec.corelogic.controller.WalletCoreDCAPIRegistrationController
 import eu.europa.ec.corelogic.controller.WalletCoreDocumentsController
+import eu.europa.ec.corelogic.provider.DCAPISettingProvider
+import eu.europa.ec.dashboardfeature.di.featureDashboardModule
+import eu.europa.ec.dashboardfeature.interactor.SettingsInteractor
+import eu.europa.ec.dashboardfeature.interactor.SettingsInteractorImpl
 import eu.europa.ec.resourceslogic.provider.ResourceProvider
 import eu.europa.ec.startupfeature.di.featureStartupModule
 import eu.europa.ec.startupfeature.interactor.SplashInteractor
@@ -31,6 +38,8 @@ import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
+import gr.grnet.eudiwallet.setup.interactor.VariantSettingsInteractor
+import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -55,8 +64,13 @@ class SetupFeatureModuleTest {
                 single<StrongBoxCheck> { mock() }
                 single<ActiveProfile> { ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO) }
                 single<WalletCoreConfig> { mock() }
+                factory<BiometricInteractor> { mock() }
+                factory<LogController> { mock() }
+                factory<DCAPISettingProvider> { mock() }
+                factory<WalletCoreDCAPIRegistrationController> { mock() }
             },
             featureStartupModule,
+            featureDashboardModule,
             setupFeatureModule,
         )
     }
@@ -72,6 +86,15 @@ class SetupFeatureModuleTest {
 
         assertTrue(interactor is StartGateSplashInteractor)
         assertTrue((interactor as StartGateSplashInteractor).inner is SplashInteractorImpl)
+    }
+
+    @Test
+    fun `loaded after upstream's module, our Settings entry wraps upstream's settings interactor`() {
+        val interactor = app.koin.get<SettingsInteractor>()
+
+        assertTrue(interactor is VariantSettingsInteractor)
+        assertTrue((interactor as VariantSettingsInteractor).base is SettingsInteractorImpl)
+        assertEquals(GrnetlabScreens.Setup.screenRoute, interactor.getVariantSetupRoute())
     }
 
     @Test
