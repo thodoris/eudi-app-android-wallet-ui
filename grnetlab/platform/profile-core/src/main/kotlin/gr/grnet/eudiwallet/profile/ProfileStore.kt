@@ -55,22 +55,25 @@ interface ProfileStorage {
 
 /**
  * The rules of the profile store: a first start writes the default; an unknown id stays
- * unknown; a switch is marked before its reset starts and completed by one write.
+ * unknown; a switch is marked before its reset starts and completed by one write. The writes a
+ * start makes are best effort, so that no write stops a start; [bestEffortFailed] hears of each
+ * that failed.
  */
 class ProfileStore(
     private val storage: ProfileStorage,
     private val catalog: ProfileCatalog,
+    private val bestEffortFailed: (Throwable) -> Unit = {},
 ) {
     /**
      * The stored profile; on a first start the catalogue's default, which is then written. That
      * write is best effort, as the read runs before the wallet starts and a failure there would
-     * stop every start: the process runs with the default either way, the next start writes it
-     * again, and so does any later write to the same file (SharedPreferences writes all it holds).
+     * stop every start: the process runs with the default either way, and the next start writes
+     * it again.
      */
     fun active(): ActiveProfile {
         val stored = storage.read()
         if (stored == null) {
-            runCatching { storage.write(catalog.default.id.value) }
+            runCatching { storage.write(catalog.default.id.value) }.onFailure(::reportBestEffortFailure)
             return ActiveProfile.Known(catalog.default)
         }
         val profile = catalog.find(stored)
@@ -87,7 +90,7 @@ class ProfileStore(
     fun pendingSwitch(): Profile? {
         val stored = storage.readPendingSwitch() ?: return null
         val profile = catalog.find(stored)
-        if (profile == null) runCatching { storage.clearPendingSwitch() }
+        if (profile == null) runCatching { storage.clearPendingSwitch() }.onFailure(::reportBestEffortFailure)
         return profile
     }
 
@@ -99,4 +102,9 @@ class ProfileStore(
 
     /** After a failed reset: the stored profile stays, and so does the wallet's state. */
     fun clearSwitchMark() = storage.clearPendingSwitch()
+
+    /** The report is best effort too: a callback that fails does not stop the start either. */
+    private fun reportBestEffortFailure(error: Throwable) {
+        runCatching { bestEffortFailed(error) }
+    }
 }

@@ -68,12 +68,27 @@ class ProfileStoreTest {
     @Test
     fun `a first start whose write fails still runs with the default, and the next start writes it again`() {
         val storage = FakeStorage(stored = null).apply { writeFails = true }
+        val failures = mutableListOf<Throwable>()
 
-        assertEquals(ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO), ProfileStore(storage, profiles).active())
+        val store = ProfileStore(storage, profiles, bestEffortFailed = { failures += it })
+        assertEquals(ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO), store.active())
+        assertEquals(listOf("disk full"), failures.map { it.message })
         storage.writeFails = false
         assertEquals(ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO), ProfileStore(storage, profiles).active())
         assertEquals(listOf("upstream-demo", "upstream-demo"), storage.written)
         assertEquals("upstream-demo", storage.stored)
+    }
+
+    @Test
+    fun `a report of a failed best-effort write that fails itself does not stop the start`() {
+        val storage = FakeStorage(stored = null, pending = "gone").apply {
+            writeFails = true
+            clearFails = true
+        }
+        val store = ProfileStore(storage, profiles, bestEffortFailed = { error("log full") })
+
+        assertEquals(ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO), store.active())
+        assertNull(store.pendingSwitch())
     }
 
     @Test
@@ -129,8 +144,10 @@ class ProfileStoreTest {
     @Test
     fun `forgetting that target is best effort, a failed write does not stop the start`() {
         val storage = FakeStorage(stored = "upstream-demo", pending = "gone").apply { clearFails = true }
+        val failures = mutableListOf<Throwable>()
 
-        assertNull(ProfileStore(storage, profiles).pendingSwitch())
+        assertNull(ProfileStore(storage, profiles, bestEffortFailed = { failures += it }).pendingSwitch())
+        assertEquals(listOf("disk full"), failures.map { it.message })
     }
 
     @Test

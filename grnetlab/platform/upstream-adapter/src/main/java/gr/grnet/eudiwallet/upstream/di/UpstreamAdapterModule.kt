@@ -63,7 +63,12 @@ val upstreamAdapterModule = module {
         ProfileStorageImpl(androidContext().getSharedPreferences(ProfileStorageImpl.FILE, Context.MODE_PRIVATE))
     }
     single { BuiltInProfiles.CATALOG }
-    single { ProfileStore(storage = get(), catalog = get()) }
+    single {
+        val logController = get<LogController>()
+        ProfileStore(storage = get(), catalog = get()) { error ->
+            logController.w { "grnetlab: a write of the profile file failed; the next start tries again: $error" }
+        }
+    }
     single(createdAtStart = true) { get<ProfileStore>().active() }
     single<AppRestarter> { AndroidAppRestarter(androidContext(), logController = get()) }
     single<ProfileSwitcher> {
