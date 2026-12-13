@@ -28,6 +28,7 @@ import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.Profile
 import gr.grnet.eudiwallet.profile.ProfileId
 import gr.grnet.eudiwallet.setup.R
+import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
 import gr.grnet.eudiwallet.setup.ui.setup.model.AboutWalletUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
 import kotlinx.coroutines.CompletableJob
@@ -47,11 +48,21 @@ import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.onBlocking
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyBlocking
 import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SetupInteractorImplTest {
+    private val routes = mock<SwitchRoutes> {
+        onBlocking {
+            to(any(), any(), any())
+        } doAnswer {
+            "route to ${it.arguments[0]}, locked start ${it.arguments[1]}"
+        }
+    }
+
     /** A check whose job the test finishes; "Check again" records its calls. */
     private class FakeCheck(override var state: KeyProtectionState) : StrongBoxCheck {
         val job: CompletableJob = Job()
@@ -189,6 +200,7 @@ class SetupInteractorImplTest {
         strongBoxCheck = check,
         resourceProvider = resources,
         logController = log,
+        switchRoutes = routes,
         dispatcher = StandardTestDispatcher(scope?.testScheduler),
     )
 
@@ -205,4 +217,10 @@ class SetupInteractorImplTest {
         ),
         order = order,
     )
+
+    @Test
+    fun `the switch's PIN check runs on an unlocked wallet, and back returns to the setup screen`() = runTest {
+        assertEquals("route to second, locked start false", interactor().getSwitchRoute("second"))
+        verifyBlocking(routes) { to("second", lockedStart = false, back = GrnetlabScreens.Setup) }
+    }
 }
