@@ -30,12 +30,19 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
 - **Settings, "Wallet setup"** (our flavour only, just before "Reset wallet") lists the profiles
   and switches between them: tap another profile, confirm, and enter the PIN; the wallet's
   documents, PIN and settings are deleted (upstream's reset) and the app starts again with the
-  new profile. If the app is stopped during the switch, its next start finishes it. The screen
-  also shows what the wallet uses: the active profile, the issuers, the wallet provider and where
-  new keys are made (StrongBox or the TEE, and why). On a phone that declares StrongBox, "Check
-  again" repeats the StrongBox check. A new result applies to the issuers' DPoP keys from the
-  next document issued and to the documents' keys from the next start of the app; the result
-  and its reason go to the app's log (Settings, "Retrieve logs", in builds that keep a log).
+  new profile ([ADR-0008](../grnetlab/docs/adr/0008-profile-switch.md)). If the app is stopped
+  during the switch, its next start finishes it. If the switch fails, its screen says what was
+  left and offers "Try again" where that can help; closing it (the X, or back) either opens the
+  wallet again (nothing changed, or the reset failed and the old profile stays, possibly with
+  part of the wallet deleted, as after a failed "Reset wallet") or closes the app, whose next
+  start finishes the switch. A switch that fails at every start ends only by clearing the app's
+  storage (Android Settings, Apps, the wallet, Storage), which also deletes the wallet. The
+  screen also shows what the wallet uses: the active profile, the issuers, the wallet provider
+  and where new keys are made (StrongBox or the TEE, and why). On a phone that declares
+  StrongBox, "Check again" repeats the StrongBox check. A new result applies to the issuers'
+  DPoP keys from the next document issued and to the documents' keys from the next start of the
+  app; the result and its reason go to the app's log (Settings, "Retrieve logs", in builds that
+  keep a log).
 - **"This app cannot open this wallet"** (our flavour only): the wallet was set up with a
   profile this build does not have, for example when an older build is installed over a newer
   one. The app stops at that screen and its background work does nothing, so no profile's

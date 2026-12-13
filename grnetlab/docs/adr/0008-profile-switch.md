@@ -12,32 +12,41 @@ servers in the demo build (the two issuers, the wallet provider and the signing 
 addresses in which upstream's `dev` flavour differs from `demo`).
 
 ## Decision
-- **Profiles as data:** a profile moves upstream's issuers (`IssuersChoice.Moved`) and signing
-  services (`SigningServiceChoice.Moved`) to other addresses, keeping every other field, and may
-  replace the wallet provider's host. Moves are checked both ways (`AddressMoves`): every
-  upstream address must be moved and every move must match one, so an address upstream adds or
-  renames fails the profile's test (`BuiltInProfilesConfigTest`, on upstream's real
-  configuration) instead of being used unmoved. `ProfileConfigLogic` wraps upstream's
-  `ConfigLogic` by delegation for the signing services, as `ProfileWalletCoreConfig` wraps
-  `WalletCoreConfig`.
+- **Profiles as data, in one catalogue:** `ProfileCatalog` holds this build's profiles and the
+  profile of a first start; it is bound once and read by the store, the switch rules and the
+  screens, so none of them knows a profile the others do not. Its ids are unique and made of
+  lowercase words and hyphens (they are kept on the phone and travel in screen routes). A profile
+  moves upstream's issuers (`IssuersChoice.Moved`) and signing services
+  (`SigningServiceChoice.Moved`) to other addresses, keeping every other field, and may replace
+  the wallet provider's host. Moves are checked both ways (`AddressMoves`): every upstream address
+  must be moved and every move must match one, so an address upstream adds or renames fails the
+  profile's test (`BuiltInProfilesConfigTest`, on upstream's real configuration) instead of being
+  used unmoved. `ProfileConfigLogic` wraps upstream's `ConfigLogic` by delegation for the signing
+  services, as `ProfileWalletCoreConfig` wraps `WalletCoreConfig`.
 - **The switch is upstream's reset plus our two writes, then a restart.** `ProfileSwitcherImpl`
   decides whether a switch runs: the switch rules (`ProfileSwitchRule`: a profile of this build,
   not the active one), and when the wallet has a PIN an unlocked session, checked in the same
   step that starts the switch (`SessionController.runIfUnlocked`, as upstream's reset checks the
-  session); one switch at a time, in the switcher's own scope, so leaving the screen ends only
-  the wait. `SwitchSteps` runs it: the switch is marked, upstream's
-  `WalletCoreResetController.resetWallet()` runs, the new profile is saved with the mark removed
-  in one `commit()`, and `AndroidAppRestarter` ends the process (in the foreground it first
-  starts the app's task again from its launcher; in the background Android forbids that).
+  session). One switch runs at a time, in the switcher's own scope, so leaving the screen ends
+  only the wait; a second call for the same profile waits for it. `SwitchSteps` runs it: the
+  switch is marked, upstream's `WalletCoreResetController.resetWallet()` runs, the new profile is
+  saved with the mark removed in one `commit()`, and `AndroidAppRestarter` ends the process (in
+  the foreground it first starts the app's task again from its launcher; in the background
+  Android forbids that).
+- **Every failure ends on the switch step**, exceptions included, with a stage that says what the
+  disk holds: whether Retry can help, and whether leaving the step must end the process so that
+  the next start reads the disk (a failed `SharedPreferences` write has already changed this
+  process's memory). A failed reset clears the mark and keeps the stored profile, as upstream's
+  own reset failure leaves the wallet; a mark that cannot be saved is removed again.
 - **A process that ends during the switch** leaves the mark; the start gate sends it to the
-  switch step, which finishes the switch without asking again (the PIN was given before the
-  reset started; upstream says its reset can run again). A failed reset clears the mark and
-  keeps the stored profile, as upstream's own reset failure leaves the wallet.
+  switch step, which finishes the switch without asking again: the PIN was given before the reset
+  started, and upstream's reset can run again. While finishing, a failed reset keeps the mark,
+  since that confirmed switch is still due.
 - **The flow:** the setup screen (and the blocking screen of ADR-0007) → a sheet that says what
   is deleted → upstream's PIN screen when the wallet has a PIN (from the blocking screen it also
-  unlocks the wallet, as upstream's login) → our switch step `GRNETLAB_PROFILE_SWITCH`, which
-  takes its place. Our `ConfigUILogic` counts the step as a login screen (a start reaches it
-  while locked) and as a protected flow (as upstream's reset screen).
+  unlocks the session, for the switch step only) → our switch step `GRNETLAB_PROFILE_SWITCH`,
+  which takes its place. Our `ConfigUILogic` counts the step as a login screen (a start reaches
+  it while locked) and as a protected flow (as upstream's reset screen).
 
 ## Consequences
 - One more upstream binding is replaced (`ConfigLogic`); `CompositionTest` lists it and
@@ -45,16 +54,25 @@ addresses in which upstream's `dev` flavour differs from `demo`).
   `ConfigLogic`, since upstream's reads preferences).
 - Our profile file survives the reset, which clears only upstream's own preferences; the mark
   and the id are ours alone.
-- The switch leaves the old profile's DPoP keys and wallet attestation keys, which upstream's
-  reset deletes neither; harmless, and a candidate for an upstream issue.
-- A link kept for after login is lost with the process, as the plan wants after a switch.
+- Keys the switch leaves: ARF v3.0.0 asks a factory reset to have the WSCA/WSCD and keystores
+  delete all cryptographic assets of the wallet unit (annex 2 §A.2.3.23, WIAM_13; main
+  §6.5.5). Upstream's reset deletes the documents with their keys, but not the wallet
+  attestation keys and DPoP keys that wallet-core 1.0.0 keeps in their own stores
+  (`wallet-attest.bin` and `dpop_metadata` in `noBackupFilesDir`; the reset clears `cacheDir`).
+  The attestation key's alias is derived from the authorization server's URL
+  (`SecureAreaWalletKeyManager`), so a switch back to a profile reuses that profile's earlier key
+  with its servers; profiles with different servers use different keys. This is upstream's gap,
+  inherited by the switch; to raise with upstream.
+- A link kept for after login is lost with the process: after a switch the wallet starts afresh.
+- Under a stored profile this build does not have, the reset builds upstream's wallet with
+  upstream's values only to delete; it contacts no server (ADR-0007's update).
 - Not closed by the switch: ADR-0007's NFC point (a reader's tap under an unknown profile).
-- Checks: `AddressMovesTest`, `ProfileSwitchRuleTest`, `ProfileStoreTest`,
+- Checks: `ProfileCatalogTest`, `AddressMovesTest`, `ProfileSwitchRuleTest`, `ProfileStoreTest`,
   `ProfileWalletCoreConfigTest`, `ProfileConfigLogicTest`, `BuiltInProfilesConfigTest`,
   `ProfileStorageImplTest`, `ProfileSwitcherImplTest`, `AndroidAppRestarterTest`, the switch
-  step's and the screens' view model and interactor tests, `SwitchRoutesTest`,
+  step's and the screens' view model, interactor and screen tests, `SwitchRoutesTest`,
   `StartGateSplashInteractorTest`, `VariantConfigUILogicTest`, `GrnetlabGraphsTest`,
-  `CompositionTest` (A5).
+  `UpstreamAdapterModuleTest`, `SetupFeatureModuleTest`, `CompositionTest` (A5).
 
 ## Alternatives
 - Change the profile in the running process: Koin's singles, wallet-core's wallet and the
@@ -62,4 +80,5 @@ addresses in which upstream's `dev` flavour differs from `demo`).
   replacing upstream's lifecycles. The restart costs one relaunch.
 - Reset without a mark: a process that ends after the reset started would leave a half-reset
   wallet under the old profile, with nothing to finish it.
-- One app per profile (a flavour each): the plan keeps one app with named profiles (D1).
+- One app per profile (a flavour each): one app with named profiles keeps one build, one
+  release and one test matrix, and lets a tester move between servers without reinstalling.
