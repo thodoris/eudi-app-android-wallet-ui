@@ -140,7 +140,7 @@ interface ProfileSwitcher {
 /**
  * Decides whether and when a switch runs: the switch rules, the session and one switch at a
  * time; [steps] does the switch. [scope] lives as long as the app, so a switch outlives the
- * screen that started it.
+ * screen that started it. [restarter] is the app's one, which [steps] also uses.
  */
 class ProfileSwitcherImpl(
     private val active: ActiveProfile,
@@ -149,6 +149,7 @@ class ProfileSwitcherImpl(
     private val sessionController: SessionController,
     private val pinStorageController: PinStorageController,
     private val steps: SwitchSteps,
+    private val restarter: AppRestarter,
     private val scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ProfileSwitcher {
@@ -192,7 +193,7 @@ class ProfileSwitcherImpl(
         else -> this
     }
 
-    override fun endProcess() = steps.endProcess()
+    override fun endProcess() = restarter.end()
 
     /** With [guarded] (the wallet has a PIN), the switch starts only inside the session's unlocked check. */
     private suspend fun start(profile: Profile, guarded: Boolean): SwitchOutcome {
@@ -265,8 +266,6 @@ class SwitchSteps(
             ?: reset(profile, keepMark)
             ?: save(profile)
             ?: restart(profile)
-
-    fun endProcess() = restarter.end()
 
     /** A mark that could not be saved may still be in memory: it is removed again, once. */
     private fun mark(profile: Profile): SwitchOutcome.Failed? =
