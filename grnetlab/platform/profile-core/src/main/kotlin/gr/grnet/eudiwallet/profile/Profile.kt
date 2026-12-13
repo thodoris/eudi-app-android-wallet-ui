@@ -31,6 +31,7 @@ data class Profile(
     val name: String,
     val issuers: IssuersChoice = IssuersChoice.Inherit,
     val walletProviderHost: WalletProviderHostChoice = WalletProviderHostChoice.Inherit,
+    val signingService: SigningServiceChoice = SigningServiceChoice.Inherit,
 )
 
 /** The issuers the wallet offers. */
@@ -54,6 +55,18 @@ sealed interface WalletProviderHostChoice {
     data class Replace(val host: String) : WalletProviderHostChoice
 }
 
+/** The remote signing services (QTSPs) the wallet signs documents with. */
+sealed interface SigningServiceChoice {
+    /** Upstream's services for this build. */
+    data object Inherit : SigningServiceChoice
+
+    /**
+     * Upstream's services, each at another endpoint and otherwise unchanged: every service of
+     * upstream's list is moved, and every move matches one of them ([AddressMoves]).
+     */
+    data class Moved(val endpoints: AddressMoves) : SigningServiceChoice
+}
+
 /** The profiles compiled into the app. Every one of them always exists. */
 object BuiltInProfiles {
     /** Upstream's demo configuration, unchanged. */
@@ -61,7 +74,8 @@ object BuiltInProfiles {
 
     /**
      * Upstream's dev servers in the demo build: the addresses in which upstream's dev flavour
-     * differs from its demo flavour (`core-logic/src/dev`, watched in upstream-paths.toml).
+     * differs from its demo flavour (`core-logic/src/dev` and `business-logic/src/dev`, both
+     * watched in upstream-paths.toml).
      * Everything else is demo's, including its PID batch (dev asks for 60 credentials, demo for
      * 10; an issuer accepts fewer).
      */
@@ -77,6 +91,14 @@ object BuiltInProfiles {
             ),
         ),
         walletProviderHost = WalletProviderHostChoice.Replace("https://dev.wallet-provider.eudiw.dev"),
+        signingService = SigningServiceChoice.Moved(
+            AddressMoves(
+                mapOf(
+                    "https://walletcentric.signer.eudiw.dev/csc/v2" to
+                        "https://walletcentric.signer.dev.eudiw.dev/csc/v2",
+                ),
+            ),
+        ),
     )
 
     val ALL: List<Profile> = listOf(UPSTREAM_DEMO, UPSTREAM_DEV)

@@ -17,9 +17,11 @@
 package gr.grnet.eudiwallet.upstream.config
 
 import android.app.Application
+import eu.europa.ec.businesslogic.di.provideConfigLogic
 import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.di.provideWalletCoreConfig
 import eu.europa.ec.corelogic.provider.RegistrationCheckProvider
+import eu.europa.ec.eudi.rqes.core.RqesSigningLogger
 import eu.europa.ec.resourceslogic.provider.ResourceProviderImpl
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
@@ -49,7 +51,12 @@ class BuiltInProfilesConfigTest {
         resourceProvider = ResourceProviderImpl(RuntimeEnvironment.getApplication()),
     )
 
+    private val upstreamApp = provideConfigLogic(RuntimeEnvironment.getApplication(), mock<RqesSigningLogger>())
+
     private val settings = WalletCoreConfig::class.java.methods.filter { it.parameterCount == 0 }
+
+    private fun signingServicesOf(profile: Profile) =
+        ProfileConfigLogic(upstreamApp, ActiveProfile.Known(profile)).rqesConfig.qtsps.map { it.endpoint.toString() }
 
     private fun configOf(profile: Profile, base: WalletCoreConfig = upstream) =
         ProfileWalletCoreConfig(base, ActiveProfile.Known(profile))
@@ -58,6 +65,7 @@ class BuiltInProfilesConfigTest {
     fun `every built-in profile's configuration can be read in full`() {
         BuiltInProfiles.ALL.forEach { profile ->
             val config = configOf(profile)
+            signingServicesOf(profile)
             settings.forEach { setting ->
                 try {
                     setting.invoke(config)
@@ -69,7 +77,7 @@ class BuiltInProfilesConfigTest {
     }
 
     @Test
-    fun `Upstream demo uses upstream's issuers and wallet provider`() {
+    fun `Upstream demo uses upstream's issuers, wallet provider and signing service`() {
         val config = configOf(BuiltInProfiles.UPSTREAM_DEMO)
 
         assertEquals(
@@ -77,10 +85,14 @@ class BuiltInProfilesConfigTest {
             config.issuersConfig.sortedBy { it.order }.map { it.issuerUrl },
         )
         assertEquals("https://wallet-provider.eudiw.dev", config.walletProviderHost)
+        assertEquals(
+            listOf("https://walletcentric.signer.eudiw.dev/csc/v2"),
+            signingServicesOf(BuiltInProfiles.UPSTREAM_DEMO),
+        )
     }
 
     @Test
-    fun `Upstream dev uses upstream dev's issuers and wallet provider`() {
+    fun `Upstream dev uses upstream dev's issuers, wallet provider and signing service`() {
         val config = configOf(BuiltInProfiles.UPSTREAM_DEV)
 
         assertEquals(
@@ -88,6 +100,10 @@ class BuiltInProfilesConfigTest {
             config.issuersConfig.sortedBy { it.order }.map { it.issuerUrl },
         )
         assertEquals("https://dev.wallet-provider.eudiw.dev", config.walletProviderHost)
+        assertEquals(
+            listOf("https://walletcentric.signer.dev.eudiw.dev/csc/v2"),
+            signingServicesOf(BuiltInProfiles.UPSTREAM_DEV),
+        )
     }
 
     @Test

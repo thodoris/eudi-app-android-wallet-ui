@@ -72,7 +72,8 @@ import kotlin.reflect.KClass
  * an inert stand-in. Our wrappers make upstream's splash and settings interactors and its
  * workers from upstream's own bindings; some of those lead to upstream's database (SQLCipher's
  * native library: the documents controller and the workers' DAOs) and to its configuration's
- * preference reads (ConfigLogic). Upstream's own graph test (TestKoinGraphResolution) resolves
+ * preference reads (ConfigLogic, whose binding ours replaces: UpstreamAdapterModuleTest checks
+ * that one). Upstream's own graph test (TestKoinGraphResolution) resolves
  * those with an in-memory database and preferences, which this module cannot build (Room is not
  * on its compile classpath), so here they are inert stand-ins: the test resolves our wiring of
  * upstream's pieces, not upstream's graph. Workers are made as WorkManager makes them, through
@@ -174,6 +175,7 @@ class CompositionTest {
         /** The upstream bindings our modules replace on purpose (grnetlab/docs/ARCHITECTURE.md, A5). */
         val ALLOWED_REPLACEMENTS: Set<Pair<KClass<*>, Qualifier?>> = setOf(
             WalletCoreConfig::class to null,
+            ConfigLogic::class to null,
             WalletCoreLogController::class to null,
             SplashInteractor::class to null,
             SettingsInteractor::class to null,

@@ -14,12 +14,15 @@
  * governing permissions and limitations under the Licence.
  */
 
-// grnetlab: the profile store on the phone, upstream's configuration under the active profile,
-// Wallet Core's log with the causes of its errors, and our Koin module for them.
+// grnetlab: the profile store on the phone, upstream's configurations (wallet and app) under the
+// active profile, Wallet Core's log with the causes of its errors, and our Koin module for them.
 import com.android.build.api.dsl.LibraryExtension
 
 plugins {
     id("project.android.library")
+    // Upstream's recipe for the signing library, which ConfigLogic's rqesConfig names; upstream
+    // adds it to business-logic as implementation, so it does not pass on to us.
+    id("project.rqes.sdk")
     id("grnetlab.adapter")
 }
 
