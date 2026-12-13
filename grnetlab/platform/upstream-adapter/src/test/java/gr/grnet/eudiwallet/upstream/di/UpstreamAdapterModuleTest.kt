@@ -20,6 +20,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
+import eu.europa.ec.authenticationlogic.controller.session.SessionController
+import eu.europa.ec.authenticationlogic.controller.storage.PinStorageController
 import eu.europa.ec.businesslogic.config.ConfigLogic
 import eu.europa.ec.businesslogic.controller.log.LogController
 import eu.europa.ec.corelogic.config.WalletCoreConfig
@@ -41,6 +43,8 @@ import gr.grnet.eudiwallet.profile.ProfileId
 import gr.grnet.eudiwallet.upstream.config.ProfileConfigLogic
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
+import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcher
+import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcherImpl
 import gr.grnet.eudiwallet.upstream.storage.ProfileStorageImpl
 import gr.grnet.eudiwallet.upstream.work.UnknownProfileWorker
 import kotlinx.coroutines.Job
@@ -106,6 +110,8 @@ class UpstreamAdapterModuleTest {
                 factory<RegistrationCheckProvider> { mock() }
                 factory<ResourceProvider> { mock() }
                 factory<RqesSigningLogger> { mock() }
+                single<SessionController> { mock() }
+                single<PinStorageController> { mock() }
                 // Key protection's bindings that ours reads (keyProtectionAdapterModule); these
                 // tests never make a DPoP key.
                 single<StrongBoxCheck> { NoStrongBoxCheck }
@@ -125,6 +131,14 @@ class UpstreamAdapterModuleTest {
 
         assertTrue(config is KeyProtectionWalletCoreConfig)
         assertTrue((config as KeyProtectionWalletCoreConfig).inner is ProfileWalletCoreConfig)
+    }
+
+    @Test
+    fun `the app has one profile switcher`() {
+        val koin = start()
+
+        assertTrue(koin.get<ProfileSwitcher>() is ProfileSwitcherImpl)
+        assertSame(koin.get<ProfileSwitcher>(), koin.get<ProfileSwitcher>())
     }
 
     @Test
