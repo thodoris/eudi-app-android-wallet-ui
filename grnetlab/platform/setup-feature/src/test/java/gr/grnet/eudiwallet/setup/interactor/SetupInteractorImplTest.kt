@@ -48,7 +48,6 @@ import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.onBlocking
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyBlocking
 import java.io.IOException
@@ -56,8 +55,8 @@ import java.io.IOException
 @OptIn(ExperimentalCoroutinesApi::class)
 class SetupInteractorImplTest {
     private val routes = mock<SwitchRoutes> {
-        onBlocking {
-            to(any(), any(), any())
+        on {
+            routeTo(any(), any(), any())
         } doAnswer {
             "route to ${it.arguments[0]}, locked start ${it.arguments[1]}"
         }
@@ -221,6 +220,6 @@ class SetupInteractorImplTest {
     @Test
     fun `the switch's PIN check runs on an unlocked wallet, and back returns to the setup screen`() = runTest {
         assertEquals("route to second, locked start false", interactor().getSwitchRoute("second"))
-        verifyBlocking(routes) { to("second", lockedStart = false, back = GrnetlabScreens.Setup) }
+        verifyBlocking(routes) { routeTo("second", lockedStart = false, back = GrnetlabScreens.Setup) }
     }
 }

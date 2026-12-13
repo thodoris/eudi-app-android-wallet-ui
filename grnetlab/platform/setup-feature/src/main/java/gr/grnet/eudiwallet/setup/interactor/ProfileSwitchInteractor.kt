@@ -63,20 +63,30 @@ class ProfileSwitchInteractorImpl(
 
     override fun endProcess() = switcher.endProcess()
 
-    /** A refusal changed nothing: the step's Close leads back to the splash, and Retry would refuse again. */
+    /**
+     * A refusal changed nothing: Retry would refuse again, and Close leads back to the splash
+     * unless the switcher says otherwise. Where Close ends the app though the text does not say
+     * so (after a failed write), a sentence says it.
+     */
     private fun SwitchOutcome.toPartialState(): ProfileSwitchPartialState = when (this) {
         SwitchOutcome.Restarting -> ProfileSwitchPartialState.Restarting
         is SwitchOutcome.Refused -> ProfileSwitchPartialState.Failure(
-            error = resourceProvider.getString(reason.text),
+            error = withClosing(resourceProvider.getString(reason.text), closeEndsProcess),
             canRetry = false,
-            closeEndsProcess = false,
+            closeEndsProcess = closeEndsProcess,
         )
         is SwitchOutcome.Failed -> ProfileSwitchPartialState.Failure(
-            error = "${resourceProvider.getString(stage.text)} ($message)",
-            canRetry = stage.canRetry,
-            closeEndsProcess = stage.closeEndsProcess,
+            error = withClosing(
+                "${resourceProvider.getString(stage.text)} ($message)",
+                closeEndsProcess && !stage.closeEndsProcess,
+            ),
+            canRetry = canRetry,
+            closeEndsProcess = closeEndsProcess,
         )
     }
+
+    private fun withClosing(text: String, closes: Boolean): String =
+        if (closes) "$text ${resourceProvider.getString(R.string.grnetlab_switch_closes_app)}" else text
 
     @get:StringRes
     private val SwitchOutcome.Refused.Reason.text: Int
