@@ -59,7 +59,27 @@ object BuiltInProfiles {
     /** Upstream's demo configuration, unchanged. */
     val UPSTREAM_DEMO = Profile(id = ProfileId("upstream-demo"), name = "Upstream demo")
 
-    val ALL: List<Profile> = listOf(UPSTREAM_DEMO)
+    /**
+     * Upstream's dev servers in the demo build: the addresses in which upstream's dev flavour
+     * differs from its demo flavour (`core-logic/src/dev`, watched in upstream-paths.toml).
+     * Everything else is demo's, including its PID batch (dev asks for 60 credentials, demo for
+     * 10; an issuer accepts fewer).
+     */
+    val UPSTREAM_DEV = Profile(
+        id = ProfileId("upstream-dev"),
+        name = "Upstream dev",
+        issuers = IssuersChoice.Moved(
+            AddressMoves(
+                mapOf(
+                    "https://issuer.eudiw.dev" to "https://ec.dev.issuer.eudiw.dev",
+                    "https://issuer-backend.eudiw.dev" to "https://dev.issuer-backend.eudiw.dev",
+                ),
+            ),
+        ),
+        walletProviderHost = WalletProviderHostChoice.Replace("https://dev.wallet-provider.eudiw.dev"),
+    )
+
+    val ALL: List<Profile> = listOf(UPSTREAM_DEMO, UPSTREAM_DEV)
 
     /** The profile of a first start. */
     val DEFAULT: Profile = UPSTREAM_DEMO
