@@ -48,13 +48,13 @@ class ProfileStoreTest {
     }
 
     private val other = Profile(id = ProfileId("other"), name = "Other")
-    private val profiles = listOf(BuiltInProfiles.UPSTREAM_DEMO, other)
+    private val profiles = ProfileCatalog(listOf(BuiltInProfiles.UPSTREAM_DEMO, other), BuiltInProfiles.UPSTREAM_DEMO)
 
     @Test
     fun `a first start writes the default and runs with it`() {
         val storage = FakeStorage(stored = null)
 
-        val active = ProfileStore(storage, profiles, BuiltInProfiles.UPSTREAM_DEMO).active()
+        val active = ProfileStore(storage, profiles).active()
 
         assertEquals(ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO), active)
         assertEquals(listOf("upstream-demo"), storage.written)
@@ -64,7 +64,7 @@ class ProfileStoreTest {
     fun `a stored id selects its profile and writes nothing`() {
         val storage = FakeStorage(stored = "other")
 
-        val active = ProfileStore(storage, profiles, BuiltInProfiles.UPSTREAM_DEMO).active()
+        val active = ProfileStore(storage, profiles).active()
 
         assertEquals(ActiveProfile.Known(other), active)
         assertEquals(emptyList(), storage.written)
@@ -74,7 +74,7 @@ class ProfileStoreTest {
     fun `an unknown stored id stays unknown and is kept`() {
         val storage = FakeStorage(stored = "gone")
 
-        val active = ProfileStore(storage, profiles, BuiltInProfiles.UPSTREAM_DEMO).active()
+        val active = ProfileStore(storage, profiles).active()
 
         assertEquals(ActiveProfile.Unknown(ProfileId("gone")), active)
         assertEquals("gone", storage.stored)
@@ -127,13 +127,13 @@ class ProfileStoreTest {
 
     @Test
     fun `the built-in profiles' ids never change, since phones keep them`() {
-        assertEquals(listOf("upstream-demo", "upstream-dev"), BuiltInProfiles.ALL.map { it.id.value })
+        assertEquals(listOf("upstream-demo", "upstream-dev"), BuiltInProfiles.CATALOG.profiles.map { it.id.value })
     }
 
     @Test
     fun `the built-in profiles start with Upstream demo, which inherits everything`() {
-        assertEquals(BuiltInProfiles.UPSTREAM_DEMO, BuiltInProfiles.ALL.first())
-        assertEquals(BuiltInProfiles.UPSTREAM_DEMO, BuiltInProfiles.DEFAULT)
+        assertEquals(BuiltInProfiles.UPSTREAM_DEMO, BuiltInProfiles.CATALOG.profiles.first())
+        assertEquals(BuiltInProfiles.UPSTREAM_DEMO, BuiltInProfiles.CATALOG.default)
         assertEquals(IssuersChoice.Inherit, BuiltInProfiles.UPSTREAM_DEMO.issuers)
         assertEquals(WalletProviderHostChoice.Inherit, BuiltInProfiles.UPSTREAM_DEMO.walletProviderHost)
         assertEquals(SigningServiceChoice.Inherit, BuiltInProfiles.UPSTREAM_DEMO.signingService)

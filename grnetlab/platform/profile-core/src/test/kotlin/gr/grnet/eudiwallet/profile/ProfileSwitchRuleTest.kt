@@ -21,7 +21,8 @@ import kotlin.test.assertEquals
 
 class ProfileSwitchRuleTest {
     private val other = Profile(id = ProfileId("other"), name = "Other")
-    private val rule = ProfileSwitchRule(listOf(BuiltInProfiles.UPSTREAM_DEMO, other))
+    private val rule =
+        ProfileSwitchRule(ProfileCatalog(listOf(BuiltInProfiles.UPSTREAM_DEMO, other), BuiltInProfiles.UPSTREAM_DEMO))
 
     @Test
     fun `another profile of this build is allowed`() {

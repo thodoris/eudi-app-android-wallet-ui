@@ -101,8 +101,6 @@ object BuiltInProfiles {
         ),
     )
 
-    val ALL: List<Profile> = listOf(UPSTREAM_DEMO, UPSTREAM_DEV)
-
-    /** The profile of a first start. */
-    val DEFAULT: Profile = UPSTREAM_DEMO
+    /** This build's profiles; a first start takes Upstream demo, which changes nothing. */
+    val CATALOG = ProfileCatalog(profiles = listOf(UPSTREAM_DEMO, UPSTREAM_DEV), default = UPSTREAM_DEMO)
 }

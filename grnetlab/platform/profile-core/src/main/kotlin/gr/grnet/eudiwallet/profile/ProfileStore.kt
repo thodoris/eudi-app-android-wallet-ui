@@ -59,16 +59,15 @@ interface ProfileStorage {
  */
 class ProfileStore(
     private val storage: ProfileStorage,
-    private val profiles: List<Profile> = BuiltInProfiles.ALL,
-    private val default: Profile = BuiltInProfiles.DEFAULT,
+    private val catalog: ProfileCatalog,
 ) {
     fun active(): ActiveProfile {
         val stored = storage.read()
         if (stored == null) {
-            storage.write(default.id.value)
-            return ActiveProfile.Known(default)
+            storage.write(catalog.default.id.value)
+            return ActiveProfile.Known(catalog.default)
         }
-        val profile = profiles.find { it.id.value == stored }
+        val profile = catalog.find(stored)
         return if (profile != null) ActiveProfile.Known(profile) else ActiveProfile.Unknown(ProfileId(stored))
     }
 
@@ -80,7 +79,7 @@ class ProfileStore(
      */
     fun pendingSwitch(): Profile? {
         val stored = storage.readPendingSwitch() ?: return null
-        val profile = profiles.find { it.id.value == stored }
+        val profile = catalog.find(stored)
         if (profile == null) storage.clearPendingSwitch()
         return profile
     }

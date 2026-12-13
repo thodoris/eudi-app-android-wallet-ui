@@ -39,6 +39,7 @@ import gr.grnet.eudiwallet.keyprotection.adapter.config.KeyProtectionWalletCoreC
 import gr.grnet.eudiwallet.keyprotection.adapter.dpop.TeeDpopSecureArea
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
+import gr.grnet.eudiwallet.profile.ProfileCatalog
 import gr.grnet.eudiwallet.profile.ProfileId
 import gr.grnet.eudiwallet.upstream.config.ProfileConfigLogic
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
@@ -139,6 +140,11 @@ class UpstreamAdapterModuleTest {
 
         assertTrue(koin.get<ProfileSwitcher>() is ProfileSwitcherImpl)
         assertSame(koin.get<ProfileSwitcher>(), koin.get<ProfileSwitcher>())
+    }
+
+    @Test
+    fun `the app has one catalogue of profiles, this build's`() {
+        assertSame(BuiltInProfiles.CATALOG, start().get<ProfileCatalog>())
     }
 
     @Test

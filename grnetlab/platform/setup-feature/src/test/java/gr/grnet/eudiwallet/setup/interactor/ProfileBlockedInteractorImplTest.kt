@@ -40,7 +40,7 @@ class ProfileBlockedInteractorImplTest {
     }
     private val interactor = ProfileBlockedInteractorImpl(
         active = ActiveProfile.Unknown(ProfileId("we-build")),
-        profiles = BuiltInProfiles.ALL,
+        profiles = BuiltInProfiles.CATALOG.profiles,
         switchRoutes = routes,
     )
 
@@ -51,7 +51,7 @@ class ProfileBlockedInteractorImplTest {
 
     @Test
     fun `every profile of this build may be chosen; none is active`() {
-        assertEquals(BuiltInProfiles.ALL.map { it.name }, interactor.getProfiles().map { it.name })
+        assertEquals(BuiltInProfiles.CATALOG.profiles.map { it.name }, interactor.getProfiles().map { it.name })
         assertTrue(interactor.getProfiles().none { it.isActive })
     }
 
