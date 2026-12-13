@@ -55,8 +55,8 @@
     <string name="grnetlab_switch_refused_already_running">A switch to another profile is already running.</string>
     <string name="grnetlab_switch_refused_nothing_pending">There is no switch to finish.</string>
     <string name="grnetlab_switch_failed_before_reset">The switch could not start. Nothing was changed.</string>
-    <string name="grnetlab_switch_failed_reset">The wallet could not be reset, so the profile was not changed. Part of the wallet may already be deleted; try again.</string>
-    <string name="grnetlab_switch_failed_reset_mark_kept">The wallet could not be reset, and the switch is still due. Try again, or close the app: it tries again when it is next opened.</string>
+    <string name="grnetlab_switch_failed_reset">The wallet could not be reset, so the profile was not changed. Part of the wallet may already be deleted; running the switch again is safe.</string>
+    <string name="grnetlab_switch_failed_reset_mark_kept">The wallet could not be reset, and the switch is still due. Closing this screen closes the app, which tries again when it is next opened.</string>
     <string name="grnetlab_switch_failed_after_reset">The wallet was reset, but the new profile could not be saved. Close the app and open it again to finish the switch.</string>
     <string name="grnetlab_switch_closes_app">Closing this screen closes the app; open it again to go on.</string>
     <string name="grnetlab_switch_failed_restart">The new profile is saved, but the app could not start again. Close the app and open it again.</string>
