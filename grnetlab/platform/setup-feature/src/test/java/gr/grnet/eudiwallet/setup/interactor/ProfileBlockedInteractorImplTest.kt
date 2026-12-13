@@ -33,7 +33,7 @@ import org.mockito.kotlin.verifyBlocking
 class ProfileBlockedInteractorImplTest {
     private val routes = mock<SwitchRoutes> {
         onBlocking {
-            to(any(), any(), any())
+            routeTo(any(), any(), any())
         } doAnswer {
             "route to ${it.arguments[0]}, locked start ${it.arguments[1]}"
         }
@@ -58,6 +58,6 @@ class ProfileBlockedInteractorImplTest {
     @Test
     fun `the switch's PIN check also unlocks the wallet, and back returns here`() = runTest {
         assertEquals("route to upstream-dev, locked start true", interactor.getSwitchRoute("upstream-dev"))
-        verifyBlocking(routes) { to("upstream-dev", lockedStart = true, back = GrnetlabScreens.ProfileBlocked) }
+        verifyBlocking(routes) { routeTo("upstream-dev", lockedStart = true, back = GrnetlabScreens.ProfileBlocked) }
     }
 }

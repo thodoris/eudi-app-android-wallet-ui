@@ -43,7 +43,7 @@ class SwitchRoutesTest {
         on { toBase64(any<BiometricUiConfig>(), any()) } doReturn "PINCONFIG"
     }
     private val resources = mock<ResourceProvider> { on { getString(any()) } doReturn "text" }
-    private val routes = SwitchRoutes(pins, serializer, resources)
+    private val routes = SwitchRoutesImpl(pins, serializer, resources)
 
     /** The PIN screen's configuration that [route] serialised. */
     private fun pinCheck(): BiometricUiConfig {
@@ -56,7 +56,7 @@ class SwitchRoutesTest {
     fun `without a PIN the way in is the switch step itself`() = runTest {
         hasPin = false
 
-        val route = routes.to("upstream-dev", lockedStart = false, back = GrnetlabScreens.Setup)
+        val route = routes.routeTo("upstream-dev", lockedStart = false, back = GrnetlabScreens.Setup)
 
         assertEquals("GRNETLAB_PROFILE_SWITCH?profileId=upstream-dev", route)
         verify(serializer, never()).toBase64(any<BiometricUiConfig>(), any())
@@ -64,7 +64,7 @@ class SwitchRoutesTest {
 
     @Test
     fun `with a PIN the way in is upstream's PIN screen, which the switch step replaces`() = runTest {
-        val route = routes.to("upstream-dev", lockedStart = false, back = GrnetlabScreens.Setup)
+        val route = routes.routeTo("upstream-dev", lockedStart = false, back = GrnetlabScreens.Setup)
 
         assertEquals("BIOMETRIC?biometricConfig=PINCONFIG", route)
         val config = pinCheck()
@@ -82,14 +82,14 @@ class SwitchRoutesTest {
 
     @Test
     fun `from an unlocked wallet the PIN screen only checks, as upstream's reset`() = runTest {
-        routes.to("upstream-dev", lockedStart = false, back = GrnetlabScreens.Setup)
+        routes.routeTo("upstream-dev", lockedStart = false, back = GrnetlabScreens.Setup)
 
         assertFalse(pinCheck().isPreAuthorization)
     }
 
     @Test
-    fun `from a locked start the PIN screen also unlocks the wallet, as upstream's login`() = runTest {
-        routes.to("upstream-dev", lockedStart = true, back = GrnetlabScreens.ProfileBlocked)
+    fun `from a locked start the PIN screen also unlocks the session, for the switch step`() = runTest {
+        routes.routeTo("upstream-dev", lockedStart = true, back = GrnetlabScreens.ProfileBlocked)
 
         assertTrue(pinCheck().isPreAuthorization)
         assertEquals(
