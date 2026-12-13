@@ -82,5 +82,6 @@ class ProfileStoreTest {
         assertEquals(BuiltInProfiles.UPSTREAM_DEMO, BuiltInProfiles.DEFAULT)
         assertEquals(IssuersChoice.Inherit, BuiltInProfiles.UPSTREAM_DEMO.issuers)
         assertEquals(WalletProviderHostChoice.Inherit, BuiltInProfiles.UPSTREAM_DEMO.walletProviderHost)
+        assertEquals(SigningServiceChoice.Inherit, BuiltInProfiles.UPSTREAM_DEMO.signingService)
     }
 }

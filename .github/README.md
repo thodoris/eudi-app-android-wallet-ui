@@ -16,8 +16,8 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
 - Its own flavour `grnetlab` (app ID `gr.grnet.eudiwallet.lab`, name "GRNET Wallet Lab")
   installs beside the official app and behaves like upstream's `demo` flavour: its default
   profile, "Upstream demo", passes every setting of upstream's configuration through. A second
-  profile, "Upstream dev", uses upstream's dev servers instead (the issuers and the wallet
-  provider of upstream's `dev` flavour); it cannot be selected yet. Both apps handle
+  profile, "Upstream dev", uses upstream's dev servers instead (the issuers, the wallet provider
+  and the signing service of upstream's `dev` flavour); it cannot be selected yet. Both apps handle
   the same links (`openid4vp://`, `openid-credential-offer://`, the issuer's return link), so
   with both installed Android asks which app opens one. Where it works differently: it logs
   Wallet Core's errors with their causes, where upstream's log keeps only the message
