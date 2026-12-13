@@ -25,6 +25,7 @@ import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.PROFILES
 import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.card
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
