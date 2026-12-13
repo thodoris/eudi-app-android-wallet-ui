@@ -411,6 +411,23 @@ class ProfileSwitcherImplTest {
     }
 
     @Test
+    fun `a finishing caller joins the running switch when its mark is already gone`() = runTest {
+        reset.result = CompletableDeferred()
+        val switcher = switcher()
+        val started = async { switcher.switchTo(dev) }
+        runCurrent()
+        // As when the switch's own reset failed and removed the mark, just before the switch ended.
+        storage.pending = null
+
+        val finishing = async { switcher.finishPendingSwitch() }
+        runCurrent()
+        reset.result.complete(ResetWalletPartialState.Success)
+
+        assertEquals(SwitchOutcome.Restarting to SwitchOutcome.Restarting, started.await() to finishing.await())
+        assertEquals(1, events.count { it == "reset" })
+    }
+
+    @Test
     fun `a finishing caller whose mark names another profile than the running switch is refused`() = runTest {
         reset.result = CompletableDeferred()
         val switcher = switcher()

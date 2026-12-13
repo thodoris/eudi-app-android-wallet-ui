@@ -231,18 +231,21 @@ class ProfileSwitcherImpl(
     }
 
     /**
-     * What a caller finishing a pending switch waits for, decided from one read of the mark under
-     * the lock, so that the same events give the same answer however they interleave: the switch
-     * running, when the mark is its target or gone (its own failed reset may have removed it),
-     * which then keeps its mark if its reset fails; else the switch to the marked profile, started
-     * without asking again; else, with no mark, the outcome of this process's last switch, the
-     * one that removed the mark (as that switch's own screen shows); else nothing is due.
+     * What a caller finishing a pending switch waits for, decided under the lock from one look at
+     * the running switch and then one read of the mark: the switch running, when the mark is its
+     * target or gone (its own failed reset may have removed it), which then keeps its mark if its
+     * reset fails; else the switch to the marked profile, started without asking again; else,
+     * with no mark, the outcome of this process's last switch, the one that removed the mark (as
+     * that switch's own screen shows); else nothing is due. The order matters: the running switch
+     * writes the mark outside the lock, and its writes come before it ends, so a mark read after
+     * the switch was seen ended is the disk's, and no reset ever runs without a mark.
      */
     private fun finishOnce(): Deferred<SwitchOutcome> = synchronized(lock) {
-        val pending = store.pendingSwitch()
         val current = running
+        val active = current != null && current.switch.isActive
+        val pending = store.pendingSwitch()
         when {
-            current != null && current.switch.isActive ->
+            active ->
                 if (pending == null || pending.id == current.target.id) {
                     current.switch.also { current.finishing.set(true) }
                 } else {
