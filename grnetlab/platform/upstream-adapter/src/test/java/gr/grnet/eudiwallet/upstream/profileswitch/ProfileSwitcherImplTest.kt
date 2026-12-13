@@ -46,7 +46,6 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.onBlocking
 import kotlin.coroutines.cancellation.CancellationException
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -147,7 +146,7 @@ class ProfileSwitcherImplTest {
     }
     private var pinFailure: Throwable? = null
     private val pins = mock<PinStorageController> {
-        onBlocking { hasPin() } doAnswer { pinFailure?.let { throw it } ?: hasPin }
+        on { hasPin() } doAnswer { pinFailure?.let { throw it } ?: hasPin }
     }
 
     private fun TestScope.switcher(
@@ -207,7 +206,7 @@ class ProfileSwitcherImplTest {
     }
 
     @Test
-    fun `without a PIN there is nothing to protect: a locked session switches`() = runTest {
+    fun `without a PIN there is nothing to protect, a locked session switches`() = runTest {
         unlocked = false
         hasPin = false
 
@@ -305,7 +304,7 @@ class ProfileSwitcherImplTest {
     }
 
     @Test
-    fun `a cancelled reset is not taken for a failed one: the mark stays`() = runTest {
+    fun `a cancelled reset is not taken for a failed one, the mark stays`() = runTest {
         reset.throwing = CancellationException("cancelled")
 
         val error = runCatching { switcher().switchTo(dev) }.exceptionOrNull()
@@ -436,7 +435,7 @@ class ProfileSwitcherImplTest {
     }
 
     @Test
-    fun `the caller's cancel ends only its wait: the switch still saves and restarts`() = runTest {
+    fun `the caller's cancel ends only its wait, the switch still saves and restarts`() = runTest {
         reset.result = CompletableDeferred()
         val caller = launch { switcher().switchTo(dev) }
         runCurrent()
