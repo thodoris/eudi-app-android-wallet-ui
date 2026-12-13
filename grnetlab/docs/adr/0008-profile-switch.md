@@ -15,7 +15,10 @@ addresses in which upstream's `dev` flavour differs from `demo`).
 - **Profiles as data, in one catalogue:** `ProfileCatalog` holds this build's profiles and the
   profile of a first start; it is bound once and read by the store, the switch rules and the
   screens, so none of them knows a profile the others do not. Its ids are unique and made of
-  lowercase words and hyphens (they are kept on the phone and travel in screen routes). A profile
+  lowercase words and hyphens (they are kept on the phone and travel in screen routes). Today its
+  profiles are the built-in ones in profile-core; the first pilot's profile moves the catalogue's
+  binding to the wiring point (`GrnetlabContribution`), which joins the platform's profiles with
+  the pilots' so that a pilot adds its profile without editing platform code. A profile
   moves upstream's issuers (`IssuersChoice.Moved`) and signing services
   (`SigningServiceChoice.Moved`) to other addresses, keeping every other field, and may replace
   the wallet provider's host. Moves are checked both ways (`AddressMoves`): every upstream address
@@ -36,12 +39,16 @@ addresses in which upstream's `dev` flavour differs from `demo`).
 - **Every failure ends on the switch step**, exceptions included, with a stage that says what the
   disk holds: whether Retry can help, and whether leaving the step must end the process so that
   the next start reads the disk (a failed `SharedPreferences` write has already changed this
-  process's memory). A failed reset clears the mark and keeps the stored profile, as upstream's
-  own reset failure leaves the wallet; a mark that cannot be saved is removed again.
+  process's memory). After any failed write, every later outcome in that process ends it on
+  Close and offers no Retry. A failed reset clears the mark and keeps the stored profile, as
+  upstream's own reset failure leaves the wallet; a mark that cannot be saved is removed again.
+  A cancelled switch is not a failure: its mark stays.
 - **A process that ends during the switch** leaves the mark; the start gate sends it to the
   switch step, which finishes the switch without asking again: the PIN was given before the reset
-  started, and upstream's reset can run again. While finishing, a failed reset keeps the mark,
-  since that confirmed switch is still due.
+  started, and upstream's reset can run again. While finishing (also when the step joins a switch
+  still running), a failed reset keeps the mark, since that confirmed switch is still due; a
+  reset that fails at every start keeps the app on the step until the app's storage is cleared
+  (the README says how).
 - **The flow:** the setup screen (and the blocking screen of ADR-0007) → a sheet that says what
   is deleted → upstream's PIN screen when the wallet has a PIN (from the blocking screen it also
   unlocks the session, for the switch step only) → our switch step `GRNETLAB_PROFILE_SWITCH`,
@@ -55,14 +62,17 @@ addresses in which upstream's `dev` flavour differs from `demo`).
 - Our profile file survives the reset, which clears only upstream's own preferences; the mark
   and the id are ours alone.
 - Keys the switch leaves: ARF v3.0.0 asks a factory reset to have the WSCA/WSCD and keystores
-  delete all cryptographic assets of the wallet unit (annex 2 §A.2.3.23, WIAM_13; main
-  §6.5.5). Upstream's reset deletes the documents with their keys, but not the wallet
+  delete all cryptographic assets of the wallet unit (WIAM_13 in
+  `annexes/annex-2/annex-2.02-high-level-requirements-by-topic.md` §A.2.3.23, Topic 40; the same
+  text in `main/06-trust-model.md` §6.5.5). Upstream's reset deletes the documents with their keys, but not the wallet
   attestation keys and DPoP keys that wallet-core 1.0.0 keeps in their own stores
   (`wallet-attest.bin` and `dpop_metadata` in `noBackupFilesDir`; the reset clears `cacheDir`).
   The attestation key's alias is derived from the authorization server's URL
   (`SecureAreaWalletKeyManager`), so a switch back to a profile reuses that profile's earlier key
-  with its servers; profiles with different servers use different keys. This is upstream's gap,
-  inherited by the switch; to raise with upstream.
+  with its servers, profiles that share an authorization server share its key (even toward
+  different wallet providers), and within one profile a reset keeps the key, so its provider can
+  link the wallet unit before and after the reset. Profiles with different servers use different
+  keys. This is upstream's gap, inherited by the switch; to raise with upstream.
 - A link kept for after login is lost with the process: after a switch the wallet starts afresh.
 - Under a stored profile this build does not have, the reset builds upstream's wallet with
   upstream's values only to delete; it contacts no server (ADR-0007's update).
