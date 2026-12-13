@@ -28,6 +28,7 @@ import eu.europa.ec.corelogic.di.provideWalletCoreLogController
 import eu.europa.ec.corelogic.worker.ReIssuanceWorkManager
 import eu.europa.ec.corelogic.worker.RevocationWorkManager
 import gr.grnet.eudiwallet.keyprotection.adapter.di.keyProtected
+import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.profile.ProfileStorage
 import gr.grnet.eudiwallet.profile.ProfileStore
 import gr.grnet.eudiwallet.profile.ProfileSwitchRule
@@ -50,21 +51,24 @@ import org.koin.dsl.module
  * WalletCoreLogController replace upstream's bindings, and so does the binding through which
  * WorkManager makes each of upstream's two workers (the composition test lists them all). The
  * WalletCoreConfig is upstream's under the active profile, under key protection
- * (keyProtectionAdapterModule); the ConfigLogic is upstream's under the active profile. The
- * active profile is read once, when Koin starts; under one this build does not have, upstream's
- * workers do nothing. The profile switcher is one per app, with a scope of its own.
+ * (keyProtectionAdapterModule); the ConfigLogic is upstream's under the active profile. This
+ * build's profiles are one catalogue, bound here, which the store, the switch rules and the
+ * screens read. The active profile is read once, when Koin starts; under one this build does not
+ * have, upstream's workers do nothing. The profile switcher is one per app, with a scope of its
+ * own.
  */
 val upstreamAdapterModule = module {
     single<ProfileStorage> {
         ProfileStorageImpl(androidContext().getSharedPreferences(ProfileStorageImpl.FILE, Context.MODE_PRIVATE))
     }
-    single { ProfileStore(get()) }
+    single { BuiltInProfiles.CATALOG }
+    single { ProfileStore(storage = get(), catalog = get()) }
     single(createdAtStart = true) { get<ProfileStore>().active() }
     single<ProfileSwitcher> {
         ProfileSwitcherImpl(
             active = get(),
             store = get(),
-            rule = ProfileSwitchRule(),
+            rule = ProfileSwitchRule(catalog = get()),
             sessionController = get(),
             pinStorageController = get(),
             steps = SwitchSteps(
