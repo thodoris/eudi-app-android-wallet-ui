@@ -35,14 +35,14 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   left and offers "Try again" where that can help; closing it (the X, or back) either opens the
   wallet again (nothing changed, or the reset failed and the old profile stays, possibly with
   part of the wallet deleted, as after a failed "Reset wallet") or closes the app, whose next
-  start finishes the switch. A switch that fails at every start ends only by clearing the app's
-  storage (Android Settings, Apps, the wallet, Storage), which also deletes the wallet. The
-  screen also shows what the wallet uses: the active profile, the issuers, the wallet provider
-  and where new keys are made (StrongBox or the TEE, and why). On a phone that declares
-  StrongBox, "Check again" repeats the StrongBox check. A new result applies to the issuers'
-  DPoP keys from the next document issued and to the documents' keys from the next start of the
-  app; the result and its reason go to the app's log (Settings, "Retrieve logs", in builds that
-  keep a log).
+  start goes on from what was saved (and finishes the switch if it is still due). A switch that
+  fails at every start ends only by clearing the app's storage (Android Settings, Apps, the
+  wallet, Storage), which also deletes the wallet. The screen also shows what the wallet uses:
+  the active profile, the issuers, the wallet provider and where new keys are made (StrongBox or
+  the TEE, and why). On a phone that declares StrongBox, "Check again" repeats the StrongBox
+  check. A new result applies to the issuers' DPoP keys from the next document issued and to the
+  documents' keys from the next start of the app; the result and its reason go to the app's log
+  (Settings, "Retrieve logs", in builds that keep a log).
 - **"This app cannot open this wallet"** (our flavour only): the wallet was set up with a
   profile this build does not have, for example when an older build is installed over a newer
   one. The app stops at that screen and its background work does nothing, so no profile's
