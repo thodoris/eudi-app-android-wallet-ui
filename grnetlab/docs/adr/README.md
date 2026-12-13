@@ -16,3 +16,4 @@ that keeps the decision (a budget set, a consequence seen in practice) is a date
 | [0006](0006-key-protection.md) | Keys go to the TEE when the phone's StrongBox fails a check | accepted |
 | [0007](0007-unknown-profile-stops-the-wallet.md) | A stored profile this build does not have stops the wallet | accepted |
 | [0008](0008-profile-switch.md) | A profile switch resets the wallet with upstream's reset and restarts the app | accepted |
+| [0009](0009-our-identity.md) | Our identity: art replaced by name, Greek for our screens, upstream's Trust Mark kept | accepted |

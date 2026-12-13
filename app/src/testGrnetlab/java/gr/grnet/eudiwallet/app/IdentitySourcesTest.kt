@@ -1,0 +1,68 @@
+/*
+ * Copyright (c) 2026 GRNET
+ *
+ * Licensed under the EUPL, Version 1.2 or - as soon they will be approved by the European
+ * Commission - subsequent versions of the EUPL (the "Licence"); You may not use this work
+ * except in compliance with the Licence.
+ *
+ * You may obtain a copy of the Licence at:
+ * https://joinup.ec.europa.eu/software/page/eupl
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the Licence is distributed on an "AS IS" basis, WITHOUT WARRANTIES OR CONDITIONS OF
+ * ANY KIND, either express or implied. See the Licence for the specific language
+ * governing permissions and limitations under the Licence.
+ */
+
+package gr.grnet.eudiwallet.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * Our identity's sources (ADR-0009): every translation matches English, every resource of ours
+ * is named ours unless it replaces one of upstream's, and upstream still has each one we replace.
+ * Each scan first checks that it found something; `OurSourcesTest` shows each check finding the
+ * mistakes it is there for. What the scans do not read: [OurSources].
+ */
+class IdentitySourcesTest {
+
+    @Test
+    fun everyTranslationHasEveryEnglishTextWithItsPlaceholders() {
+        val folders = OurSources.resourceFolders()
+        assertTrue(
+            "no translation found in our modules; the scan looked in $folders",
+            OurSources.languagesIn(folders).isNotEmpty(),
+        )
+
+        assertEquals("mistakes in our translations", emptyList<String>(), ResourceMistakes.inTranslations(folders))
+    }
+
+    @Test
+    fun everyResourceOfOursIsNamedOursUnlessItReplacesOneOfUpstreams() {
+        val modules = OurSources.moduleResourceFolders()
+        assertTrue("no module of ours with resources found", modules.isNotEmpty())
+
+        assertEquals(
+            "resources of ours that could replace one of upstream's by accident",
+            emptyList<String>(),
+            ResourceMistakes.unprefixed(modules, File(OurSources.repository, OUR_FLAVOUR_RES)),
+        )
+    }
+
+    @Test
+    fun upstreamStillHasEveryResourceOurFlavourReplaces() {
+        val flavour = File(OurSources.repository, OUR_FLAVOUR_RES)
+        assertTrue("our flavour replaces none of upstream's resources", ResourceMistakes.replaced(flavour).isNotEmpty())
+
+        assertEquals(
+            "$OUR_FLAVOUR_RES replaces resources that upstream no longer has in $UPSTREAM_RES: if upstream " +
+                "renamed one, rename ours; if it moved one to another module, add that module's folder to " +
+                "UPSTREAM_RES; a new file of ours that replaces nothing is named $OUR_PREFIX*",
+            emptyList<String>(),
+            ResourceMistakes.notInUpstream(flavour, UPSTREAM_RES.map { File(OurSources.repository, it) }),
+        )
+    }
+}

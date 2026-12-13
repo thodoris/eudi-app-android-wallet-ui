@@ -59,6 +59,10 @@ What a change is judged by besides the checks below; the reviewer agent reads it
   upstream's app module has no Kotlin. Our adapter and screen modules join the flavour by
   themselves. The flavour's unit tests (`app/src/testGrnetlab/`) also get upstream's test
   helpers, `:test-logic` (Mockito, coroutines-test, Turbine, its `CoroutineTestRule`).
+- Resources: our flavour replaces upstream's launcher icon and logos by name in
+  `app/src/grnetlab/res`; every other resource of ours is named `grnetlab_*`, so none replaces
+  one of upstream's by accident. `IdentityResourcesTest` checks on the merged app that ours win,
+  `IdentitySourcesTest` checks the names (ADR-0009).
 - Hook H1 includes our build logic (`grnetlab/build-logic`: our plugins) and applies
   `grnetlab/gradle/settings.gradle.kts`, which includes our modules, found by folder (ADR-0004).
 - Libraries we add go in our own version list `grnetlab/gradle/grnetlab.versions.toml`, made
