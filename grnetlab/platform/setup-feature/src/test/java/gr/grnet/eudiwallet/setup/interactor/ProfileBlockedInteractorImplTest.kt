@@ -27,12 +27,11 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.onBlocking
 import org.mockito.kotlin.verifyBlocking
 
 class ProfileBlockedInteractorImplTest {
     private val routes = mock<SwitchRoutes> {
-        onBlocking {
+        on {
             routeTo(any(), any(), any())
         } doAnswer {
             "route to ${it.arguments[0]}, locked start ${it.arguments[1]}"
@@ -50,7 +49,7 @@ class ProfileBlockedInteractorImplTest {
     }
 
     @Test
-    fun `every profile of this build may be chosen; none is active`() {
+    fun `every profile of this build may be chosen, none is active`() {
         assertEquals(BuiltInProfiles.CATALOG.profiles.map { it.name }, interactor.getProfiles().map { it.name })
         assertTrue(interactor.getProfiles().none { it.isActive })
     }

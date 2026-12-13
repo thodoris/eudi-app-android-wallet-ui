@@ -33,12 +33,11 @@ import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
-import org.mockito.kotlin.onBlocking
 import org.mockito.kotlin.verify
 
 class SwitchRoutesTest {
     private var hasPin = true
-    private val pins = mock<PinStorageController> { onBlocking { hasPin() } doAnswer { hasPin } }
+    private val pins = mock<PinStorageController> { on { hasPin() } doAnswer { hasPin } }
     private val serializer = mock<UiSerializer> {
         on { toBase64(any<BiometricUiConfig>(), any()) } doReturn "PINCONFIG"
     }

@@ -114,7 +114,7 @@ class ProfileStoreTest {
     }
 
     @Test
-    fun `forgetting that target is best effort: a failed write does not stop the start`() {
+    fun `forgetting that target is best effort, a failed write does not stop the start`() {
         val storage = FakeStorage(stored = "upstream-demo", pending = "gone").apply { clearFails = true }
 
         assertNull(ProfileStore(storage, profiles).pendingSwitch())
