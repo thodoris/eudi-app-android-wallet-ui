@@ -39,6 +39,7 @@ import gr.grnet.eudiwallet.keyprotection.adapter.config.KeyProtectionWalletCoreC
 import gr.grnet.eudiwallet.keyprotection.adapter.dpop.TeeDpopSecureArea
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
+import gr.grnet.eudiwallet.profile.Profile
 import gr.grnet.eudiwallet.profile.ProfileCatalog
 import gr.grnet.eudiwallet.profile.ProfileId
 import gr.grnet.eudiwallet.upstream.config.ProfileConfigLogic
@@ -48,6 +49,7 @@ import gr.grnet.eudiwallet.upstream.profileswitch.AndroidAppRestarter
 import gr.grnet.eudiwallet.upstream.profileswitch.AppRestarter
 import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcher
 import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcherImpl
+import gr.grnet.eudiwallet.upstream.profileswitch.SwitchOutcome
 import gr.grnet.eudiwallet.upstream.storage.ProfileStorageImpl
 import gr.grnet.eudiwallet.upstream.work.UnknownProfileWorker
 import kotlinx.coroutines.Job
@@ -65,8 +67,10 @@ import org.koin.core.parameter.parametersOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
+import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -80,7 +84,7 @@ class UpstreamAdapterModuleTest {
     }
 
     private val editor = mock<SharedPreferences.Editor> {
-        on { putString(ProfileStorageImpl.KEY, "upstream-demo") } doReturn it
+        on { putString(eq(ProfileStorageImpl.KEY), any()) } doReturn it
         on { commit() } doReturn true
     }
     private val preferences = mock<SharedPreferences> { on { edit() } doReturn editor }
@@ -155,6 +159,19 @@ class UpstreamAdapterModuleTest {
     @Test
     fun `the app has one catalogue of profiles, this build's`() {
         assertSame(BuiltInProfiles.CATALOG, start().get<ProfileCatalog>())
+    }
+
+    @Test
+    fun `the store and the switch rules read the bound catalogue`() = runTest {
+        val other = Profile(id = ProfileId("other"), name = "Other")
+        val koin = start(module { single { ProfileCatalog(listOf(other, BuiltInProfiles.UPSTREAM_DEMO), other) } })
+
+        assertEquals(ActiveProfile.Known(other), koin.get<ActiveProfile>())
+        // Upstream dev is a profile of this build, but not of the bound catalogue.
+        assertEquals(
+            SwitchOutcome.Refused(SwitchOutcome.Refused.Reason.NOT_ALLOWED),
+            koin.get<ProfileSwitcher>().switchTo(BuiltInProfiles.UPSTREAM_DEV.id),
+        )
     }
 
     @Test
