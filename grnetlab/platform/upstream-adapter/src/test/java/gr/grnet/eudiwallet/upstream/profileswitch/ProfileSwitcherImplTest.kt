@@ -442,7 +442,9 @@ class ProfileSwitcherImplTest {
 
         caller.cancel()
         reset.result.complete(ResetWalletPartialState.Success)
-        advanceUntilIdle()
+        // The switch runs in backgroundScope: advanceUntilIdle stops once only background work is
+        // left, while runCurrent runs it too.
+        runCurrent()
 
         assertEquals(listOf("mark upstream-dev", "reset", "complete upstream-dev", "restart"), events)
     }
