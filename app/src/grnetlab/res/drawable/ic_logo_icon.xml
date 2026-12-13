@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (c) 2026 GRNET
+  ~
+  ~ Licensed under the EUPL, Version 1.2 or - as soon they will be approved by the European
+  ~ Commission - subsequent versions of the EUPL (the "Licence"); You may not use this work
+  ~ except in compliance with the Licence.
+  ~
+  ~ You may obtain a copy of the Licence at:
+  ~ https://joinup.ec.europa.eu/software/page/eupl
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software distributed under
+  ~ the Licence is distributed on an "AS IS" basis, WITHOUT WARRANTIES OR CONDITIONS OF
+  ~ ANY KIND, either express or implied. See the Licence for the specific language
+  ~ governing permissions and limitations under the Licence.
+  -->
+
+<!-- grnetlab: replaces upstream's resource of this name in our flavour (the splash). Neutral
+     until the real logo (I4); its root name lets the app's resource test know it is ours. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:name="grnetlab_logo"
+    android:width="160dp"
+    android:height="160dp"
+    android:viewportWidth="160"
+    android:viewportHeight="160">
+    <path
+        android:fillColor="#1F3A5F"
+        android:pathData="M32,0L128,0C145.67,0 160,14.33 160,32L160,128C160,145.67 145.67,160 128,160L32,160C14.33,160 0,145.67 0,128L0,32C0,14.33 14.33,0 32,0Z" />
+    <path
+        android:fillColor="#8FB3D9"
+        android:pathData="M47,36L104.2,36C107.85,36 110.8,38.95 110.8,42.6L110.8,55.8C110.8,59.45 107.85,62.4 104.2,62.4L47,62.4C43.35,62.4 40.4,59.45 40.4,55.8L40.4,42.6C40.4,38.95 43.35,36 47,36Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M42.6,49.2L117.4,49.2C123.48,49.2 128.4,54.12 128.4,60.2L128.4,108.6C128.4,114.68 123.48,119.6 117.4,119.6L42.6,119.6C36.52,119.6 31.6,114.68 31.6,108.6L31.6,60.2C31.6,54.12 36.52,49.2 42.6,49.2Z" />
+    <path
+        android:fillColor="#D6E4F0"
+        android:pathData="M93.2,71.2L119.6,71.2C124.46,71.2 128.4,75.14 128.4,80L128.4,88.8C128.4,93.66 124.46,97.6 119.6,97.6L93.2,97.6C88.34,97.6 84.4,93.66 84.4,88.8L84.4,80C84.4,75.14 88.34,71.2 93.2,71.2Z" />
+    <path
+        android:fillColor="#1F3A5F"
+        android:pathData="M99.8,79.12C102.72,79.12 105.08,81.48 105.08,84.4C105.08,87.32 102.72,89.68 99.8,89.68C96.88,89.68 94.52,87.32 94.52,84.4C94.52,81.48 96.88,79.12 99.8,79.12Z" />
+</vector>
