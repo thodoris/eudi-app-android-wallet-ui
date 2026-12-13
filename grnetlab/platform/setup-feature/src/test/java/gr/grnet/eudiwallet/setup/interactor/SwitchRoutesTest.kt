@@ -77,7 +77,7 @@ class SwitchRoutesTest {
             NavigationType.PopTo(GrnetlabScreens.Setup),
             config.onBackNavigationConfig.onBackNavigation?.navigationType,
         )
-        assertTrue(config.onBackNavigationConfig.hasToolbarBackIcon)
+        assertTrue(config.onBackNavigationConfig.isBackable)
     }
 
     @Test
