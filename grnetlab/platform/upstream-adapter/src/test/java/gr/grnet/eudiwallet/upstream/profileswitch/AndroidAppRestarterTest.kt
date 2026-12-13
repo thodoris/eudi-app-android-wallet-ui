@@ -123,7 +123,7 @@ class AndroidAppRestarterTest {
     }
 
     @Test
-    fun `a log that cannot be written decides nothing: the app starts again and the process ends`() {
+    fun `a log that cannot be written decides nothing, the app starts again and the process ends`() {
         registerLauncher()
         val failingLog = mock<LogController>()
         doThrow(IllegalStateException("log full")).whenever(failingLog).i(any())
