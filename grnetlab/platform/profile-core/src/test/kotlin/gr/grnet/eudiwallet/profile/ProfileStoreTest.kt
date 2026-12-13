@@ -23,11 +23,13 @@ import kotlin.test.assertNull
 class ProfileStoreTest {
     private class FakeStorage(var stored: String?, var pending: String? = null) : ProfileStorage {
         val written = mutableListOf<String>()
+        var writeFails = false
 
         override fun read(): String? = stored
 
         override fun write(id: String) {
             written += id
+            check(!writeFails) { "disk full" }
             stored = id
         }
 
@@ -61,6 +63,17 @@ class ProfileStoreTest {
 
         assertEquals(ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO), active)
         assertEquals(listOf("upstream-demo"), storage.written)
+    }
+
+    @Test
+    fun `a first start whose write fails still runs with the default, and the next start writes it again`() {
+        val storage = FakeStorage(stored = null).apply { writeFails = true }
+
+        assertEquals(ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO), ProfileStore(storage, profiles).active())
+        storage.writeFails = false
+        assertEquals(ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO), ProfileStore(storage, profiles).active())
+        assertEquals(listOf("upstream-demo", "upstream-demo"), storage.written)
+        assertEquals("upstream-demo", storage.stored)
     }
 
     @Test
