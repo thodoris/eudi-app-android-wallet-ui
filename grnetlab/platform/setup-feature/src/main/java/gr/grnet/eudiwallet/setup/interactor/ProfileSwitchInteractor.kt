@@ -27,7 +27,15 @@ sealed interface ProfileSwitchPartialState {
     /** The new profile is saved and the app restarts. */
     data object Restarting : ProfileSwitchPartialState
 
-    data class Failure(val error: String) : ProfileSwitchPartialState
+    /**
+     * [canRetry]: running the switch again can help. [closeEndsProcess]: leaving the step must end
+     * the app, so that the next start finishes the switch from what is on the disk.
+     */
+    data class Failure(
+        val error: String,
+        val canRetry: Boolean,
+        val closeEndsProcess: Boolean,
+    ) : ProfileSwitchPartialState
 }
 
 /** What the switch step does. */
@@ -37,6 +45,9 @@ interface ProfileSwitchInteractor {
 
     /** Finishes the switch a process left unfinished (ProfileSwitcher.finishPendingSwitch). */
     suspend fun finishPendingSwitch(): ProfileSwitchPartialState
+
+    /** Ends the app without starting it again (ProfileSwitcher.endProcess). */
+    fun endProcess()
 }
 
 /** [switcher]: the app's one profile switch; each outcome becomes the text the step shows. */
@@ -50,11 +61,20 @@ class ProfileSwitchInteractorImpl(
     override suspend fun finishPendingSwitch(): ProfileSwitchPartialState =
         switcher.finishPendingSwitch().toPartialState()
 
+    override fun endProcess() = switcher.endProcess()
+
+    /** A refusal changed nothing: the step's Close leads back to the splash, and Retry would refuse again. */
     private fun SwitchOutcome.toPartialState(): ProfileSwitchPartialState = when (this) {
         SwitchOutcome.Restarting -> ProfileSwitchPartialState.Restarting
-        is SwitchOutcome.Refused -> ProfileSwitchPartialState.Failure(resourceProvider.getString(reason.text))
+        is SwitchOutcome.Refused -> ProfileSwitchPartialState.Failure(
+            error = resourceProvider.getString(reason.text),
+            canRetry = false,
+            closeEndsProcess = false,
+        )
         is SwitchOutcome.Failed -> ProfileSwitchPartialState.Failure(
-            "${resourceProvider.getString(stage.text)} ($message)",
+            error = "${resourceProvider.getString(stage.text)} ($message)",
+            canRetry = stage.canRetry,
+            closeEndsProcess = stage.closeEndsProcess,
         )
     }
 
@@ -72,6 +92,8 @@ class ProfileSwitchInteractorImpl(
         get() = when (this) {
             SwitchOutcome.Failed.Stage.BEFORE_RESET -> R.string.grnetlab_switch_failed_before_reset
             SwitchOutcome.Failed.Stage.RESET -> R.string.grnetlab_switch_failed_reset
+            SwitchOutcome.Failed.Stage.RESET_MARK_KEPT -> R.string.grnetlab_switch_failed_reset_mark_kept
             SwitchOutcome.Failed.Stage.AFTER_RESET -> R.string.grnetlab_switch_failed_after_reset
+            SwitchOutcome.Failed.Stage.RESTART -> R.string.grnetlab_switch_failed_restart
         }
 }

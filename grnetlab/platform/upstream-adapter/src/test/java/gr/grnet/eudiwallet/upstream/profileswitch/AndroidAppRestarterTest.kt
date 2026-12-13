@@ -17,11 +17,14 @@
 package gr.grnet.eudiwallet.upstream.profileswitch
 
 import android.app.Application
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.IntentFilter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -65,6 +68,28 @@ class AndroidAppRestarterTest {
         registerLauncher()
 
         restarter(foreground = false).restart()
+
+        assertNull(shadowOf(application).nextStartedActivity)
+        assertEquals(1, exits)
+    }
+
+    @Test
+    fun `the process ends even when the app cannot be started again`() {
+        registerLauncher()
+        val refusing = object : ContextWrapper(application) {
+            override fun startActivity(intent: Intent) = throw ActivityNotFoundException("no launcher")
+        }
+        val restarter = AndroidAppRestarter(refusing, isForeground = { true }, exit = { exits++ })
+
+        assertThrows(ActivityNotFoundException::class.java) { restarter.restart() }
+        assertEquals(1, exits)
+    }
+
+    @Test
+    fun `ending the process starts nothing`() {
+        registerLauncher()
+
+        restarter(foreground = true).end()
 
         assertNull(shadowOf(application).nextStartedActivity)
         assertEquals(1, exits)

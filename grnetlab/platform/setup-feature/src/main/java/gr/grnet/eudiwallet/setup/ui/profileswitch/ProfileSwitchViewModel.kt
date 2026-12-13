@@ -35,7 +35,9 @@ data class State(
 sealed class Event : ViewEvent {
     data object Init : Event()
     data object Retry : Event()
-    data object Close : Event()
+
+    /** [endsProcess]: the failure left what only the next start may finish. */
+    data class Close(val endsProcess: Boolean) : Event()
 }
 
 sealed class Effect : ViewSideEffect {
@@ -47,8 +49,9 @@ sealed class Effect : ViewSideEffect {
 /**
  * The switch step, as upstream's reset screen: it runs the switch to [profileId] once, or with
  * none finishes the switch a process left unfinished; the app then restarts. No way back while it
- * runs. When it fails, Retry runs it again, and Close starts the wallet again at the splash, which
- * decides from the wallet's state where to go. The switcher, not this screen, checks the session.
+ * runs. When it fails, Retry (where it can help) runs it again, and Close starts the wallet again
+ * at the splash, which decides from the wallet's state where to go, or ends the app when the next
+ * start must finish the switch. The switcher, not this screen, checks the session.
  */
 class ProfileSwitchViewModel(
     private val interactor: ProfileSwitchInteractor,
@@ -61,7 +64,16 @@ class ProfileSwitchViewModel(
     override fun handleEvents(event: Event) {
         when (event) {
             Event.Init, Event.Retry -> switch()
-            Event.Close -> setEffect { Effect.Navigation.StartAgain }
+            is Event.Close -> close(event.endsProcess)
+        }
+    }
+
+    /** The process ends at once, so the next start reads only what is on the disk. */
+    private fun close(endsProcess: Boolean) {
+        if (endsProcess) {
+            interactor.endProcess()
+        } else {
+            setEffect { Effect.Navigation.StartAgain }
         }
     }
 
@@ -78,8 +90,8 @@ class ProfileSwitchViewModel(
                         isLoading = false,
                         error = ContentErrorConfig(
                             errorSubTitle = result.error,
-                            onRetry = { setEvent(Event.Retry) },
-                            onCancel = { setEvent(Event.Close) },
+                            onRetry = { setEvent(Event.Retry) }.takeIf { result.canRetry },
+                            onCancel = { setEvent(Event.Close(endsProcess = result.closeEndsProcess)) },
                         ),
                     )
                 }

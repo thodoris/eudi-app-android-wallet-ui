@@ -69,9 +69,12 @@ class ProfileSwitchViewModelTest {
         assertEquals(listOf("finishPendingSwitch"), interactor.calls)
     }
 
+    private fun failure(canRetry: Boolean = true, closeEndsProcess: Boolean = false) =
+        ProfileSwitchPartialState.Failure("the wallet could not be reset", canRetry, closeEndsProcess)
+
     @Test
     fun `a failure shows its text with Retry, which runs the switch again`() {
-        interactor.result = CompletableDeferred(ProfileSwitchPartialState.Failure("the wallet could not be reset"))
+        interactor.result = CompletableDeferred(failure())
         val viewModel = viewModel("upstream-dev")
 
         viewModel.setEvent(Event.Init)
@@ -99,14 +102,42 @@ class ProfileSwitchViewModelTest {
     }
 
     @Test
-    fun `Close starts the wallet again at the splash`() = coroutineRule.runTest {
+    fun `a failure where Retry cannot help shows no Retry`() {
+        interactor.result = CompletableDeferred(failure(canRetry = false))
         val viewModel = viewModel("upstream-dev")
 
+        viewModel.setEvent(Event.Init)
+        coroutineRule.testScope.runCurrent()
+
+        assertNull(viewModel.viewState.value.error?.onRetry)
+    }
+
+    @Test
+    fun `Close starts the wallet again at the splash`() = coroutineRule.runTest {
+        interactor.result = CompletableDeferred(failure(closeEndsProcess = false))
+        val viewModel = viewModel("upstream-dev")
+        viewModel.setEvent(Event.Init)
+        coroutineRule.testScope.runCurrent()
+
         viewModel.effect.runFlowTest {
-            viewModel.setEvent(Event.Close)
+            viewModel.viewState.value.error?.onCancel?.invoke()
 
             assertEquals(Effect.Navigation.StartAgain, awaitItem())
         }
+        assertEquals(listOf("switchTo upstream-dev"), interactor.calls)
+    }
+
+    @Test
+    fun `Close ends the app when the next start must finish the switch`() {
+        interactor.result = CompletableDeferred(failure(closeEndsProcess = true))
+        val viewModel = viewModel(profileId = null)
+        viewModel.setEvent(Event.Init)
+        coroutineRule.testScope.runCurrent()
+
+        viewModel.viewState.value.error?.onCancel?.invoke()
+        coroutineRule.testScope.runCurrent()
+
+        assertEquals(listOf("finishPendingSwitch", "endProcess"), interactor.calls)
     }
 
     private class FakeInteractor : ProfileSwitchInteractor {
@@ -121,6 +152,10 @@ class ProfileSwitchViewModelTest {
         override suspend fun finishPendingSwitch(): ProfileSwitchPartialState {
             calls += "finishPendingSwitch"
             return result.await()
+        }
+
+        override fun endProcess() {
+            calls += "endProcess"
         }
     }
 }
