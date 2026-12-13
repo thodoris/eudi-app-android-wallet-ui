@@ -19,6 +19,7 @@ package gr.grnet.eudiwallet.upstream.config
 import eu.europa.ec.corelogic.config.VciConfig
 import eu.europa.ec.corelogic.config.WalletCoreConfig
 import gr.grnet.eudiwallet.profile.ActiveProfile
+import gr.grnet.eudiwallet.profile.AddressMoves
 import gr.grnet.eudiwallet.profile.IssuersChoice
 import gr.grnet.eudiwallet.profile.WalletProviderHostChoice
 
@@ -28,6 +29,9 @@ import gr.grnet.eudiwallet.profile.WalletProviderHostChoice
  * upstream adds later passes through as well; ProfileWalletCoreConfigTest names it.
  * An unknown profile replaces nothing: the start gate stops such a wallet at a blocking screen
  * before upstream builds the wallet (see ActiveProfile.Unknown).
+ *
+ * Moved issuers keep every other field of upstream's; a move that does not match upstream's
+ * issuers fails when the issuers are read (AddressMoves), which each profile's test does.
  */
 class ProfileWalletCoreConfig(
     private val base: WalletCoreConfig,
@@ -36,12 +40,17 @@ class ProfileWalletCoreConfig(
     private val profile = (active as? ActiveProfile.Known)?.profile
 
     override val issuersConfig: List<VciConfig>
-        get() = when (profile?.issuers) {
+        get() = when (val choice = profile?.issuers) {
             IssuersChoice.Inherit, null -> base.issuersConfig
+            is IssuersChoice.Moved -> base.issuersConfig.movedBy(choice.addresses)
         }
 
     override val walletProviderHost: String
-        get() = when (profile?.walletProviderHost) {
+        get() = when (val choice = profile?.walletProviderHost) {
             WalletProviderHostChoice.Inherit, null -> base.walletProviderHost
+            is WalletProviderHostChoice.Replace -> choice.host
         }
+
+    private fun List<VciConfig>.movedBy(addresses: AddressMoves): List<VciConfig> =
+        zip(addresses.applyTo(map { it.issuerUrl })) { issuer, url -> issuer.copy(issuerUrl = url) }
 }
