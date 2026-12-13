@@ -80,6 +80,18 @@ class ProfileStoreTest {
     }
 
     @Test
+    fun `a report of a failed best-effort write that fails itself does not stop the start`() {
+        val storage = FakeStorage(stored = null, pending = "gone").apply {
+            writeFails = true
+            clearFails = true
+        }
+        val store = ProfileStore(storage, profiles, bestEffortFailed = { error("log full") })
+
+        assertEquals(ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO), store.active())
+        assertNull(store.pendingSwitch())
+    }
+
+    @Test
     fun `a stored id selects its profile and writes nothing`() {
         val storage = FakeStorage(stored = "other")
 

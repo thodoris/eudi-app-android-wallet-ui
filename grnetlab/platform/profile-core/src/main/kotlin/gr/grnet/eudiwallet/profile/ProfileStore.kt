@@ -73,7 +73,7 @@ class ProfileStore(
     fun active(): ActiveProfile {
         val stored = storage.read()
         if (stored == null) {
-            runCatching { storage.write(catalog.default.id.value) }.onFailure(bestEffortFailed)
+            runCatching { storage.write(catalog.default.id.value) }.onFailure(::reportBestEffortFailure)
             return ActiveProfile.Known(catalog.default)
         }
         val profile = catalog.find(stored)
@@ -90,7 +90,7 @@ class ProfileStore(
     fun pendingSwitch(): Profile? {
         val stored = storage.readPendingSwitch() ?: return null
         val profile = catalog.find(stored)
-        if (profile == null) runCatching { storage.clearPendingSwitch() }.onFailure(bestEffortFailed)
+        if (profile == null) runCatching { storage.clearPendingSwitch() }.onFailure(::reportBestEffortFailure)
         return profile
     }
 
@@ -102,4 +102,9 @@ class ProfileStore(
 
     /** After a failed reset: the stored profile stays, and so does the wallet's state. */
     fun clearSwitchMark() = storage.clearPendingSwitch()
+
+    /** The report is best effort too: a callback that fails does not stop the start either. */
+    private fun reportBestEffortFailure(error: Throwable) {
+        runCatching { bestEffortFailed(error) }
+    }
 }
