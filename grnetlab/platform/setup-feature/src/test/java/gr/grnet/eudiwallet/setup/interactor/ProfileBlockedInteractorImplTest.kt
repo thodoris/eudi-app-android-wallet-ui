@@ -17,15 +17,47 @@
 package gr.grnet.eudiwallet.setup.interactor
 
 import gr.grnet.eudiwallet.profile.ActiveProfile
+import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.profile.ProfileId
+import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.onBlocking
+import org.mockito.kotlin.verifyBlocking
 
 class ProfileBlockedInteractorImplTest {
+    private val routes = mock<SwitchRoutes> {
+        onBlocking {
+            to(any(), any(), any())
+        } doAnswer {
+            "route to ${it.arguments[0]}, locked start ${it.arguments[1]}"
+        }
+    }
+    private val interactor = ProfileBlockedInteractorImpl(
+        active = ActiveProfile.Unknown(ProfileId("we-build")),
+        profiles = BuiltInProfiles.ALL,
+        switchRoutes = routes,
+    )
+
     @Test
     fun `the stored profile's id is the one this build does not have`() {
-        val interactor = ProfileBlockedInteractorImpl(ActiveProfile.Unknown(ProfileId("we-build")))
-
         assertEquals("we-build", interactor.getStoredProfileId())
+    }
+
+    @Test
+    fun `every profile of this build may be chosen; none is active`() {
+        assertEquals(BuiltInProfiles.ALL.map { it.name }, interactor.getProfiles().map { it.name })
+        assertTrue(interactor.getProfiles().none { it.isActive })
+    }
+
+    @Test
+    fun `the switch's PIN check also unlocks the wallet, and back returns here`() = runTest {
+        assertEquals("route to upstream-dev, locked start true", interactor.getSwitchRoute("upstream-dev"))
+        verifyBlocking(routes) { to("upstream-dev", lockedStart = true, back = GrnetlabScreens.ProfileBlocked) }
     }
 }

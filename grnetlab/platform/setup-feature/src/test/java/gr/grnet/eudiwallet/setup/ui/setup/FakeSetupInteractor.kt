@@ -49,6 +49,8 @@ class FakeSetupInteractor(
         return checked.await()
     }
 
+    override suspend fun getSwitchRoute(profileId: String): String = "switch route to $profileId"
+
     companion object {
         val PROFILES = listOf(
             ProfileUi(id = "first", name = "First", isActive = true),

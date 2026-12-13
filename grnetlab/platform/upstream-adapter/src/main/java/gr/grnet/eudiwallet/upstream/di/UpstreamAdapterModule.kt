@@ -22,6 +22,7 @@ import eu.europa.ec.businesslogic.controller.log.LogController
 import eu.europa.ec.businesslogic.di.provideConfigLogic
 import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.controller.WalletCoreLogController
+import eu.europa.ec.corelogic.controller.WalletCoreResetController
 import eu.europa.ec.corelogic.di.provideWalletCoreConfig
 import eu.europa.ec.corelogic.di.provideWalletCoreLogController
 import eu.europa.ec.corelogic.worker.ReIssuanceWorkManager
@@ -29,10 +30,18 @@ import eu.europa.ec.corelogic.worker.RevocationWorkManager
 import gr.grnet.eudiwallet.keyprotection.adapter.di.keyProtected
 import gr.grnet.eudiwallet.profile.ProfileStorage
 import gr.grnet.eudiwallet.profile.ProfileStore
+import gr.grnet.eudiwallet.profile.ProfileSwitchRule
 import gr.grnet.eudiwallet.upstream.config.ProfileConfigLogic
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
+import gr.grnet.eudiwallet.upstream.profileswitch.AndroidAppRestarter
+import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcher
+import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcherImpl
+import gr.grnet.eudiwallet.upstream.profileswitch.SwitchSteps
 import gr.grnet.eudiwallet.upstream.storage.ProfileStorageImpl
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
@@ -43,13 +52,31 @@ import org.koin.dsl.module
  * WalletCoreConfig is upstream's under the active profile, under key protection
  * (keyProtectionAdapterModule); the ConfigLogic is upstream's under the active profile. The
  * active profile is read once, when Koin starts; under one this build does not have, upstream's
- * workers do nothing.
+ * workers do nothing. The profile switcher is one per app, with a scope of its own.
  */
 val upstreamAdapterModule = module {
     single<ProfileStorage> {
         ProfileStorageImpl(androidContext().getSharedPreferences(ProfileStorageImpl.FILE, Context.MODE_PRIVATE))
     }
-    single(createdAtStart = true) { ProfileStore(get()).active() }
+    single { ProfileStore(get()) }
+    single(createdAtStart = true) { get<ProfileStore>().active() }
+    single<ProfileSwitcher> {
+        ProfileSwitcherImpl(
+            active = get(),
+            store = get(),
+            rule = ProfileSwitchRule(),
+            sessionController = get(),
+            pinStorageController = get(),
+            steps = SwitchSteps(
+                store = get(),
+                resetController = { get<WalletCoreResetController>() },
+                restarter = AndroidAppRestarter(androidContext()),
+                logController = get(),
+            ),
+            // The app's lifetime: a switch outlives the screen that started it.
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+        )
+    }
     single<WalletCoreConfig> {
         keyProtected(ProfileWalletCoreConfig(base = provideWalletCoreConfig(get(), get()), active = get()))
     }

@@ -33,6 +33,8 @@ data class State(
     val about: AboutWalletUi? = null,
     val isCheckingKeys: Boolean = false,
     val error: String? = null,
+    /** The profile whose switch the sheet asks to confirm; no sheet while null. */
+    val switchTarget: ProfileUi? = null,
 ) : ViewState
 
 sealed class Event : ViewEvent {
@@ -40,17 +42,22 @@ sealed class Event : ViewEvent {
     data object Retry : Event()
     data object CheckKeysAgain : Event()
     data object Pop : Event()
+    data class ProfileSelected(val profile: ProfileUi) : Event()
+    data object SwitchConfirmed : Event()
+    data object SwitchDismissed : Event()
 }
 
 sealed class Effect : ViewSideEffect {
     sealed class Navigation : Effect() {
         data object Pop : Navigation()
+        data class SwitchScreen(val route: String) : Navigation()
     }
 }
 
 /**
  * The setup screen: the profiles of this build and the card "About this wallet", with "Check
- * again" for the StrongBox check. Switching comes with the profile switch.
+ * again" for the StrongBox check. Selecting another profile asks to confirm its switch, then
+ * leads into it (the PIN check, then the switch step).
  */
 class SetupViewModel(
     private val interactor: SetupInteractor,
@@ -62,6 +69,18 @@ class SetupViewModel(
             Event.Init, Event.Retry -> load()
             Event.CheckKeysAgain -> checkKeysAgain()
             Event.Pop -> setEffect { Effect.Navigation.Pop }
+            is Event.ProfileSelected -> if (!event.profile.isActive) setState { copy(switchTarget = event.profile) }
+            Event.SwitchConfirmed -> confirmSwitch()
+            Event.SwitchDismissed -> setState { copy(switchTarget = null) }
+        }
+    }
+
+    private fun confirmSwitch() {
+        val target = viewState.value.switchTarget ?: return
+        setState { copy(switchTarget = null) }
+        viewModelScope.launch {
+            val route = interactor.getSwitchRoute(target.id)
+            setEffect { Effect.Navigation.SwitchScreen(route) }
         }
     }
 
