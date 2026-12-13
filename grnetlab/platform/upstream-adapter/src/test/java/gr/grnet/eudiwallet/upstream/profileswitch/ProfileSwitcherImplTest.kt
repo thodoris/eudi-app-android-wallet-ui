@@ -163,6 +163,7 @@ class ProfileSwitcherImplTest {
             restarter = restarter,
             logController = mock<LogController>(),
         ),
+        restarter = restarter,
         scope = backgroundScope,
         dispatcher = dispatcher,
     )

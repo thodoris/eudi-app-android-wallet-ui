@@ -36,6 +36,7 @@ import gr.grnet.eudiwallet.upstream.config.ProfileConfigLogic
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
 import gr.grnet.eudiwallet.upstream.profileswitch.AndroidAppRestarter
+import gr.grnet.eudiwallet.upstream.profileswitch.AppRestarter
 import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcher
 import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcherImpl
 import gr.grnet.eudiwallet.upstream.profileswitch.SwitchSteps
@@ -55,7 +56,7 @@ import org.koin.dsl.module
  * build's profiles are one catalogue, bound here, which the store, the switch rules and the
  * screens read. The active profile is read once, when Koin starts; under one this build does not
  * have, upstream's workers do nothing. The profile switcher is one per app, with a scope of its
- * own.
+ * own, and so is the restarter that ends the process for it.
  */
 val upstreamAdapterModule = module {
     single<ProfileStorage> {
@@ -64,6 +65,7 @@ val upstreamAdapterModule = module {
     single { BuiltInProfiles.CATALOG }
     single { ProfileStore(storage = get(), catalog = get()) }
     single(createdAtStart = true) { get<ProfileStore>().active() }
+    single<AppRestarter> { AndroidAppRestarter(androidContext(), logController = get()) }
     single<ProfileSwitcher> {
         ProfileSwitcherImpl(
             active = get(),
@@ -74,9 +76,10 @@ val upstreamAdapterModule = module {
             steps = SwitchSteps(
                 store = get(),
                 resetController = { get<WalletCoreResetController>() },
-                restarter = AndroidAppRestarter(androidContext()),
+                restarter = get(),
                 logController = get(),
             ),
+            restarter = get(),
             // The app's lifetime: a switch outlives the screen that started it.
             scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
         )
