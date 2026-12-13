@@ -17,7 +17,7 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   installs beside the official app and behaves like upstream's `demo` flavour: its default
   profile, "Upstream demo", passes every setting of upstream's configuration through. A second
   profile, "Upstream dev", uses upstream's dev servers instead (the issuers, the wallet provider
-  and the signing service of upstream's `dev` flavour); it cannot be selected yet. Both apps handle
+  and the signing service of upstream's `dev` flavour). Both apps handle
   the same links (`openid4vp://`, `openid-credential-offer://`, the issuer's return link), so
   with both installed Android asks which app opens one. Where it works differently: it logs
   Wallet Core's errors with their causes, where upstream's log keeps only the message
@@ -28,7 +28,10 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   ([ADR-0006](../grnetlab/docs/adr/0006-key-protection.md)). Upstream's `demo` and `dev` flavours
   are unchanged.
 - **Settings, "Wallet setup"** (our flavour only, just before "Reset wallet") lists the profiles
-  and shows what the wallet uses: the active profile, the issuers, the wallet provider and where
+  and switches between them: tap another profile, confirm, and enter the PIN; the wallet's
+  documents, PIN and settings are deleted (upstream's reset) and the app starts again with the
+  new profile. If the app is stopped during the switch, its next start finishes it. The screen
+  also shows what the wallet uses: the active profile, the issuers, the wallet provider and where
   new keys are made (StrongBox or the TEE, and why). On a phone that declares StrongBox, "Check
   again" repeats the StrongBox check. A new result applies to the issuers' DPoP keys from the
   next document issued and to the documents' keys from the next start of the app; the result
@@ -37,14 +40,12 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   profile this build does not have, for example when an older build is installed over a newer
   one. The app stops at that screen and its background work does nothing, so no profile's
   documents are used with another profile's settings
-  ([ADR-0007](../grnetlab/docs/adr/0007-unknown-profile-stops-the-wallet.md)). The way out:
-  install a build that has the profile; the wallet stays as it was. Until profiles can be
-  switched, the only other way is to clear the app's storage in Android's settings, which
-  deletes the wallet and its documents.
+  ([ADR-0007](../grnetlab/docs/adr/0007-unknown-profile-stops-the-wallet.md)). The ways out:
+  install a build that has the profile, and the wallet stays as it was; or switch there to a
+  profile of this build, which deletes the wallet's documents, PIN and settings.
 - The safeguards come first (2026-12): every change arrives by pull request with checks; see
   "How changes get in" below.
-- Planned, not built yet: switching profiles in the setup screen, and more profiles (APTITUDE,
-  WE BUILD, Lab).
+- Planned, not built yet: more profiles (APTITUDE, WE BUILD, Lab).
 
 ## Branches
 | Branch | What it is |

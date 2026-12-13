@@ -61,3 +61,8 @@ Two paths reach upstream's wallet code (tag 44):
 - Run with upstream's values (the state before): wrong values on the profile's documents.
 - Copy upstream's worker constructors into our bindings: a constructor change upstream would
   need a matching change here; resolving upstream's own definition needs none.
+
+## Update 2026-12-13
+The blocking screen has a second way out: it lists this build's profiles and switches to one,
+which resets the wallet (ADR-0008); its PIN screen also unlocks the wallet. The NFC point above
+stays open: the switch does not change what a reader's tap reaches while the screen shows.

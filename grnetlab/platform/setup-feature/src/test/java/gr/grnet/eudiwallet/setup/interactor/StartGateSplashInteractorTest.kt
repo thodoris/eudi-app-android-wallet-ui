@@ -24,6 +24,7 @@ import gr.grnet.eudiwallet.keyprotection.adapter.check.StrongBoxCheck
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.profile.ProfileId
+import gr.grnet.eudiwallet.setup.FakeProfileSwitcher
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -66,7 +67,23 @@ class StartGateSplashInteractorTest {
         inner: SplashInteractor,
         check: StrongBoxCheck,
         active: ActiveProfile = ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO),
-    ) = StartGateSplashInteractor(inner, check, active, dispatcher = StandardTestDispatcher(testScheduler))
+        switcher: FakeProfileSwitcher = FakeProfileSwitcher(),
+    ) = StartGateSplashInteractor(inner, check, active, switcher, dispatcher = StandardTestDispatcher(testScheduler))
+
+    @Test
+    fun `a switch left unfinished goes to the switch step, before the blocking screen, upstream and the check`() =
+        runTest {
+            val check = FakeCheck(firstStart, Job())
+            val upstream = FakeSplash(this)
+            val switcher = FakeProfileSwitcher(pending = BuiltInProfiles.UPSTREAM_DEV.id)
+
+            val route = gate(upstream, check, ActiveProfile.Unknown(ProfileId("gone")), switcher).getAfterSplashRoute()
+
+            assertEquals(SplashRoutePartialState.Success(route = "GRNETLAB_PROFILE_SWITCH"), route)
+            assertEquals(emptyList<Long>(), upstream.calledAt)
+            assertEquals(0, check.starts)
+            assertEquals(emptyList<String>(), switcher.calls)
+        }
 
     @Test
     fun `a stored profile this build does not have goes to the blocking screen, before upstream and the check`() =

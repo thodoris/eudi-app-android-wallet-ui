@@ -16,6 +16,7 @@
 
 package gr.grnet.eudiwallet.setup.di
 
+import eu.europa.ec.authenticationlogic.controller.storage.PinStorageController
 import eu.europa.ec.businesslogic.config.ConfigLogic
 import eu.europa.ec.businesslogic.controller.log.LogController
 import eu.europa.ec.businesslogic.controller.storage.PrefKeys
@@ -39,11 +40,15 @@ import eu.europa.ec.uilogic.serializer.UiSerializer
 import gr.grnet.eudiwallet.keyprotection.adapter.check.StrongBoxCheck
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
+import gr.grnet.eudiwallet.setup.FakeProfileSwitcher
 import gr.grnet.eudiwallet.setup.config.VariantConfigUILogic
+import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractor
+import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
 import gr.grnet.eudiwallet.setup.interactor.VariantSettingsInteractor
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
+import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcher
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -67,6 +72,8 @@ class SetupFeatureModuleTest {
                 factory<PrefKeys> { mock() }
                 single<StrongBoxCheck> { mock() }
                 single<ActiveProfile> { ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO) }
+                single<ProfileSwitcher> { FakeProfileSwitcher() }
+                factory<PinStorageController> { mock() }
                 single<WalletCoreConfig> { mock() }
                 factory<BiometricInteractor> { mock() }
                 factory<LogController> { mock() }
@@ -108,6 +115,11 @@ class SetupFeatureModuleTest {
 
         assertTrue(config is VariantConfigUILogic)
         assertTrue((config as VariantConfigUILogic).base is ConfigUILogicImpl)
+    }
+
+    @Test
+    fun `the switch step's interactor uses the app's switcher`() {
+        assertTrue(app.koin.get<ProfileSwitchInteractor>() is ProfileSwitchInteractorImpl)
     }
 
     @Test

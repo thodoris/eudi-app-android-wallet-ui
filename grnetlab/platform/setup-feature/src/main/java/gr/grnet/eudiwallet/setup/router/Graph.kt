@@ -18,13 +18,17 @@ package gr.grnet.eudiwallet.setup.router
 
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
+import androidx.navigation.navArgument
 import gr.grnet.eudiwallet.setup.navigation.GRNETLAB_SETUP_GRAPH
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
 import gr.grnet.eudiwallet.setup.ui.blocked.ProfileBlockedScreen
+import gr.grnet.eudiwallet.setup.ui.profileswitch.ProfileSwitchScreen
 import gr.grnet.eudiwallet.setup.ui.setup.SetupScreen
 import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /** Our screens' navigation graph, as upstream's feature graphs are made (`featureStartupGraph`). */
 fun NavGraphBuilder.grnetlabSetupGraph(navController: NavController) {
@@ -36,7 +40,22 @@ fun NavGraphBuilder.grnetlabSetupGraph(navController: NavController) {
             SetupScreen(navController, koinViewModel())
         }
         composable(route = GrnetlabScreens.ProfileBlocked.screenRoute) {
-            ProfileBlockedScreen(koinViewModel())
+            ProfileBlockedScreen(navController, koinViewModel())
+        }
+        composable(
+            route = GrnetlabScreens.ProfileSwitch.screenRoute,
+            arguments = listOf(
+                navArgument(GrnetlabScreens.PROFILE_ID) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+        ) { entry ->
+            ProfileSwitchScreen(
+                navController,
+                koinViewModel { parametersOf(entry.arguments?.getString(GrnetlabScreens.PROFILE_ID)) },
+            )
         }
     }
 }

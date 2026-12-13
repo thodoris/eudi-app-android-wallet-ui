@@ -18,9 +18,10 @@ package gr.grnet.eudiwallet.profile
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class ProfileStoreTest {
-    private class FakeStorage(var stored: String?) : ProfileStorage {
+    private class FakeStorage(var stored: String?, var pending: String? = null) : ProfileStorage {
         val written = mutableListOf<String>()
 
         override fun read(): String? = stored
@@ -28,6 +29,21 @@ class ProfileStoreTest {
         override fun write(id: String) {
             written += id
             stored = id
+        }
+
+        override fun readPendingSwitch(): String? = pending
+
+        override fun writePendingSwitch(id: String) {
+            pending = id
+        }
+
+        override fun completeSwitch(id: String) {
+            stored = id
+            pending = null
+        }
+
+        override fun clearPendingSwitch() {
+            pending = null
         }
     }
 
@@ -69,6 +85,44 @@ class ProfileStoreTest {
     fun `the active profile's id is the stored one, known or not`() {
         assertEquals(ProfileId("other"), ActiveProfile.Known(other).id)
         assertEquals(ProfileId("gone"), ActiveProfile.Unknown(ProfileId("gone")).id)
+    }
+
+    @Test
+    fun `no mark, no pending switch`() {
+        assertNull(ProfileStore(FakeStorage(stored = "upstream-demo"), profiles).pendingSwitch())
+    }
+
+    @Test
+    fun `a marked switch to a profile of this build is pending, and stays marked`() {
+        val storage = FakeStorage(stored = "upstream-demo", pending = "other")
+
+        assertEquals(other, ProfileStore(storage, profiles).pendingSwitch())
+        assertEquals("other", storage.pending)
+        assertEquals("upstream-demo", storage.stored)
+    }
+
+    @Test
+    fun `a marked switch to a profile this build does not have is forgotten, the stored profile kept`() {
+        val storage = FakeStorage(stored = "upstream-demo", pending = "gone")
+
+        assertNull(ProfileStore(storage, profiles).pendingSwitch())
+        assertNull(storage.pending)
+        assertEquals("upstream-demo", storage.stored)
+    }
+
+    @Test
+    fun `a switch is marked, then completed in one write, or its mark cleared`() {
+        val storage = FakeStorage(stored = "upstream-demo")
+        val store = ProfileStore(storage, profiles)
+
+        store.markSwitch(other)
+        assertEquals("other", storage.pending)
+        store.completeSwitch(other)
+        assertEquals("other" to null, storage.stored to storage.pending)
+
+        store.markSwitch(BuiltInProfiles.UPSTREAM_DEMO)
+        store.clearSwitchMark()
+        assertEquals("other" to null, storage.stored to storage.pending)
     }
 
     @Test

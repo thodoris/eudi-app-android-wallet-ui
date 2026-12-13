@@ -15,7 +15,8 @@
  */
 
 // grnetlab: the profile store on the phone, upstream's configurations (wallet and app) under the
-// active profile, Wallet Core's log with the causes of its errors, and our Koin module for them.
+// active profile, the profile switch, Wallet Core's log with the causes of its errors, and our
+// Koin module for them.
 import com.android.build.api.dsl.LibraryExtension
 
 plugins {
@@ -39,5 +40,7 @@ dependencies {
     implementation(project(":resources-logic"))
     // provideWalletCoreLogController's LogController; core-logic does not pass it on either.
     implementation(project(":business-logic"))
+    // The profile switch checks the session and the PIN as upstream's reset does.
+    implementation(project(":authentication-logic"))
     testImplementation(project(":test-logic"))
 }

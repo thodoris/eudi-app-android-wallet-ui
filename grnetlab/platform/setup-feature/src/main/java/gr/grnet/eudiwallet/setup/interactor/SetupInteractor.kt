@@ -26,6 +26,7 @@ import gr.grnet.eudiwallet.keyprotection.adapter.check.StrongBoxCheck
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.Profile
 import gr.grnet.eudiwallet.setup.R
+import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
 import gr.grnet.eudiwallet.setup.ui.setup.model.AboutWalletUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
 import kotlinx.coroutines.CancellationException
@@ -51,6 +52,9 @@ interface SetupInteractor {
      * Leaving the screen stops only the wait; the check itself finishes in its own scope.
      */
     suspend fun checkKeysAgain(): AboutWalletPartialState
+
+    /** The way into the switch to [profileId], once the user has confirmed it (SwitchRoutes). */
+    suspend fun getSwitchRoute(profileId: String): String
 }
 
 /**
@@ -67,6 +71,7 @@ class SetupInteractorImpl(
     private val strongBoxCheck: StrongBoxCheck,
     private val resourceProvider: ResourceProvider,
     private val logController: LogController,
+    private val switchRoutes: SwitchRoutes,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : SetupInteractor {
     override fun getProfiles(): List<ProfileUi> = profiles.map { profile ->
@@ -92,6 +97,9 @@ class SetupInteractorImpl(
         strongBoxCheck.start(again = true).join()
         return getAboutWallet()
     }
+
+    override suspend fun getSwitchRoute(profileId: String): String =
+        switchRoutes.to(profileId, lockedStart = false, back = GrnetlabScreens.Setup)
 
     private fun readAboutWallet(): AboutWalletUi {
         val keys = strongBoxCheck.state
