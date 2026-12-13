@@ -156,8 +156,9 @@ H3 loads them after upstream's; upstream's demo and dev name no contribution. A 
 (navigation graphs, Settings entries) have an explicit order and names; our routes start with
 `GRNETLAB_`. The composition test (A5, `CompositionTest` in `app/src/testGrnetlab/`) starts the
 graph through upstream's `setupKoin` with H3, checks that our modules are loaded and resolve, and
-lists the exact upstream bindings we replace (now `WalletCoreConfig`, `WalletCoreLogController`,
-`SplashInteractor`, `SettingsInteractor`, `ConfigUILogic` and each worker's `ListenableWorker`);
+lists the exact upstream bindings we replace (now `WalletCoreConfig`, `ConfigLogic`,
+`WalletCoreLogController`, `SplashInteractor`, `SettingsInteractor`, `ConfigUILogic` and each
+worker's `ListenableWorker`);
 any other fails it, and so does an upstream worker that no binding of ours covers. Where our
 wrappers reach upstream's database (SQLCipher, which cannot load there) or its encrypted
 preferences, it uses inert stand-ins: the documents controller, the workers' DAOs,
