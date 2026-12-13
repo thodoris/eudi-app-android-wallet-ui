@@ -389,17 +389,31 @@ class ProfileSwitcherImplTest {
     }
 
     @Test
-    fun `a finishing caller whose mark a failed reset removed meanwhile starts no second switch`() = runTest {
-        reset.result = CompletableDeferred()
+    fun `a finishing caller whose mark a failed reset removed meanwhile gets that failure, and no second switch`() =
+        runTest {
+            reset.result = CompletableDeferred()
+            val switcher = switcher()
+            val started = async { switcher.switchTo(dev) }
+            runCurrent()
+            storage.onReadPending = { reset.result.complete(ResetWalletPartialState.Failure("documents left")) }
+
+            val finishing = async { switcher.finishPendingSwitch() }
+
+            val failed = SwitchOutcome.Failed(Stage.RESET, "documents left")
+            assertEquals(failed to failed, started.await() to finishing.await())
+            assertEquals(listOf("mark upstream-dev", "reset", "clear mark"), events)
+        }
+
+    @Test
+    fun `a finishing caller whose mark goes before it starts finds nothing due after a switch elsewhere`() = runTest {
+        reset.result = CompletableDeferred(ResetWalletPartialState.Failure("documents left"))
         val switcher = switcher()
-        val started = async { switcher.switchTo(dev) }
-        runCurrent()
-        storage.onReadPending = { reset.result.complete(ResetWalletPartialState.Failure("documents left")) }
+        switcher.switchTo(dev)
+        storage.leavePending(BuiltInProfiles.UPSTREAM_DEMO.id.value)
+        // The caller reads the mark; when it reads it again to start, the mark is gone.
+        storage.onReadPending = { storage.onReadPending = { storage.pending = null } }
 
-        val finishing = async { switcher.finishPendingSwitch() }
-
-        assertEquals(SwitchOutcome.Refused(Reason.NOTHING_PENDING), finishing.await())
-        assertEquals(SwitchOutcome.Failed(Stage.RESET, "documents left"), started.await())
+        assertEquals(SwitchOutcome.Refused(Reason.NOTHING_PENDING), switcher.finishPendingSwitch())
         assertEquals(listOf("mark upstream-dev", "reset", "clear mark"), events)
     }
 

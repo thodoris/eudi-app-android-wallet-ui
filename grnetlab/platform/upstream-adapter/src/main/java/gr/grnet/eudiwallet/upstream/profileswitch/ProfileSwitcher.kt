@@ -214,14 +214,17 @@ class ProfileSwitcherImpl(
      * The switch to [profile] in [scope]; while one runs, that one if it has the same target (a
      * screen made again, or the start gate's route, waits for it), else null. A caller [finishing]
      * a pending switch read its mark before; a switch that ended since may have removed it (a
-     * failed reset), so with none running the mark is read again here, under the lock.
+     * failed reset), so with none running the mark is read again here, under the lock. Without
+     * it, the caller gets the outcome of the switch that ended, when it went to the same profile
+     * (only that switch removes the mark), as the switch's own screen does; else nothing is due.
      */
     private fun startOnce(profile: Profile, finishing: Boolean): Deferred<SwitchOutcome>? = synchronized(lock) {
         val current = running
         val idle = current == null || !current.switch.isActive
         when {
             idle && finishing && store.pendingSwitch()?.id != profile.id ->
-                CompletableDeferred(SwitchOutcome.Refused(SwitchOutcome.Refused.Reason.NOTHING_PENDING))
+                current?.takeIf { it.target.id == profile.id }?.switch
+                    ?: CompletableDeferred(SwitchOutcome.Refused(SwitchOutcome.Refused.Reason.NOTHING_PENDING))
             idle -> {
                 val keepMark = AtomicBoolean(finishing)
                 scope.async(dispatcher) { steps.run(profile, markSaved = finishing, keepMark = keepMark::get) }
