@@ -22,8 +22,9 @@ value class ProfileId(val value: String)
 
 /**
  * A named set of choices that select what the wallet uses. Each choice is a closed type; a
- * choice gains a variant only with the first profile that needs it, and the trust and key
- * protection choices come with the profiles that change them.
+ * choice gains a variant only with the first profile that needs it, and the trust choice comes
+ * with the first profile that changes trust. Key protection is the phone's, not a profile's
+ * (grnetlab/docs/adr/0006-*).
  */
 data class Profile(
     val id: ProfileId,
@@ -36,12 +37,21 @@ data class Profile(
 sealed interface IssuersChoice {
     /** Upstream's list for this build. */
     data object Inherit : IssuersChoice
+
+    /**
+     * Upstream's issuers, each at another address and otherwise unchanged: every issuer of
+     * upstream's list is moved, and every move matches one of them ([AddressMoves]).
+     */
+    data class Moved(val addresses: AddressMoves) : IssuersChoice
 }
 
 /** The wallet provider the wallet registers with. */
 sealed interface WalletProviderHostChoice {
     /** Upstream's host for this build. */
     data object Inherit : WalletProviderHostChoice
+
+    /** Another wallet provider, at [host] (scheme and host, as upstream's setting). */
+    data class Replace(val host: String) : WalletProviderHostChoice
 }
 
 /** The profiles compiled into the app. Every one of them always exists. */
