@@ -64,9 +64,6 @@ class ProfileSwitcherImplTest {
         var disk: Pair<String?, String?> = stored to pending
         var failingWrite: String? = null
 
-        /** Runs once, at the next read of the mark: what happens while a caller reads it. */
-        var onReadPending: (() -> Unit)? = null
-
         /** A mark a process left on the disk. */
         fun leavePending(id: String) {
             pending = id
@@ -77,10 +74,7 @@ class ProfileSwitcherImplTest {
 
         override fun write(id: String) = record("write $id") { stored = id }
 
-        override fun readPendingSwitch(): String? {
-            onReadPending?.also { onReadPending = null }?.invoke()
-            return pending
-        }
+        override fun readPendingSwitch(): String? = pending
 
         override fun writePendingSwitch(id: String) = record("mark $id") { pending = id }
 
@@ -389,45 +383,59 @@ class ProfileSwitcherImplTest {
     }
 
     @Test
-    fun `a finishing caller whose mark a failed reset removed meanwhile gets that failure, and no second switch`() =
-        runTest {
-            reset.result = CompletableDeferred()
-            val switcher = switcher()
-            val started = async { switcher.switchTo(dev) }
-            runCurrent()
-            storage.onReadPending = { reset.result.complete(ResetWalletPartialState.Failure("documents left")) }
-
-            val finishing = async { switcher.finishPendingSwitch() }
-
-            val failed = SwitchOutcome.Failed(Stage.RESET, "documents left")
-            assertEquals(failed to failed, started.await() to finishing.await())
-            assertEquals(listOf("mark upstream-dev", "reset", "clear mark"), events)
-        }
-
-    @Test
-    fun `a finishing caller whose mark goes before it starts finds nothing due after a switch elsewhere`() = runTest {
+    fun `a finishing caller after a failed switch removed the mark gets that failure, without Retry`() = runTest {
         reset.result = CompletableDeferred(ResetWalletPartialState.Failure("documents left"))
         val switcher = switcher()
-        switcher.switchTo(dev)
-        storage.leavePending(BuiltInProfiles.UPSTREAM_DEMO.id.value)
-        // The caller reads the mark; when it reads it again to start, the mark is gone.
-        storage.onReadPending = { storage.onReadPending = { storage.pending = null } }
 
-        assertEquals(SwitchOutcome.Refused(Reason.NOTHING_PENDING), switcher.finishPendingSwitch())
+        assertEquals(SwitchOutcome.Failed(Stage.RESET, "documents left"), switcher.switchTo(dev))
+        assertEquals(
+            SwitchOutcome.Failed(Stage.RESET, "documents left", canRetry = false),
+            switcher.finishPendingSwitch(),
+        )
         assertEquals(listOf("mark upstream-dev", "reset", "clear mark"), events)
     }
 
     @Test
-    fun `after a failed write, nothing to finish also ends the app on Close`() = runTest {
+    fun `a mark on the disk is finished before an ended switch's outcome is given`() = runTest {
+        reset.result = CompletableDeferred(ResetWalletPartialState.Failure("documents left"))
+        val switcher = switcher()
+        switcher.switchTo(dev)
+        storage.leavePending(BuiltInProfiles.UPSTREAM_DEMO.id.value)
+        reset.result = CompletableDeferred(ResetWalletPartialState.Success)
+
+        assertEquals(SwitchOutcome.Restarting, switcher.finishPendingSwitch())
+        assertEquals(
+            listOf("mark upstream-dev", "reset", "clear mark", "reset", "complete upstream-demo", "restart"),
+            events,
+        )
+    }
+
+    @Test
+    fun `a finishing caller whose mark names another profile than the running switch is refused`() = runTest {
+        reset.result = CompletableDeferred()
+        val switcher = switcher()
+        val started = async { switcher.switchTo(dev) }
+        runCurrent()
+        storage.leavePending(BuiltInProfiles.UPSTREAM_DEMO.id.value)
+
+        assertEquals(SwitchOutcome.Refused(Reason.ALREADY_RUNNING), switcher.finishPendingSwitch())
+        reset.result.complete(ResetWalletPartialState.Success)
+        assertEquals(SwitchOutcome.Restarting, started.await())
+        assertEquals(1, events.count { it == "reset" })
+    }
+
+    @Test
+    fun `after a failed write, a finishing caller gets the switch's failure and Close ends the app`() = runTest {
         reset.result = CompletableDeferred(ResetWalletPartialState.Failure("documents left"))
         storage.failingWrite = "clear"
         val switcher = switcher()
         switcher.switchTo(dev)
 
         assertEquals(
-            SwitchOutcome.Refused(Reason.NOTHING_PENDING, closeEndsProcess = true),
+            SwitchOutcome.Failed(Stage.RESET_MARK_KEPT, "documents left", canRetry = false, closeEndsProcess = true),
             switcher.finishPendingSwitch(),
         )
+        assertEquals("upstream-demo" to "upstream-dev", storage.disk)
     }
 
     @Test

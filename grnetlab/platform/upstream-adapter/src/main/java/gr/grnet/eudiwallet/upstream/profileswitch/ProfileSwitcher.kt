@@ -127,6 +127,8 @@ interface ProfileSwitcher {
      * Finishes the pending switch without asking again: its PIN was given before its reset
      * started, and finishing only completes that confirmed reset. Upstream's reset runs again,
      * which upstream says is safe; when it fails the mark stays, since the switch is still due.
+     * A switch already running is joined. With no mark, the caller gets the outcome of this
+     * process's last switch, which removed it. Retry is offered only while the mark stays.
      */
     suspend fun finishPendingSwitch(): SwitchOutcome
 
@@ -175,15 +177,20 @@ class ProfileSwitcherImpl(
         return outcome.afterFailedWrites()
     }
 
-    override suspend fun finishPendingSwitch(): SwitchOutcome {
-        val profile = withContext(dispatcher) { store.pendingSwitch() }
-        val outcome = if (profile == null) {
-            SwitchOutcome.Refused(SwitchOutcome.Refused.Reason.NOTHING_PENDING)
+    override suspend fun finishPendingSwitch(): SwitchOutcome =
+        withContext(dispatcher) { finishOnce() }.await().forFinishingCaller().afterFailedWrites()
+
+    /**
+     * A finishing caller can only finish what a mark holds, so Retry helps it only while the mark
+     * stays (a failed reset that kept it). The switch's own screen keeps Retry, which starts the
+     * switch again.
+     */
+    private fun SwitchOutcome.forFinishingCaller(): SwitchOutcome =
+        if (this is SwitchOutcome.Failed && stage != SwitchOutcome.Failed.Stage.RESET_MARK_KEPT) {
+            copy(canRetry = false)
         } else {
-            withContext(dispatcher) { startOnce(profile, finishing = true) }.awaitOrRefused()
+            this
         }
-        return outcome.afterFailedWrites()
-    }
 
     /** After a failed write the disk, not this process's memory, decides: see [SwitchOutcome.Failed]. */
     private fun SwitchOutcome.afterFailedWrites(): SwitchOutcome = when {
@@ -199,9 +206,9 @@ class ProfileSwitcherImpl(
     private suspend fun start(profile: Profile, guarded: Boolean): SwitchOutcome {
         var started: Deferred<SwitchOutcome>? = null
         val unlocked = if (guarded) {
-            sessionController.runIfUnlocked { started = startOnce(profile, finishing = false) }
+            sessionController.runIfUnlocked { started = startOnce(profile) }
         } else {
-            started = startOnce(profile, finishing = false)
+            started = startOnce(profile)
             true
         }
         return if (unlocked) started.awaitOrRefused() else SwitchOutcome.Refused(SwitchOutcome.Refused.Reason.LOCKED)
@@ -212,27 +219,49 @@ class ProfileSwitcherImpl(
 
     /**
      * The switch to [profile] in [scope]; while one runs, that one if it has the same target (a
-     * screen made again, or the start gate's route, waits for it), else null. A caller [finishing]
-     * a pending switch read its mark before; a switch that ended since may have removed it (a
-     * failed reset), so with none running the mark is read again here, under the lock. Without
-     * it, the caller gets the outcome of the switch that ended, when it went to the same profile
-     * (only that switch removes the mark), as the switch's own screen does; else nothing is due.
+     * screen made again waits for it), else null.
      */
-    private fun startOnce(profile: Profile, finishing: Boolean): Deferred<SwitchOutcome>? = synchronized(lock) {
+    private fun startOnce(profile: Profile): Deferred<SwitchOutcome>? = synchronized(lock) {
         val current = running
-        val idle = current == null || !current.switch.isActive
         when {
-            idle && finishing && store.pendingSwitch()?.id != profile.id ->
-                current?.takeIf { it.target.id == profile.id }?.switch
-                    ?: CompletableDeferred(SwitchOutcome.Refused(SwitchOutcome.Refused.Reason.NOTHING_PENDING))
-            idle -> {
-                val keepMark = AtomicBoolean(finishing)
-                scope.async(dispatcher) { steps.run(profile, markSaved = finishing, keepMark = keepMark::get) }
-                    .also { running = Running(profile, it, keepMark) }
-            }
-            current.target.id == profile.id -> current.switch.also { if (finishing) current.finishing.set(true) }
+            current == null || !current.switch.isActive -> startSwitch(profile, finishing = false)
+            current.target.id == profile.id -> current.switch
             else -> null
         }
+    }
+
+    /**
+     * What a caller finishing a pending switch waits for, decided from one read of the mark under
+     * the lock, so that the same events give the same answer however they interleave: the switch
+     * running, when the mark is its target or gone (its own failed reset may have removed it),
+     * which then keeps its mark if its reset fails; else the switch to the marked profile, started
+     * without asking again; else, with no mark, the outcome of this process's last switch, the
+     * one that removed the mark (as that switch's own screen shows); else nothing is due.
+     */
+    private fun finishOnce(): Deferred<SwitchOutcome> = synchronized(lock) {
+        val pending = store.pendingSwitch()
+        val current = running
+        when {
+            current != null && current.switch.isActive ->
+                if (pending == null || pending.id == current.target.id) {
+                    current.switch.also { current.finishing.set(true) }
+                } else {
+                    CompletableDeferred(SwitchOutcome.Refused(SwitchOutcome.Refused.Reason.ALREADY_RUNNING))
+                }
+            pending != null -> startSwitch(pending, finishing = true)
+            current != null -> current.switch
+            else -> CompletableDeferred(SwitchOutcome.Refused(SwitchOutcome.Refused.Reason.NOTHING_PENDING))
+        }
+    }
+
+    /**
+     * Starts the switch to [profile] in [scope]; only under the lock. [finishing]: its mark is on
+     * the disk already, and stays if its reset fails.
+     */
+    private fun startSwitch(profile: Profile, finishing: Boolean): Deferred<SwitchOutcome> {
+        val keepMark = AtomicBoolean(finishing)
+        return scope.async(dispatcher) { steps.run(profile, markSaved = finishing, keepMark = keepMark::get) }
+            .also { running = Running(profile, it, keepMark) }
     }
 }
 
