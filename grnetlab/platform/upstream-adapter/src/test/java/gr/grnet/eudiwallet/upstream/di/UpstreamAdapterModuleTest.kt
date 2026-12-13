@@ -84,6 +84,17 @@ class UpstreamAdapterModuleTest {
         override fun start(again: Boolean): Job = Job().apply { complete() }
     }
 
+    /** A switch that got as far as the restart would end the test's process: this one fails instead. */
+    private object RefusingRestarter : AppRestarter {
+        override fun restart() {
+            error("no restart in these tests")
+        }
+
+        override fun end() {
+            error("no restart in these tests")
+        }
+    }
+
     private val editor = mock<SharedPreferences.Editor> {
         on { putString(eq(ProfileStorageImpl.KEY), any()) } doReturn it
         on { commit() } doReturn true
@@ -165,7 +176,12 @@ class UpstreamAdapterModuleTest {
     @Test
     fun `the store and the switch rules read the bound catalogue`() = runTest {
         val other = Profile(id = ProfileId("other"), name = "Other")
-        val koin = start(module { single { ProfileCatalog(listOf(other, BuiltInProfiles.UPSTREAM_DEMO), other) } })
+        val koin = start(
+            module {
+                single { ProfileCatalog(listOf(other, BuiltInProfiles.UPSTREAM_DEMO), other) }
+                single<AppRestarter> { RefusingRestarter }
+            },
+        )
 
         assertEquals(ActiveProfile.Known(other), koin.get<ActiveProfile>())
         // Upstream dev is a profile of this build, but not of the bound catalogue.
