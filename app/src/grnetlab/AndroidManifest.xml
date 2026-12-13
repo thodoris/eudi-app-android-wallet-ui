@@ -16,12 +16,13 @@
 
 <!-- grnetlab: the app's name in the flavour grnetlab. Upstream's label comes from
      assembly-logic's manifest, where the demo flavour fills its placeholders, so it is
-     replaced here. -->
+     replaced here. The locale config lets Android's "App languages" offer our languages. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:label="GRNET Wallet Lab"
+        android:localeConfig="@xml/grnetlab_locales_config"
         tools:replace="android:label" />
 
 </manifest>
