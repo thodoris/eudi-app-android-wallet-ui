@@ -49,5 +49,5 @@ class ProfileBlockedInteractorImpl(
     }
 
     override suspend fun getSwitchRoute(profileId: String): String =
-        switchRoutes.to(profileId, lockedStart = true, back = GrnetlabScreens.ProfileBlocked)
+        switchRoutes.routeTo(profileId, lockedStart = true, back = GrnetlabScreens.ProfileBlocked)
 }
