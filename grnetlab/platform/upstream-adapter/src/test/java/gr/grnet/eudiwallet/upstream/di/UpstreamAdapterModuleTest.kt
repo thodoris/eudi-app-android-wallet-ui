@@ -20,12 +20,14 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
+import eu.europa.ec.businesslogic.config.ConfigLogic
 import eu.europa.ec.businesslogic.controller.log.LogController
 import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.controller.WalletCoreLogController
 import eu.europa.ec.corelogic.provider.RegistrationCheckProvider
 import eu.europa.ec.corelogic.worker.ReIssuanceWorkManager
 import eu.europa.ec.corelogic.worker.RevocationWorkManager
+import eu.europa.ec.eudi.rqes.core.RqesSigningLogger
 import eu.europa.ec.eudi.wallet.EudiWalletConfig
 import eu.europa.ec.eudi.wallet.logging.Logger
 import eu.europa.ec.resourceslogic.provider.ResourceProvider
@@ -36,6 +38,7 @@ import gr.grnet.eudiwallet.keyprotection.adapter.dpop.TeeDpopSecureArea
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.profile.ProfileId
+import gr.grnet.eudiwallet.upstream.config.ProfileConfigLogic
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
 import gr.grnet.eudiwallet.upstream.storage.ProfileStorageImpl
@@ -102,6 +105,7 @@ class UpstreamAdapterModuleTest {
                 factory<LogController> { mock() }
                 factory<RegistrationCheckProvider> { mock() }
                 factory<ResourceProvider> { mock() }
+                factory<RqesSigningLogger> { mock() }
                 // Key protection's bindings that ours reads (keyProtectionAdapterModule); these
                 // tests never make a DPoP key.
                 single<StrongBoxCheck> { NoStrongBoxCheck }
@@ -121,6 +125,11 @@ class UpstreamAdapterModuleTest {
 
         assertTrue(config is KeyProtectionWalletCoreConfig)
         assertTrue((config as KeyProtectionWalletCoreConfig).inner is ProfileWalletCoreConfig)
+    }
+
+    @Test
+    fun `the module replaces upstream's ConfigLogic with the profile's`() {
+        assertTrue(start().get<ConfigLogic>() is ProfileConfigLogic)
     }
 
     @Test

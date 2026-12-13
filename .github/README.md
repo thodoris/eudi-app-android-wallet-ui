@@ -14,8 +14,10 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   marked hooks in upstream's wallet code let our flavour add its own Koin modules (H3),
   navigation graphs (H4) and a Settings entry (H5).
 - Its own flavour `grnetlab` (app ID `gr.grnet.eudiwallet.lab`, name "GRNET Wallet Lab")
-  installs beside the official app and behaves like upstream's `demo` flavour: its one profile,
-  "Upstream demo", passes every setting of upstream's configuration through. Both apps handle
+  installs beside the official app and behaves like upstream's `demo` flavour: its default
+  profile, "Upstream demo", passes every setting of upstream's configuration through. A second
+  profile, "Upstream dev", uses upstream's dev servers instead (the issuers, the wallet provider
+  and the signing service of upstream's `dev` flavour); it cannot be selected yet. Both apps handle
   the same links (`openid4vp://`, `openid-credential-offer://`, the issuer's return link), so
   with both installed Android asks which app opens one. Where it works differently: it logs
   Wallet Core's errors with their causes, where upstream's log keeps only the message
@@ -41,8 +43,8 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   deletes the wallet and its documents.
 - The safeguards come first (2026-12): every change arrives by pull request with checks; see
   "How changes get in" below.
-- Planned, not built yet: more profiles (Upstream dev, APTITUDE, WE BUILD, Lab), switched in the
-  setup screen.
+- Planned, not built yet: switching profiles in the setup screen, and more profiles (APTITUDE,
+  WE BUILD, Lab).
 
 ## Branches
 | Branch | What it is |

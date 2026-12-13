@@ -17,7 +17,9 @@
 package gr.grnet.eudiwallet.upstream.di
 
 import android.content.Context
+import eu.europa.ec.businesslogic.config.ConfigLogic
 import eu.europa.ec.businesslogic.controller.log.LogController
+import eu.europa.ec.businesslogic.di.provideConfigLogic
 import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.controller.WalletCoreLogController
 import eu.europa.ec.corelogic.di.provideWalletCoreConfig
@@ -27,6 +29,7 @@ import eu.europa.ec.corelogic.worker.RevocationWorkManager
 import gr.grnet.eudiwallet.keyprotection.adapter.di.keyProtected
 import gr.grnet.eudiwallet.profile.ProfileStorage
 import gr.grnet.eudiwallet.profile.ProfileStore
+import gr.grnet.eudiwallet.upstream.config.ProfileConfigLogic
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
 import gr.grnet.eudiwallet.upstream.storage.ProfileStorageImpl
@@ -34,10 +37,11 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
 /**
- * Loaded after upstream's modules (hook H3), so its WalletCoreConfig and WalletCoreLogController
- * replace upstream's bindings, and so does the binding through which WorkManager makes each of
- * upstream's two workers (the composition test lists them all). The WalletCoreConfig is
- * upstream's under the active profile, under key protection (keyProtectionAdapterModule). The
+ * Loaded after upstream's modules (hook H3), so its WalletCoreConfig, ConfigLogic and
+ * WalletCoreLogController replace upstream's bindings, and so does the binding through which
+ * WorkManager makes each of upstream's two workers (the composition test lists them all). The
+ * WalletCoreConfig is upstream's under the active profile, under key protection
+ * (keyProtectionAdapterModule); the ConfigLogic is upstream's under the active profile. The
  * active profile is read once, when Koin starts; under one this build does not have, upstream's
  * workers do nothing.
  */
@@ -49,6 +53,7 @@ val upstreamAdapterModule = module {
     single<WalletCoreConfig> {
         keyProtected(ProfileWalletCoreConfig(base = provideWalletCoreConfig(get(), get()), active = get()))
     }
+    single<ConfigLogic> { ProfileConfigLogic(base = provideConfigLogic(androidContext(), get()), active = get()) }
     factory<WalletCoreLogController> {
         val logController = get<LogController>()
         val config = get<WalletCoreConfig>()
