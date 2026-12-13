@@ -40,8 +40,12 @@ import eu.europa.ec.uilogic.serializer.UiSerializer
 import gr.grnet.eudiwallet.keyprotection.adapter.check.StrongBoxCheck
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
+import gr.grnet.eudiwallet.profile.Profile
+import gr.grnet.eudiwallet.profile.ProfileCatalog
+import gr.grnet.eudiwallet.profile.ProfileId
 import gr.grnet.eudiwallet.setup.FakeProfileSwitcher
 import gr.grnet.eudiwallet.setup.config.VariantConfigUILogic
+import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractor
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractor
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
@@ -60,6 +64,12 @@ import org.mockito.kotlin.mock
 
 /** Our modules' bindings, loaded after upstream's as hook H3 loads them. */
 class SetupFeatureModuleTest {
+    /** The app's catalogue, with a profile of this test only: the screens list what Koin holds. */
+    private val catalog = ProfileCatalog(
+        profiles = listOf(BuiltInProfiles.UPSTREAM_DEMO, Profile(id = ProfileId("lab-test"), name = "Lab test")),
+        default = BuiltInProfiles.UPSTREAM_DEMO,
+    )
+
     /** Closed after each test: a module's single keeps its instance until its application closes. */
     private val app: KoinApplication = koinApplication {
         modules(
@@ -72,6 +82,7 @@ class SetupFeatureModuleTest {
                 factory<PrefKeys> { mock() }
                 single<StrongBoxCheck> { mock() }
                 single<ActiveProfile> { ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO) }
+                single { catalog }
                 single<ProfileSwitcher> { FakeProfileSwitcher() }
                 factory<PinStorageController> { mock() }
                 single<WalletCoreConfig> { mock() }
@@ -123,10 +134,17 @@ class SetupFeatureModuleTest {
     }
 
     @Test
-    fun `the setup screen lists the built-in profiles under the active one`() {
+    fun `the setup screen lists the app's catalogue under the active profile`() {
         val profiles = app.koin.get<SetupInteractor>().getProfiles()
 
-        assertEquals(BuiltInProfiles.ALL.map { it.name }, profiles.map { it.name })
+        assertEquals(listOf("Upstream demo", "Lab test"), profiles.map { it.name })
         assertEquals(listOf(BuiltInProfiles.UPSTREAM_DEMO.name), profiles.filter { it.isActive }.map { it.name })
+    }
+
+    @Test
+    fun `the blocking screen lists the app's catalogue`() {
+        val profiles = app.koin.get<ProfileBlockedInteractor>().getProfiles()
+
+        assertEquals(listOf("Upstream demo", "Lab test"), profiles.map { it.name })
     }
 }
