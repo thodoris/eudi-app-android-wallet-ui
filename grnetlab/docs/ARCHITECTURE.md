@@ -100,8 +100,9 @@ names upstream's recipe first, then ours.
 Platform modules (Kotlin package `gr.grnet.eudiwallet`):
 - `:grnetlab-profile-core`: profile model (closed types, stable ids), built-in profiles, the
   store's rules behind the interface `ProfileStorage`, the switch rules. Built: the model with
-  "Upstream demo" and "Upstream dev" (addresses moved with `AddressMoves`), the store's rules
-  with a switch's pending mark, `ProfileSwitchRule` (ADR-0008).
+  "Upstream demo" and "Upstream dev" (addresses moved with `AddressMoves`) in one
+  `ProfileCatalog`, the store's rules with a switch's pending mark, `ProfileSwitchRule`
+  (ADR-0008).
 - Planned: `:grnetlab-trust-core`: trust settings as our own types, certificate checks with
   `java.security`; knows nothing about profiles.
 - `:grnetlab-upstream-adapter`: our `WalletCoreConfig` wrapper (delegation), our `ConfigLogic`
@@ -151,8 +152,8 @@ Our build logic fails the build on any other dependency (`ModuleRules.kt`, ADR-0
   only platform modules and its own unit's. Nothing but the app depends on pilot or lab code.
 - Trust code knows nothing about profiles.
 - Only wiring code decides by profile; `when (profile)` appears nowhere else. Wiring code is our
-  Koin modules and the adapters' configuration wrappers (`ProfileWalletCoreConfig`), which map a
-  profile's choices onto upstream's settings in one place.
+  Koin modules and the adapters' configuration wrappers (`ProfileWalletCoreConfig`,
+  `ProfileConfigLogic`), which map a profile's choices onto upstream's settings in one place.
 
 ### One wiring point
 Our Koin modules are listed in one place, in a fixed order: `GrnetlabContribution` in

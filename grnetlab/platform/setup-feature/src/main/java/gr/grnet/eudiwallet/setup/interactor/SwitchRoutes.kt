@@ -32,23 +32,29 @@ import gr.grnet.eudiwallet.setup.R
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
 import eu.europa.ec.resourceslogic.R as UpstreamR
 
+/** The way into the switch step, once the user has confirmed the switch. */
+interface SwitchRoutes {
+    /**
+     * The route to the switch to [profileId]. [lockedStart]: from the blocking screen, where the
+     * wallet is still locked from its start: the PIN check also unlocks the session, which the
+     * switcher requires; it reaches only the switch step, which ends in a restart, so upstream's
+     * login-only checks (the device lock) are not run. [back]: where back on the PIN screen returns.
+     */
+    suspend fun routeTo(profileId: String, lockedStart: Boolean, back: Screen): String
+}
+
 /**
- * The way into the switch step, once the user has confirmed the switch: upstream's PIN screen
- * first when the wallet has a PIN, as upstream's reset asks for it (SettingsViewModel), with the
- * step taking its place on success; with no PIN, nothing to protect, the step itself. Profile ids
- * are lowercase words and hyphens, so they go into the route as they are.
+ * Upstream's PIN screen first when the wallet has a PIN, as upstream's reset asks for it
+ * (SettingsViewModel), with the step taking its place on success; with no PIN, nothing to
+ * protect, the step itself. Profile ids go into the route as they are: the catalogue allows only
+ * lowercase words and hyphens (ProfileCatalog).
  */
-class SwitchRoutes(
+class SwitchRoutesImpl(
     private val pinStorageController: PinStorageController,
     private val uiSerializer: UiSerializer,
     private val resourceProvider: ResourceProvider,
-) {
-    /**
-     * [lockedStart]: from the blocking screen, where the wallet is still locked from its start, so
-     * the PIN screen also unlocks it, as upstream's login does. [back]: where back on the PIN
-     * screen returns.
-     */
-    suspend fun to(profileId: String, lockedStart: Boolean, back: Screen): String {
+) : SwitchRoutes {
+    override suspend fun routeTo(profileId: String, lockedStart: Boolean, back: Screen): String {
         val arguments = mapOf(GrnetlabScreens.PROFILE_ID to profileId)
         if (!pinStorageController.hasPin()) {
             return generateComposableNavigationLink(

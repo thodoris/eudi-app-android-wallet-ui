@@ -146,7 +146,7 @@ class SetupViewModelTest {
     }
 
     @Test
-    fun `selecting another profile asks to confirm its switch; the active one does not`() {
+    fun `selecting another profile asks to confirm its switch, the active one does not`() {
         viewModel.handleEvents(Event.ProfileSelected(PROFILES[0]))
         assertNull(viewModel.viewState.value.switchTarget)
 

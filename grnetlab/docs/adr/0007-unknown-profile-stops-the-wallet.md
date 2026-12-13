@@ -64,5 +64,9 @@ Two paths reach upstream's wallet code (tag 44):
 
 ## Update 2026-12-13
 The blocking screen has a second way out: it lists this build's profiles and switches to one,
-which resets the wallet (ADR-0008); its PIN screen also unlocks the wallet. The NFC point above
-stays open: the switch does not change what a reader's tap reaches while the screen shows.
+which resets the wallet (ADR-0008); its PIN screen also unlocks the session, for the switch step
+only. That reset builds upstream's wallet with upstream's values, only to delete: upstream's
+reset stops the background work and deletes the documents, the database, its preferences, the
+log files and the cache, and contacts no server (`WalletCoreResetController`), so the first
+consequence above still holds for what reaches a server. The NFC point above stays open: the
+switch does not change what a reader's tap reaches while the screen shows.

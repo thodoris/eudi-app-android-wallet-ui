@@ -75,12 +75,13 @@ class ProfileStore(
      * The profile a switch was going to when its process ended after the reset started: the next
      * start finishes it without asking again, since the PIN was given before. A target this build
      * does not have (only after another build is installed) is forgotten, and the stored profile
-     * stays.
+     * stays. Forgetting it is best effort: a failed write leaves it on the disk, and the next start
+     * forgets it again, so it never stops a start.
      */
     fun pendingSwitch(): Profile? {
         val stored = storage.readPendingSwitch() ?: return null
         val profile = catalog.find(stored)
-        if (profile == null) storage.clearPendingSwitch()
+        if (profile == null) runCatching { storage.clearPendingSwitch() }
         return profile
     }
 

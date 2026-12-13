@@ -130,7 +130,12 @@ class SetupFeatureModuleTest {
 
     @Test
     fun `the switch step's interactor uses the app's switcher`() {
-        assertTrue(app.koin.get<ProfileSwitchInteractor>() is ProfileSwitchInteractorImpl)
+        val interactor = app.koin.get<ProfileSwitchInteractor>()
+
+        interactor.endProcess()
+
+        assertTrue(interactor is ProfileSwitchInteractorImpl)
+        assertEquals(listOf("endProcess"), (app.koin.get<ProfileSwitcher>() as FakeProfileSwitcher).calls)
     }
 
     @Test

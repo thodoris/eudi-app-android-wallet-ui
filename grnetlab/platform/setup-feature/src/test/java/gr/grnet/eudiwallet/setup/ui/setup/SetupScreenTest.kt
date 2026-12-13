@@ -18,6 +18,7 @@ package gr.grnet.eudiwallet.setup.ui.setup
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -35,6 +36,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -90,5 +92,40 @@ class SetupScreenTest {
 
         composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_keys_note)).assertDoesNotExist()
         composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_keys_check_again)).assertDoesNotExist()
+    }
+
+    /** Another profile than the active one opens the sheet that says what is deleted; confirming goes on. */
+    @Test
+    fun `tapping another profile asks to confirm, and confirming goes to the switch`() {
+        showScreen()
+
+        composeRule.onNodeWithText("Second").performClick()
+        val title = context.getString(R.string.grnetlab_switch_sheet_title, "Second")
+        composeRule.onNodeWithText(title).assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.grnetlab_switch_sheet_confirm)).performClick()
+        composeRule.waitForIdle()
+
+        verify(navController).navigate("switch route to second")
+    }
+
+    @Test
+    fun `cancelling the sheet switches nothing`() {
+        showScreen()
+
+        composeRule.onNodeWithText("Second").performClick()
+        composeRule.onNodeWithText(context.getString(R.string.grnetlab_switch_sheet_cancel)).performClick()
+        composeRule.waitForIdle()
+
+        val title = context.getString(R.string.grnetlab_switch_sheet_title, "Second")
+        composeRule.onNodeWithText(title).assertDoesNotExist()
+        verifyNoInteractions(navController)
+    }
+
+    /** The active profile's row carries the "Active" label and cannot be selected. */
+    @Test
+    fun `the active profile cannot be selected`() {
+        showScreen()
+
+        composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_profile_active)).assertIsNotEnabled()
     }
 }

@@ -99,7 +99,7 @@ class SetupInteractorImpl(
     }
 
     override suspend fun getSwitchRoute(profileId: String): String =
-        switchRoutes.to(profileId, lockedStart = false, back = GrnetlabScreens.Setup)
+        switchRoutes.routeTo(profileId, lockedStart = false, back = GrnetlabScreens.Setup)
 
     private fun readAboutWallet(): AboutWalletUi {
         val keys = strongBoxCheck.state
