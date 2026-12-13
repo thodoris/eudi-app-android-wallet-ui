@@ -226,8 +226,7 @@ class ProfileSwitcherImpl(
                 scope.async(dispatcher) { steps.run(profile, markSaved = finishing, keepMark = keepMark::get) }
                     .also { running = Running(profile, it, keepMark) }
             }
-            current != null && current.target.id == profile.id ->
-                current.switch.also { if (finishing) current.finishing.set(true) }
+            current.target.id == profile.id -> current.switch.also { if (finishing) current.finishing.set(true) }
             else -> null
         }
     }
