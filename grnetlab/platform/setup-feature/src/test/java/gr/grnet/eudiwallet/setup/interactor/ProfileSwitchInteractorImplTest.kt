@@ -62,6 +62,16 @@ class ProfileSwitchInteractorImplTest {
     }
 
     @Test
+    fun `after a failed write the switcher's own Retry and Close are kept`() = runTest {
+        switcher.outcome = SwitchOutcome.Refused(Reason.LOCKED, closeEndsProcess = true)
+        assertEquals(true, (interactor.switchTo("upstream-dev") as ProfileSwitchPartialState.Failure).closeEndsProcess)
+
+        switcher.outcome = SwitchOutcome.Failed(Stage.RESET, "x", canRetry = false, closeEndsProcess = true)
+        val failure = interactor.switchTo("upstream-dev") as ProfileSwitchPartialState.Failure
+        assertEquals(false to true, failure.canRetry to failure.closeEndsProcess)
+    }
+
+    @Test
     fun `a failure shows what its stage left, with the cause and the stage's Retry and Close`() = runTest {
         val texts = mapOf(
             Stage.BEFORE_RESET to R.string.grnetlab_switch_failed_before_reset,

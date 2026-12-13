@@ -42,8 +42,11 @@ class ProfileStoreTest {
             pending = null
         }
 
+        var clearFails = false
+
         override fun clearPendingSwitch() {
             pending = null
+            check(!clearFails) { "disk full" }
         }
     }
 
@@ -108,6 +111,13 @@ class ProfileStoreTest {
         assertNull(ProfileStore(storage, profiles).pendingSwitch())
         assertNull(storage.pending)
         assertEquals("upstream-demo", storage.stored)
+    }
+
+    @Test
+    fun `forgetting that target is best effort: a failed write does not stop the start`() {
+        val storage = FakeStorage(stored = "upstream-demo", pending = "gone").apply { clearFails = true }
+
+        assertNull(ProfileStore(storage, profiles).pendingSwitch())
     }
 
     @Test
