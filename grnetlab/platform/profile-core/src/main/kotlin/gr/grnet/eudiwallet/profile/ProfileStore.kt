@@ -61,10 +61,16 @@ class ProfileStore(
     private val storage: ProfileStorage,
     private val catalog: ProfileCatalog,
 ) {
+    /**
+     * The stored profile; on a first start the catalogue's default, which is then written. That
+     * write is best effort, as the read runs before the wallet starts and a failure there would
+     * stop every start: the process runs with the default either way, the next start writes it
+     * again, and so does any later write to the same file (SharedPreferences writes all it holds).
+     */
     fun active(): ActiveProfile {
         val stored = storage.read()
         if (stored == null) {
-            storage.write(catalog.default.id.value)
+            runCatching { storage.write(catalog.default.id.value) }
             return ActiveProfile.Known(catalog.default)
         }
         val profile = catalog.find(stored)
