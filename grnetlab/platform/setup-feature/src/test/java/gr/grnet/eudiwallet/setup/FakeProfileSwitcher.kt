@@ -38,4 +38,8 @@ class FakeProfileSwitcher(
         calls += "finishPendingSwitch"
         return outcome
     }
+
+    override fun endProcess() {
+        calls += "endProcess"
+    }
 }

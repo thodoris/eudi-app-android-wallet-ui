@@ -35,14 +35,15 @@ class ProfileSwitchInteractorImplTest {
     private val interactor = ProfileSwitchInteractorImpl(switcher, resources)
 
     @Test
-    fun `a switch and a pending switch go to the app's switcher`() = runTest {
+    fun `a switch, a pending switch and the end of the process go to the app's switcher`() = runTest {
         assertEquals(ProfileSwitchPartialState.Restarting, interactor.switchTo("upstream-dev"))
         assertEquals(ProfileSwitchPartialState.Restarting, interactor.finishPendingSwitch())
-        assertEquals(listOf("switchTo upstream-dev", "finishPendingSwitch"), switcher.calls)
+        interactor.endProcess()
+        assertEquals(listOf("switchTo upstream-dev", "finishPendingSwitch", "endProcess"), switcher.calls)
     }
 
     @Test
-    fun `a refusal shows its reason's text`() = runTest {
+    fun `a refusal shows its reason's text, with no Retry, and Close starts the wallet again`() = runTest {
         val texts = mapOf(
             Reason.NOT_ALLOWED to R.string.grnetlab_switch_refused_not_allowed,
             Reason.LOCKED to R.string.grnetlab_switch_refused_locked,
@@ -53,23 +54,32 @@ class ProfileSwitchInteractorImplTest {
 
         texts.forEach { (reason, text) ->
             switcher.outcome = SwitchOutcome.Refused(reason)
-            assertEquals(ProfileSwitchPartialState.Failure("text $text"), interactor.switchTo("upstream-dev"))
+            assertEquals(
+                ProfileSwitchPartialState.Failure("text $text", canRetry = false, closeEndsProcess = false),
+                interactor.switchTo("upstream-dev"),
+            )
         }
     }
 
     @Test
-    fun `a failure shows what its stage left, with the cause`() = runTest {
+    fun `a failure shows what its stage left, with the cause and the stage's Retry and Close`() = runTest {
         val texts = mapOf(
             Stage.BEFORE_RESET to R.string.grnetlab_switch_failed_before_reset,
             Stage.RESET to R.string.grnetlab_switch_failed_reset,
+            Stage.RESET_MARK_KEPT to R.string.grnetlab_switch_failed_reset_mark_kept,
             Stage.AFTER_RESET to R.string.grnetlab_switch_failed_after_reset,
+            Stage.RESTART to R.string.grnetlab_switch_failed_restart,
         )
         assertEquals(Stage.entries.toSet(), texts.keys)
 
         texts.forEach { (stage, text) ->
             switcher.outcome = SwitchOutcome.Failed(stage, "IOException: disk full")
             assertEquals(
-                ProfileSwitchPartialState.Failure("text $text (IOException: disk full)"),
+                ProfileSwitchPartialState.Failure(
+                    error = "text $text (IOException: disk full)",
+                    canRetry = stage.canRetry,
+                    closeEndsProcess = stage.closeEndsProcess,
+                ),
                 interactor.finishPendingSwitch(),
             )
         }

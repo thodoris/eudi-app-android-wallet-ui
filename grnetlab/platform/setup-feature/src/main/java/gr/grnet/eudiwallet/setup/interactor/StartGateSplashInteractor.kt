@@ -34,7 +34,9 @@ import kotlin.time.Duration.Companion.seconds
  * The start gate: upstream's splash interactor [inner], after three checks of ours.
  *
  * A switch that a process left unfinished after its reset started ([ProfileSwitcher]) goes to
- * the switch step, which finishes it: nothing else may run under the old profile.
+ * the switch step, which finishes it: the app opens nothing else under the old profile.
+ * Upstream's workers are not held: until the app is opened they may run under the old profile,
+ * with that profile's own values, on the partly reset wallet.
  *
  * A wallet set up with a profile this build does not have ([ActiveProfile.Unknown]) goes to
  * the blocking screen instead: [inner] is not asked, since its route builds the wallet with

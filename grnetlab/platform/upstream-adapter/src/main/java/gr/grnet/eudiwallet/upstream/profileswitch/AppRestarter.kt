@@ -21,16 +21,20 @@ import android.content.Context
 import android.content.Intent
 import kotlin.system.exitProcess
 
-/** Ends this process so the app starts again with the profile just saved (D9). */
-fun interface AppRestarter {
+/** Ends this process; [restart] first starts the app again, with the profile just saved. */
+interface AppRestarter {
     fun restart()
+
+    /** Ends the process without starting the app again: the next start reads the disk. */
+    fun end()
 }
 
 /**
- * In the foreground, the app's task is started again from its launcher activity, then this
- * process ends; in the background, the process only ends (Android does not let a background app
- * start an activity) and the app starts afresh when it is next opened. Every new process reads
- * the stored profile before Koin starts, so nothing of the old profile stays in memory.
+ * In the foreground, [restart] starts the app's task again from its launcher activity, then this
+ * process ends; in the background the process only ends (Android does not let a background app
+ * start an activity) and the app starts afresh when it is next opened. The process ends even if
+ * the start fails. Every new process reads the stored profile before Koin starts, so nothing of
+ * the old profile stays in memory.
  */
 class AndroidAppRestarter(
     private val context: Context,
@@ -38,13 +42,18 @@ class AndroidAppRestarter(
     private val exit: () -> Unit = { exitProcess(0) },
 ) : AppRestarter {
     override fun restart() {
-        if (isForeground()) {
-            context.packageManager.getLaunchIntentForPackage(context.packageName)?.component?.let { launcher ->
-                context.startActivity(Intent.makeRestartActivityTask(launcher))
+        try {
+            if (isForeground()) {
+                context.packageManager.getLaunchIntentForPackage(context.packageName)?.component?.let { launcher ->
+                    context.startActivity(Intent.makeRestartActivityTask(launcher))
+                }
             }
+        } finally {
+            exit()
         }
-        exit()
     }
+
+    override fun end() = exit()
 }
 
 /** A visible activity of this process is in the foreground. */
