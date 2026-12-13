@@ -45,10 +45,12 @@ addresses in which upstream's `dev` flavour differs from `demo`).
   A cancelled switch is not a failure: its mark stays.
 - **A process that ends during the switch** leaves the mark; the start gate sends it to the
   switch step, which finishes the switch without asking again: the PIN was given before the reset
-  started, and upstream's reset can run again. While finishing (also when the step joins a switch
-  still running), a failed reset keeps the mark, since that confirmed switch is still due; a
-  reset that fails at every start keeps the app on the step until the app's storage is cleared
-  (the README says how).
+  started, and upstream's reset can run again. While finishing, a failed reset keeps the mark,
+  since that confirmed switch is still due; so does a switch still running that the step joins,
+  unless its reset had already failed and removed the mark (the step then reports the reset
+  failure, as the switch's own screen does). A finishing step reads the mark again just before
+  it starts, so it never runs a reset without one. A reset that fails at every start keeps the
+  app on the step until the app's storage is cleared (the README says how).
 - **The flow:** the setup screen (and the blocking screen of ADR-0007) → a sheet that says what
   is deleted → upstream's PIN screen when the wallet has a PIN (from the blocking screen it also
   unlocks the session, for the switch step only) → our switch step `GRNETLAB_PROFILE_SWITCH`,
@@ -64,10 +66,10 @@ addresses in which upstream's `dev` flavour differs from `demo`).
 - Keys the switch leaves: ARF v3.0.0 asks a factory reset to have the WSCA/WSCD and keystores
   delete all cryptographic assets of the wallet unit (WIAM_13 in
   `annexes/annex-2/annex-2.02-high-level-requirements-by-topic.md` §A.2.3.23, Topic 40; the same
-  text in `main/06-trust-model.md` §6.5.5). Upstream's reset deletes the documents with their keys, but not the wallet
-  attestation keys and DPoP keys that wallet-core 1.0.0 keeps in their own stores
-  (`wallet-attest.bin` and `dpop_metadata` in `noBackupFilesDir`; the reset clears `cacheDir`).
-  The attestation key's alias is derived from the authorization server's URL
+  text in `main/06-trust-model.md` §6.5.5). Upstream's reset deletes the documents with their
+  keys, but not the wallet attestation keys and DPoP keys that wallet-core 1.0.0 keeps in their
+  own stores (`wallet-attest.bin` and `dpop_metadata` in `noBackupFilesDir`; the reset clears
+  `cacheDir`). The attestation key's alias is derived from the authorization server's URL
   (`SecureAreaWalletKeyManager`), so a switch back to a profile reuses that profile's earlier key
   with its servers, profiles that share an authorization server share its key (even toward
   different wallet providers), and within one profile a reset keeps the key, so its provider can
