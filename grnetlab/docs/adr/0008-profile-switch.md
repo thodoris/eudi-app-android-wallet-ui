@@ -33,9 +33,12 @@ addresses in which upstream's `dev` flavour differs from `demo`).
   session). One switch runs at a time, in the switcher's own scope, so leaving the screen ends
   only the wait; a second call for the same profile waits for it. `SwitchSteps` runs it: the
   switch is marked, upstream's `WalletCoreResetController.resetWallet()` runs, the new profile is
-  saved with the mark removed in one `commit()`, and `AndroidAppRestarter` ends the process (in
-  the foreground it first starts the app's task again from its launcher; in the background
-  Android forbids that).
+  saved with the mark removed in one `commit()`, and `AndroidAppRestarter` (one per app) ends the
+  process (in the foreground it first starts the app's task again from its launcher; in the
+  background, the screen off included, Android forbids that, and the app starts afresh when it
+  is next shown: opened, from Recents, or at unlock). It logs which way it took before the
+  process ends: on the phone the two look alike, and upstream's reset deletes the log files, so
+  the log starts at the switch's line.
 - **Every failure ends on the switch step**, exceptions included, with a stage that says what the
   disk holds: whether Retry can help, and whether leaving the step must end the process so that
   the next start reads the disk (a failed `SharedPreferences` write has already changed this
@@ -48,8 +51,9 @@ addresses in which upstream's `dev` flavour differs from `demo`).
   started, and upstream's reset can run again. While finishing, a failed reset keeps the mark,
   since that confirmed switch is still due; so does a switch still running that the step joins,
   unless its reset had already failed and removed the mark (the step then reports the reset
-  failure, as the switch's own screen does). A finishing step reads the mark again just before
-  it starts, so it never runs a reset without one. A reset that fails at every start keeps the
+  failure, as the switch's own screen does; so does a step that comes just after such a switch
+  ended). A finishing step reads the mark again just before it starts, so it never runs a reset
+  without one. A reset that fails at every start keeps the
   app on the step until the app's storage is cleared (the README says how).
 - **The flow:** the setup screen (and the blocking screen of ADR-0007) → a sheet that says what
   is deleted → upstream's PIN screen when the wallet has a PIN (from the blocking screen it also
@@ -62,7 +66,9 @@ addresses in which upstream's `dev` flavour differs from `demo`).
   `UpstreamAdapterModuleTest` checks our wrapper (the composition test keeps an inert
   `ConfigLogic`, since upstream's reads preferences).
 - Our profile file survives the reset, which clears only upstream's own preferences; the mark
-  and the id are ours alone.
+  and the id are ours alone. A start never stops at a write to it: a first start whose write of
+  the default fails runs with the default and writes it at the next start, and a mark to a
+  profile this build lacks is forgotten best effort (`ProfileStore`).
 - Keys the switch leaves: ARF v3.0.0 asks a factory reset to have the WSCA/WSCD and keystores
   delete all cryptographic assets of the wallet unit (WIAM_13 in
   `annexes/annex-2/annex-2.02-high-level-requirements-by-topic.md` §A.2.3.23, Topic 40; the same

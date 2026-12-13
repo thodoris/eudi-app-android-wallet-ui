@@ -30,8 +30,11 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
 - **Settings, "Wallet setup"** (our flavour only, just before "Reset wallet") lists the profiles
   and switches between them: tap another profile, confirm, and enter the PIN; the wallet's
   documents, PIN and settings are deleted (upstream's reset) and the app starts again with the
-  new profile ([ADR-0008](../grnetlab/docs/adr/0008-profile-switch.md)). If the app is stopped
-  during the switch, its next start finishes it. If the switch fails, its screen says what was
+  new profile ([ADR-0008](../grnetlab/docs/adr/0008-profile-switch.md)). If the app was sent to
+  the background or the screen turned off meanwhile, it closes without coming back and starts
+  with the new profile the next time it is shown (opened, from Recents, or at unlock); the app's
+  log starts at the switch (the reset deletes it) and says which way the app restarted. If the
+  app is stopped during the switch, its next start finishes it. If the switch fails, its screen says what was
   left and offers "Try again" where that can help; closing it (the X, or back) either opens the
   wallet again (nothing changed, or the reset failed and the old profile stays, possibly with
   part of the wallet deleted, as after a failed "Reset wallet") or closes the app, whose next
