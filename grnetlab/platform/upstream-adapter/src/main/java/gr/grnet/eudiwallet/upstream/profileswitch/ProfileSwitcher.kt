@@ -238,7 +238,7 @@ class ProfileSwitcherImpl(
      * with no mark, the outcome of this process's last switch, the one that removed the mark (as
      * that switch's own screen shows); else nothing is due. The order matters: the running switch
      * writes the mark outside the lock, and its writes come before it ends, so a mark read after
-     * the switch was seen ended is the disk's, and no reset ever runs without a mark.
+     * the switch was seen ended reflects its last write, and no reset ever runs without a mark.
      */
     private fun finishOnce(): Deferred<SwitchOutcome> = synchronized(lock) {
         val current = running
