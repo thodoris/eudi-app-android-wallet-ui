@@ -66,6 +66,9 @@ class ProfileSwitcherImplTest {
         var disk: Pair<String?, String?> = stored to pending
         var failingWrite: String? = null
 
+        /** Runs once, at the next read of the mark: what happens while a caller reads it. */
+        var onReadPending: (() -> Unit)? = null
+
         /** A mark a process left on the disk. */
         fun leavePending(id: String) {
             pending = id
@@ -76,7 +79,10 @@ class ProfileSwitcherImplTest {
 
         override fun write(id: String) = record("write $id") { stored = id }
 
-        override fun readPendingSwitch(): String? = pending
+        override fun readPendingSwitch(): String? {
+            onReadPending?.also { onReadPending = null }?.invoke()
+            return pending
+        }
 
         override fun writePendingSwitch(id: String) = record("mark $id") { pending = id }
 
@@ -381,6 +387,34 @@ class ProfileSwitcherImplTest {
         assertEquals(kept to kept, started.await() to finishing.await())
         assertEquals(listOf("mark upstream-dev", "reset"), events)
         assertEquals("upstream-demo" to "upstream-dev", storage.disk)
+    }
+
+    @Test
+    fun `a finishing caller whose mark a failed reset removed meanwhile starts no second switch`() = runTest {
+        reset.result = CompletableDeferred()
+        val switcher = switcher()
+        val started = async { switcher.switchTo(dev) }
+        runCurrent()
+        storage.onReadPending = { reset.result.complete(ResetWalletPartialState.Failure("documents left")) }
+
+        val finishing = async { switcher.finishPendingSwitch() }
+
+        assertEquals(SwitchOutcome.Refused(Reason.NOTHING_PENDING), finishing.await())
+        assertEquals(SwitchOutcome.Failed(Stage.RESET, "documents left"), started.await())
+        assertEquals(listOf("mark upstream-dev", "reset", "clear mark"), events)
+    }
+
+    @Test
+    fun `after a failed write, nothing to finish also ends the app on Close`() = runTest {
+        reset.result = CompletableDeferred(ResetWalletPartialState.Failure("documents left"))
+        storage.failingWrite = "clear"
+        val switcher = switcher()
+        switcher.switchTo(dev)
+
+        assertEquals(
+            SwitchOutcome.Refused(Reason.NOTHING_PENDING, closeEndsProcess = true),
+            switcher.finishPendingSwitch(),
+        )
     }
 
     @Test
