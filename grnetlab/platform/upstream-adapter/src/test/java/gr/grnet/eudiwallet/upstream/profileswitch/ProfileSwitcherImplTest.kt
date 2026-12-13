@@ -64,6 +64,9 @@ class ProfileSwitcherImplTest {
         var disk: Pair<String?, String?> = stored to pending
         var failingWrite: String? = null
 
+        /** Runs once, after the next read of the mark has taken its value: what happens meanwhile. */
+        var afterReadPending: (() -> Unit)? = null
+
         /** A mark a process left on the disk. */
         fun leavePending(id: String) {
             pending = id
@@ -74,7 +77,11 @@ class ProfileSwitcherImplTest {
 
         override fun write(id: String) = record("write $id") { stored = id }
 
-        override fun readPendingSwitch(): String? = pending
+        override fun readPendingSwitch(): String? {
+            val value = pending
+            afterReadPending?.also { afterReadPending = null }?.invoke()
+            return value
+        }
 
         override fun writePendingSwitch(id: String) = record("mark $id") { pending = id }
 
@@ -416,7 +423,7 @@ class ProfileSwitcherImplTest {
         val switcher = switcher()
         val started = async { switcher.switchTo(dev) }
         runCurrent()
-        // As when the switch's own reset failed and removed the mark, just before the switch ended.
+        // The mark is gone while the switch runs; only the join is under test here.
         storage.pending = null
 
         val finishing = async { switcher.finishPendingSwitch() }
@@ -426,6 +433,28 @@ class ProfileSwitcherImplTest {
         assertEquals(SwitchOutcome.Restarting to SwitchOutcome.Restarting, started.await() to finishing.await())
         assertEquals(1, events.count { it == "reset" })
     }
+
+    @Test
+    fun `a switch that ends while a finishing caller reads its mark is joined, and no reset runs without a mark`() =
+        runTest {
+            reset.result = CompletableDeferred()
+            val switcher = switcher()
+            val started = async { switcher.switchTo(dev) }
+            runCurrent()
+            // The caller has seen the switch running and read its mark; then the reset fails, the
+            // switch removes the mark and ends.
+            storage.afterReadPending = {
+                reset.result.complete(ResetWalletPartialState.Failure("documents left"))
+                testScheduler.runCurrent()
+            }
+
+            assertEquals(
+                SwitchOutcome.Failed(Stage.RESET, "documents left", canRetry = false),
+                switcher.finishPendingSwitch(),
+            )
+            assertEquals(SwitchOutcome.Failed(Stage.RESET, "documents left"), started.await())
+            assertEquals(listOf("mark upstream-dev", "reset", "clear mark"), events)
+        }
 
     @Test
     fun `a finishing caller whose mark names another profile than the running switch is refused`() = runTest {

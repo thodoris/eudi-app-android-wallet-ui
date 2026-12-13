@@ -104,16 +104,16 @@ addresses in which upstream's `dev` flavour differs from `demo`).
   the process before it does (starting the app again from its launcher, only ending it, or a
   start that failed, with its cause); its logging is best effort and never decides whether the
   app starts.
-- **The finishing step decides from one look at the running switch, then one read of the
-  mark,** under the switcher's lock: it joins the switch running when the mark is that switch's
-  target or gone, else starts the marked switch, else, with no mark, gets the outcome of this
-  process's last switch (the one that removed the mark) instead of "There is no switch to
-  finish.". The order keeps the Decision's guarantee that no reset runs without a mark: the
-  switch writes the mark outside the lock and ends only after its writes, so a mark read after
-  the switch was seen ended is the disk's. The step's answer no longer depends on which of its
-  reads saw the mark go. A finishing step can only finish what a mark holds, so it offers Retry
-  only while the mark stays (a failed reset that kept it); the switch's own screen keeps its
-  Retry, which starts the switch again.
+- **The finishing step decides from one look at the running switch, then one read of the mark,**
+  under the switcher's lock: it joins the switch running when the mark is that switch's target or
+  gone, else starts the marked switch, else, with no mark, gets the outcome of this process's last
+  switch (the one that removed the mark) instead of "There is no switch to finish.". The order
+  keeps the Decision's guarantee that no reset runs without a mark: the switch writes the mark
+  outside the lock and ends only after its writes, so a mark read after the switch was seen ended
+  reflects its last write. The step's answer no longer depends on which of its reads saw the mark
+  go. A finishing step can only finish what a mark holds, so it offers Retry only while the mark
+  stays (a failed reset that kept it); the switch's own screen keeps its Retry, which starts the
+  switch again.
 - **Best-effort writes:** a first start whose write of the default fails runs with the default
   and writes it at the next start, as the removal of a mark this build does not know is best
   effort; both failures go to the app's log, and no write stops a start. "After any failed
