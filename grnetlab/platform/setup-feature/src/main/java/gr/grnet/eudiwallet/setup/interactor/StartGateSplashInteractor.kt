@@ -22,6 +22,7 @@ import gr.grnet.eudiwallet.keyprotection.KeyProtectionRule
 import gr.grnet.eudiwallet.keyprotection.adapter.check.StrongBoxCheck
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
+import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcher
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -30,7 +31,10 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The start gate: upstream's splash interactor [inner], after two checks of ours.
+ * The start gate: upstream's splash interactor [inner], after three checks of ours.
+ *
+ * A switch that a process left unfinished after its reset started ([ProfileSwitcher]) goes to
+ * the switch step, which finishes it: nothing else may run under the old profile.
  *
  * A wallet set up with a profile this build does not have ([ActiveProfile.Unknown]) goes to
  * the blocking screen instead: [inner] is not asked, since its route builds the wallet with
@@ -47,13 +51,22 @@ class StartGateSplashInteractor(
     val inner: SplashInteractor,
     private val check: StrongBoxCheck,
     private val active: ActiveProfile,
+    private val switcher: ProfileSwitcher,
     private val firstStartWait: Duration = FIRST_START_WAIT,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : SplashInteractor {
-    override suspend fun getAfterSplashRoute(): SplashRoutePartialState {
-        if (active is ActiveProfile.Unknown) {
-            return SplashRoutePartialState.Success(route = GrnetlabScreens.ProfileBlocked.screenRoute)
+    override suspend fun getAfterSplashRoute(): SplashRoutePartialState = when {
+        switcher.pendingSwitch() != null ->
+            SplashRoutePartialState.Success(route = GrnetlabScreens.ProfileSwitch.screenName)
+        active is ActiveProfile.Unknown ->
+            SplashRoutePartialState.Success(route = GrnetlabScreens.ProfileBlocked.screenRoute)
+        else -> {
+            waitForTheFirstCheck()
+            inner.getAfterSplashRoute()
         }
+    }
+
+    private suspend fun waitForTheFirstCheck() {
         // The state reads the check's preferences file: off the main thread, as upstream's route.
         withContext(dispatcher) {
             val running = check.start()
@@ -61,7 +74,6 @@ class StartGateSplashInteractor(
                 withTimeoutOrNull(firstStartWait) { running.join() }
             }
         }
-        return inner.getAfterSplashRoute()
     }
 
     companion object {

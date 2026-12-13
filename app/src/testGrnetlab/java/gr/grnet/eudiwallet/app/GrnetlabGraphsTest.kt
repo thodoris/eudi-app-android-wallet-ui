@@ -23,6 +23,7 @@ import androidx.navigation.createGraph
 import gr.grnet.eudiwallet.setup.navigation.GRNETLAB_SETUP_GRAPH
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,5 +61,24 @@ class GrnetlabGraphsTest {
         navController.navigate(GrnetlabScreens.ProfileBlocked.screenRoute)
 
         assertEquals(GrnetlabScreens.ProfileBlocked.screenRoute, navController.currentDestination?.route)
+    }
+
+    @Test
+    fun theSwitchRouteLeadsToTheSwitchStepWithItsProfile() {
+        navController.navigate("GRNETLAB_PROFILE_SWITCH?profileId=upstream-dev")
+
+        assertEquals(GrnetlabScreens.ProfileSwitch.screenRoute, navController.currentDestination?.route)
+        assertEquals(
+            "upstream-dev",
+            navController.currentBackStackEntry?.arguments?.getString(GrnetlabScreens.PROFILE_ID),
+        )
+    }
+
+    @Test
+    fun theStartGatesSwitchRouteLeadsToTheSwitchStepWithoutAProfile() {
+        navController.navigate(GrnetlabScreens.ProfileSwitch.screenName)
+
+        assertEquals(GrnetlabScreens.ProfileSwitch.screenRoute, navController.currentDestination?.route)
+        assertNull(navController.currentBackStackEntry?.arguments?.getString(GrnetlabScreens.PROFILE_ID))
     }
 }
