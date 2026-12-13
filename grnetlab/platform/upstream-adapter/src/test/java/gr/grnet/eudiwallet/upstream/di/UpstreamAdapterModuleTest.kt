@@ -44,6 +44,8 @@ import gr.grnet.eudiwallet.profile.ProfileId
 import gr.grnet.eudiwallet.upstream.config.ProfileConfigLogic
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
+import gr.grnet.eudiwallet.upstream.profileswitch.AndroidAppRestarter
+import gr.grnet.eudiwallet.upstream.profileswitch.AppRestarter
 import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcher
 import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcherImpl
 import gr.grnet.eudiwallet.upstream.storage.ProfileStorageImpl
@@ -140,6 +142,14 @@ class UpstreamAdapterModuleTest {
 
         assertTrue(koin.get<ProfileSwitcher>() is ProfileSwitcherImpl)
         assertSame(koin.get<ProfileSwitcher>(), koin.get<ProfileSwitcher>())
+    }
+
+    @Test
+    fun `the app has one restarter, Android's`() {
+        val koin = start()
+
+        assertTrue(koin.get<AppRestarter>() is AndroidAppRestarter)
+        assertSame(koin.get<AppRestarter>(), koin.get<AppRestarter>())
     }
 
     @Test
