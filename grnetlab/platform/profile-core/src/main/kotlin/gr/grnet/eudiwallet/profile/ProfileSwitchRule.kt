@@ -29,15 +29,13 @@ sealed interface SwitchCheck {
 }
 
 /**
- * The switch rules: the target is one of [profiles] and not the active one. Under a stored
- * profile this build does not have, every profile of [profiles] is allowed: the switch is that
- * wallet's way out of the blocking screen.
+ * The switch rules: the target is one of [catalog]'s profiles and not the active one. Under a
+ * stored profile this build does not have, every profile of [catalog] is allowed: the switch is
+ * that wallet's way out of the blocking screen.
  */
-class ProfileSwitchRule(
-    private val profiles: List<Profile> = BuiltInProfiles.ALL,
-) {
+class ProfileSwitchRule(private val catalog: ProfileCatalog) {
     fun check(active: ActiveProfile, target: ProfileId): SwitchCheck {
-        val profile = profiles.find { it.id == target } ?: return SwitchCheck.NotInThisBuild
+        val profile = catalog.find(target.value) ?: return SwitchCheck.NotInThisBuild
         return if (profile.id == active.id) SwitchCheck.AlreadyActive else SwitchCheck.Allowed(profile)
     }
 }

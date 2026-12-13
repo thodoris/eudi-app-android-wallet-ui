@@ -22,7 +22,7 @@ import eu.europa.ec.startupfeature.di.provideSplashInteractor
 import eu.europa.ec.startupfeature.interactor.SplashInteractor
 import eu.europa.ec.uilogic.config.ConfigUILogic
 import eu.europa.ec.uilogic.di.provideConfigUILogic
-import gr.grnet.eudiwallet.profile.BuiltInProfiles
+import gr.grnet.eudiwallet.profile.ProfileCatalog
 import gr.grnet.eudiwallet.setup.config.VariantConfigUILogic
 import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractor
 import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractorImpl
@@ -60,7 +60,7 @@ val setupFeatureModule = module {
     factory<SetupInteractor> {
         SetupInteractorImpl(
             active = get(),
-            profiles = BuiltInProfiles.ALL,
+            profiles = get<ProfileCatalog>().profiles,
             walletCoreConfig = get(),
             strongBoxCheck = get(),
             resourceProvider = get(),
@@ -76,7 +76,7 @@ val setupFeatureModule = module {
     }
     factory { SwitchRoutes(pinStorageController = get(), uiSerializer = get(), resourceProvider = get()) }
     factory<ProfileBlockedInteractor> {
-        ProfileBlockedInteractorImpl(active = get(), profiles = BuiltInProfiles.ALL, switchRoutes = get())
+        ProfileBlockedInteractorImpl(active = get(), profiles = get<ProfileCatalog>().profiles, switchRoutes = get())
     }
     factory<ProfileSwitchInteractor> { ProfileSwitchInteractorImpl(switcher = get(), resourceProvider = get()) }
     viewModelOf(::SetupViewModel)

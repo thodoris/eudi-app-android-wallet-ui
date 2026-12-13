@@ -131,12 +131,12 @@ class ProfileSwitcherImplTest {
         dispatcher: TestDispatcher = StandardTestDispatcher(testScheduler),
     ) = ProfileSwitcherImpl(
         active = active,
-        store = ProfileStore(storage),
-        rule = ProfileSwitchRule(),
+        store = ProfileStore(storage, BuiltInProfiles.CATALOG),
+        rule = ProfileSwitchRule(BuiltInProfiles.CATALOG),
         sessionController = session,
         pinStorageController = pins,
         steps = SwitchSteps(
-            store = ProfileStore(storage),
+            store = ProfileStore(storage, BuiltInProfiles.CATALOG),
             resetController = { makeReset() },
             restarter = restarter,
             logController = mock<LogController>(),
