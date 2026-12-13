@@ -41,11 +41,13 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.onBlocking
+import kotlin.coroutines.cancellation.CancellationException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileSwitcherImplTest {
@@ -54,9 +56,21 @@ class ProfileSwitcherImplTest {
     /** What happened, in order: the storage's writes, the reset and the restart. */
     private val events = mutableListOf<String>()
 
-    private inner class FakeStorage(var pending: String? = null) : ProfileStorage {
+    /**
+     * As SharedPreferences: a write changes what this process reads, then writes the disk, which
+     * is what the next start reads; a failing write (as a failed commit()) leaves the disk as it was.
+     */
+    private inner class FakeStorage : ProfileStorage {
         var stored: String? = "upstream-demo"
+        var pending: String? = null
+        var disk: Pair<String?, String?> = stored to pending
         var failingWrite: String? = null
+
+        /** A mark a process left on the disk. */
+        fun leavePending(id: String) {
+            pending = id
+            disk = stored to id
+        }
 
         override fun read(): String? = stored
 
@@ -74,9 +88,10 @@ class ProfileSwitcherImplTest {
         override fun clearPendingSwitch() = record("clear mark") { pending = null }
 
         private fun record(event: String, change: () -> Unit) {
+            change()
             val failing = failingWrite
             check(failing == null || !event.startsWith(failing)) { "disk full" }
-            change()
+            disk = stored to pending
             events += event
         }
     }
@@ -124,7 +139,10 @@ class ProfileSwitcherImplTest {
             unlocked
         }
     }
-    private val pins = mock<PinStorageController> { onBlocking { hasPin() } doAnswer { hasPin } }
+    private var pinFailure: Throwable? = null
+    private val pins = mock<PinStorageController> {
+        onBlocking { hasPin() } doAnswer { pinFailure?.let { throw it } ?: hasPin }
+    }
 
     private fun TestScope.switcher(
         active: ActiveProfile = ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO),
@@ -150,7 +168,7 @@ class ProfileSwitcherImplTest {
         assertEquals(SwitchOutcome.Restarting, switcher().switchTo(dev))
 
         assertEquals(listOf("mark upstream-dev", "reset", "complete upstream-dev", "restart"), events)
-        assertEquals("upstream-dev" to null, storage.stored to storage.pending)
+        assertEquals("upstream-dev" to null, storage.disk)
     }
 
     @Test
@@ -196,7 +214,7 @@ class ProfileSwitcherImplTest {
         storage.stored = "gone"
 
         assertEquals(SwitchOutcome.Restarting, switcher(ActiveProfile.Unknown(ProfileId("gone"))).switchTo(dev))
-        assertEquals("upstream-dev", storage.stored)
+        assertEquals("upstream-dev", storage.disk.first)
     }
 
     @Test
@@ -207,7 +225,7 @@ class ProfileSwitcherImplTest {
 
         assertEquals(SwitchOutcome.Failed(Stage.RESET, "documents left"), outcome)
         assertEquals(listOf("mark upstream-dev", "reset", "clear mark"), events)
-        assertEquals("upstream-demo" to null, storage.stored to storage.pending)
+        assertEquals("upstream-demo" to null, storage.disk)
     }
 
     @Test
@@ -218,7 +236,7 @@ class ProfileSwitcherImplTest {
 
         assertEquals(SwitchOutcome.Failed(Stage.RESET, "IllegalStateException: database closed"), outcome)
         assertEquals(listOf("mark upstream-dev", "reset", "clear mark"), events)
-        assertEquals("upstream-demo" to null, storage.stored to storage.pending)
+        assertEquals("upstream-demo" to null, storage.disk)
     }
 
     @Test
@@ -229,7 +247,7 @@ class ProfileSwitcherImplTest {
 
         assertEquals(Stage.RESET, (outcome as SwitchOutcome.Failed).stage)
         assertEquals(listOf("mark upstream-dev", "clear mark"), events)
-        assertEquals(null, storage.pending)
+        assertEquals(null, storage.disk.second)
     }
 
     @Test
@@ -239,8 +257,23 @@ class ProfileSwitcherImplTest {
 
         val outcome = switcher().switchTo(dev)
 
-        assertEquals(SwitchOutcome.Failed(Stage.RESET_MARK_KEPT, "documents left"), outcome)
-        assertEquals("upstream-demo" to "upstream-dev", storage.stored to storage.pending)
+        assertEquals(
+            SwitchOutcome.Failed(Stage.RESET_MARK_KEPT, "documents left", canRetry = false, closeEndsProcess = true),
+            outcome,
+        )
+        assertEquals("upstream-demo" to "upstream-dev", storage.disk)
+    }
+
+    @Test
+    fun `after a failed write, a later refusal also ends the app on Close`() = runTest {
+        reset.result = CompletableDeferred(ResetWalletPartialState.Failure("documents left"))
+        storage.failingWrite = "clear"
+        val switcher = switcher()
+        switcher.switchTo(dev)
+        unlocked = false
+
+        assertEquals(SwitchOutcome.Refused(Reason.LOCKED, closeEndsProcess = true), switcher.switchTo(dev))
+        assertEquals("upstream-demo" to "upstream-dev", storage.disk)
     }
 
     @Test
@@ -250,7 +283,30 @@ class ProfileSwitcherImplTest {
         val outcome = switcher().switchTo(dev)
 
         assertEquals(Stage.BEFORE_RESET, (outcome as SwitchOutcome.Failed).stage)
+        assertEquals(false to true, outcome.canRetry to outcome.closeEndsProcess)
         assertEquals(listOf("clear mark"), events)
+        assertEquals("upstream-demo" to null, storage.disk)
+    }
+
+    @Test
+    fun `a PIN check that fails stops the switch before anything is written`() = runTest {
+        pinFailure = IllegalStateException("keystore busy")
+
+        val outcome = switcher().switchTo(dev)
+
+        assertEquals(SwitchOutcome.Failed(Stage.BEFORE_RESET, "IllegalStateException: keystore busy"), outcome)
+        assertEquals(emptyList<String>(), events)
+    }
+
+    @Test
+    fun `a cancelled reset is not taken for a failed one: the mark stays`() = runTest {
+        reset.throwing = CancellationException("cancelled")
+
+        val error = runCatching { switcher().switchTo(dev) }.exceptionOrNull()
+
+        assertTrue(error is CancellationException)
+        assertEquals(listOf("mark upstream-dev", "reset"), events)
+        assertEquals("upstream-demo" to "upstream-dev", storage.disk)
     }
 
     @Test
@@ -260,7 +316,7 @@ class ProfileSwitcherImplTest {
         val outcome = switcher().switchTo(dev)
 
         assertEquals(SwitchOutcome.Failed(Stage.RESTART, "IllegalStateException: no launcher"), outcome)
-        assertEquals("upstream-dev" to null, storage.stored to storage.pending)
+        assertEquals("upstream-dev" to null, storage.disk)
     }
 
     @Test
@@ -292,7 +348,7 @@ class ProfileSwitcherImplTest {
 
             assertEquals(Stage.AFTER_RESET, (outcome as SwitchOutcome.Failed).stage)
             assertEquals(listOf("mark upstream-dev", "reset"), events)
-            assertEquals("upstream-dev", storage.pending)
+            assertEquals("upstream-demo" to "upstream-dev", storage.disk)
         }
 
     @Test
@@ -308,6 +364,23 @@ class ProfileSwitcherImplTest {
         reset.result.complete(ResetWalletPartialState.Success)
         assertEquals(SwitchOutcome.Restarting to SwitchOutcome.Restarting, first.await() to second.await())
         assertEquals(1, events.count { it == "reset" })
+    }
+
+    @Test
+    fun `a caller finishing the switch that joins a running one keeps its mark when the reset fails`() = runTest {
+        reset.result = CompletableDeferred()
+        val switcher = switcher()
+
+        val started = async { switcher.switchTo(dev) }
+        runCurrent()
+        val finishing = async { switcher.finishPendingSwitch() }
+        runCurrent()
+        reset.result.complete(ResetWalletPartialState.Failure("documents left"))
+
+        val kept = SwitchOutcome.Failed(Stage.RESET_MARK_KEPT, "documents left")
+        assertEquals(kept to kept, started.await() to finishing.await())
+        assertEquals(listOf("mark upstream-dev", "reset"), events)
+        assertEquals("upstream-demo" to "upstream-dev", storage.disk)
     }
 
     @Test
@@ -343,25 +416,25 @@ class ProfileSwitcherImplTest {
 
     @Test
     fun `a pending switch is finished without the session check, a locked session with a PIN included`() = runTest {
-        storage.pending = "upstream-dev"
+        storage.leavePending("upstream-dev")
         unlocked = false
         val switcher = switcher()
 
         assertEquals(dev, switcher.pendingSwitch())
         assertEquals(SwitchOutcome.Restarting, switcher.finishPendingSwitch())
-        assertEquals(listOf("mark upstream-dev", "reset", "complete upstream-dev", "restart"), events)
+        assertEquals(listOf("reset", "complete upstream-dev", "restart"), events)
     }
 
     @Test
     fun `a pending switch whose reset fails again stays due for the next start`() = runTest {
-        storage.pending = "upstream-dev"
+        storage.leavePending("upstream-dev")
         reset.result = CompletableDeferred(ResetWalletPartialState.Failure("a worker is still running"))
 
         val outcome = switcher().finishPendingSwitch()
 
         assertEquals(SwitchOutcome.Failed(Stage.RESET_MARK_KEPT, "a worker is still running"), outcome)
-        assertEquals(listOf("mark upstream-dev", "reset"), events)
-        assertEquals("upstream-demo" to "upstream-dev", storage.stored to storage.pending)
+        assertEquals(listOf("reset"), events)
+        assertEquals("upstream-demo" to "upstream-dev", storage.disk)
     }
 
     @Test

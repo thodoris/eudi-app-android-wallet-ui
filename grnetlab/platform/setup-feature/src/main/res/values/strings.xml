@@ -52,7 +52,7 @@
     <string name="grnetlab_switch_subtitle">The wallet is reset and starts again with the new profile.</string>
     <string name="grnetlab_switch_refused_not_allowed">This profile cannot be selected.</string>
     <string name="grnetlab_switch_refused_locked">The wallet is locked. Open it with your PIN and try again.</string>
-    <string name="grnetlab_switch_refused_already_running">A switch is already running.</string>
+    <string name="grnetlab_switch_refused_already_running">A switch to another profile is already running.</string>
     <string name="grnetlab_switch_refused_nothing_pending">There is no switch to finish.</string>
     <string name="grnetlab_switch_failed_before_reset">The switch could not start. Nothing was changed.</string>
     <string name="grnetlab_switch_failed_reset">The wallet could not be reset, so the profile was not changed. Part of the wallet may already be deleted; try again.</string>

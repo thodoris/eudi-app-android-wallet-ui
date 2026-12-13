@@ -63,18 +63,21 @@ class ProfileSwitchInteractorImpl(
 
     override fun endProcess() = switcher.endProcess()
 
-    /** A refusal changed nothing: the step's Close leads back to the splash, and Retry would refuse again. */
+    /**
+     * A refusal changed nothing: Retry would refuse again, and Close leads back to the splash
+     * unless the switcher says otherwise.
+     */
     private fun SwitchOutcome.toPartialState(): ProfileSwitchPartialState = when (this) {
         SwitchOutcome.Restarting -> ProfileSwitchPartialState.Restarting
         is SwitchOutcome.Refused -> ProfileSwitchPartialState.Failure(
             error = resourceProvider.getString(reason.text),
             canRetry = false,
-            closeEndsProcess = false,
+            closeEndsProcess = closeEndsProcess,
         )
         is SwitchOutcome.Failed -> ProfileSwitchPartialState.Failure(
             error = "${resourceProvider.getString(stage.text)} ($message)",
-            canRetry = stage.canRetry,
-            closeEndsProcess = stage.closeEndsProcess,
+            canRetry = canRetry,
+            closeEndsProcess = closeEndsProcess,
         )
     }
 
