@@ -26,13 +26,13 @@ import eu.europa.ec.businesslogic.controller.log.LogController
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
-import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -44,11 +44,17 @@ import org.robolectric.annotation.Config
 class AndroidAppRestarterTest {
     private val application = RuntimeEnvironment.getApplication()
     private val launcher = ComponentName(application, "gr.grnet.test.LauncherActivity")
-    private val logController = mock<LogController>()
-    private var exits = 0
 
-    private fun restarter(foreground: Boolean) =
-        AndroidAppRestarter(application, logController, isForeground = { foreground }, exit = { exits++ })
+    /** The log lines and the end of the process, in the order they happened. */
+    private val events = mutableListOf<String>()
+    private val logController = mock<LogController>().also { log ->
+        doAnswer { events += "i: " + it.getArgument<() -> String>(0)() }.whenever(log).i(any())
+        doAnswer { events += "e: " + it.getArgument<() -> String>(0)() }.whenever(log).e(any<() -> String>())
+    }
+    private val exit = { events += "exit" }
+
+    private fun restarter(foreground: Boolean, log: LogController = logController) =
+        AndroidAppRestarter(application, log, isForeground = { foreground }, exit = exit)
 
     private fun registerLauncher() {
         val packageManager = shadowOf(application.packageManager)
@@ -59,15 +65,8 @@ class AndroidAppRestarterTest {
         )
     }
 
-    /** The one line the restarter logged: which way the process ended. */
-    private fun loggedLine(): String {
-        val line = argumentCaptor<() -> String>()
-        verify(logController).i(line.capture())
-        return line.firstValue()
-    }
-
     @Test
-    fun `in the foreground the app's task starts again from its launcher, then the process ends`() {
+    fun `in the foreground the app's task starts again from its launcher, logged before the process ends`() {
         registerLauncher()
 
         restarter(foreground = true).restart()
@@ -75,71 +74,76 @@ class AndroidAppRestarterTest {
         val started = shadowOf(application).nextStartedActivity
         assertEquals(launcher, started.component)
         assertEquals(Intent.makeRestartActivityTask(launcher).flags, started.flags)
-        assertEquals(1, exits)
-        assertEquals("grnetlab: restart in the foreground: the app starts again from its launcher", loggedLine())
+        assertEquals(listOf(FOREGROUND, "exit"), events)
     }
 
     @Test
-    fun `in the background the process only ends, and the log says so`() {
+    fun `in the background the process only ends, logged before it ends`() {
         registerLauncher()
 
         restarter(foreground = false).restart()
 
         assertNull(shadowOf(application).nextStartedActivity)
-        assertEquals(1, exits)
-        assertEquals(
-            "grnetlab: restart in the background: this process ends; the app starts when opened",
-            loggedLine(),
-        )
+        assertEquals(listOf(BACKGROUND, "exit"), events)
     }
 
     @Test
-    fun `in the foreground without a launcher activity the process only ends, and the log says so`() {
+    fun `in the foreground without a launcher activity the process only ends, logged before it ends`() {
         restarter(foreground = true).restart()
 
         assertNull(shadowOf(application).nextStartedActivity)
-        assertEquals(1, exits)
-        assertEquals(
-            "grnetlab: restart in the foreground, but the app has no launcher activity to start",
-            loggedLine(),
-        )
+        assertEquals(listOf(NO_LAUNCHER, "exit"), events)
     }
 
     @Test
-    fun `the process ends even when the app cannot be started again`() {
+    fun `a start that fails is logged with its cause, and the process still ends`() {
         registerLauncher()
         val refusing = object : ContextWrapper(application) {
             override fun startActivity(intent: Intent) {
                 throw ActivityNotFoundException("no launcher")
             }
         }
-        val restarter = AndroidAppRestarter(refusing, logController, isForeground = { true }, exit = { exits++ })
+        val restarter = AndroidAppRestarter(refusing, logController, isForeground = { true }, exit = exit)
 
         assertThrows(ActivityNotFoundException::class.java) { restarter.restart() }
-        assertEquals(1, exits)
-        assertEquals("grnetlab: restart in the foreground: the app starts again from its launcher", loggedLine())
+        assertEquals(3, events.size)
+        assertEquals(FOREGROUND, events[0])
+        assertTrue(events[1], events[1].startsWith(START_FAILED))
+        assertEquals("exit", events[2])
     }
 
     @Test
-    fun `ending the process starts nothing, and the log says so`() {
+    fun `ending the process starts nothing, logged before it ends`() {
         registerLauncher()
 
         restarter(foreground = true).end()
 
         assertNull(shadowOf(application).nextStartedActivity)
-        assertEquals(1, exits)
-        assertEquals("grnetlab: this process ends without a restart; the next start reads the disk", loggedLine())
+        assertEquals(listOf(END, "exit"), events)
     }
 
     @Test
-    fun `the process ends even when the log cannot be written`() {
+    fun `a log that cannot be written decides nothing: the app starts again and the process ends`() {
+        registerLauncher()
         val failingLog = mock<LogController>()
         doThrow(IllegalStateException("log full")).whenever(failingLog).i(any())
 
-        listOf<AppRestarter.() -> Unit>({ restart() }, { end() }).forEach { leave ->
-            val restarter = AndroidAppRestarter(application, failingLog, isForeground = { false }, exit = { exits++ })
-            assertThrows(IllegalStateException::class.java) { restarter.leave() }
-        }
-        assertEquals(2, exits)
+        restarter(foreground = true, log = failingLog).restart()
+        assertEquals(launcher, shadowOf(application).nextStartedActivity.component)
+        restarter(foreground = false, log = failingLog).restart()
+        restarter(foreground = false, log = failingLog).end()
+
+        assertNull(shadowOf(application).nextStartedActivity)
+        assertEquals(listOf("exit", "exit", "exit"), events)
+    }
+
+    private companion object {
+        const val FOREGROUND = "i: grnetlab: restart in the foreground: starting the app again from its launcher"
+        const val BACKGROUND =
+            "i: grnetlab: restart in the background: this process ends; the app starts when next shown"
+        const val NO_LAUNCHER = "i: grnetlab: restart in the foreground, but the app has no launcher activity to start"
+        const val END = "i: grnetlab: this process ends without a restart; the next start reads the disk"
+        const val START_FAILED =
+            "e: grnetlab: the app could not be started again: android.content.ActivityNotFoundException: no launcher"
     }
 }

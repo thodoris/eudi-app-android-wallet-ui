@@ -33,10 +33,11 @@ interface AppRestarter {
 /**
  * In the foreground, [restart] starts the app's task again from its launcher activity, then this
  * process ends; in the background the process only ends (Android does not let a background app
- * start an activity) and the app starts afresh when it is next opened. The process ends even if
- * the start fails. Every new process reads the stored profile before Koin starts, so nothing of
- * the old profile stays in memory. Each way out is logged first, so the app's log tells which
- * one ran: the two look alike on the phone, as the app is not on screen in the background.
+ * start an activity) and the app starts afresh the next time it is shown. The process ends even
+ * if the start fails. Every new process reads the stored profile before Koin starts, so nothing of
+ * the old profile stays in memory. Each way out is logged before the process ends, a failed start
+ * too, so the app's log tells which one ran: on the phone they look alike, as the app is not on
+ * screen in the background. Logging is best effort: it never decides whether the app starts.
  */
 class AndroidAppRestarter(
     private val context: Context,
@@ -47,17 +48,9 @@ class AndroidAppRestarter(
     override fun restart() {
         try {
             if (isForeground()) {
-                val launcher = context.packageManager.getLaunchIntentForPackage(context.packageName)?.component
-                logController.i {
-                    if (launcher != null) {
-                        "grnetlab: restart in the foreground: the app starts again from its launcher"
-                    } else {
-                        "grnetlab: restart in the foreground, but the app has no launcher activity to start"
-                    }
-                }
-                launcher?.let { context.startActivity(Intent.makeRestartActivityTask(it)) }
+                startAgain()
             } else {
-                logController.i { "grnetlab: restart in the background: this process ends; the app starts when opened" }
+                log { i { "grnetlab: restart in the background: this process ends; the app starts when next shown" } }
             }
         } finally {
             exit()
@@ -66,10 +59,28 @@ class AndroidAppRestarter(
 
     override fun end() {
         try {
-            logController.i { "grnetlab: this process ends without a restart; the next start reads the disk" }
+            log { i { "grnetlab: this process ends without a restart; the next start reads the disk" } }
         } finally {
             exit()
         }
+    }
+
+    private fun startAgain() {
+        val launcher = context.packageManager.getLaunchIntentForPackage(context.packageName)?.component
+        if (launcher == null) {
+            log { i { "grnetlab: restart in the foreground, but the app has no launcher activity to start" } }
+            return
+        }
+        log { i { "grnetlab: restart in the foreground: starting the app again from its launcher" } }
+        runCatching { context.startActivity(Intent.makeRestartActivityTask(launcher)) }
+            .onFailure { error ->
+                log { e { "grnetlab: the app could not be started again: ${error.stackTraceToString()}" } }
+            }
+            .getOrThrow()
+    }
+
+    private fun log(write: LogController.() -> Unit) {
+        runCatching { logController.write() }
     }
 }
 
