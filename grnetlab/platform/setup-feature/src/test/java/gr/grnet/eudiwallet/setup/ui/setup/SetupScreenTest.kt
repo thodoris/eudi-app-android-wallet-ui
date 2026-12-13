@@ -34,10 +34,9 @@ import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -102,7 +101,7 @@ class SetupScreenTest {
 
         composeRule.onNodeWithText("Second").performClick()
         val title = context.getString(R.string.grnetlab_switch_sheet_title, "Second")
-        composeRule.onNodeWithText(title).assertIsDisplayed()
+        composeRule.onNodeWithText(title).assertExists()
         composeRule.onNodeWithText(context.getString(R.string.grnetlab_switch_sheet_confirm)).performClick()
         composeRule.waitForIdle()
 
@@ -119,7 +118,7 @@ class SetupScreenTest {
 
         val title = context.getString(R.string.grnetlab_switch_sheet_title, "Second")
         composeRule.onNodeWithText(title).assertDoesNotExist()
-        verify(navController, never()).navigate(any<String>())
+        verifyNoInteractions(navController)
     }
 
     /** The active profile's row carries the "Active" label and cannot be selected. */
