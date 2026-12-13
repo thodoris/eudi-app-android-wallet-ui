@@ -27,6 +27,17 @@ sealed class GrnetlabScreens {
 
     /** Where the start gate stops a wallet set up with a profile this build does not have. */
     data object ProfileBlocked : Screen(name = "GRNETLAB_PROFILE_BLOCKED")
+
+    /**
+     * The switch step: switches to the profile [PROFILE_ID] names, reached after the user has
+     * confirmed it and passed the PIN check; without it, finishes the switch a process left
+     * unfinished (the start gate's route). No way back while it runs.
+     */
+    data object ProfileSwitch : Screen(name = "GRNETLAB_PROFILE_SWITCH", parameters = "?$PROFILE_ID={$PROFILE_ID}")
+
+    companion object {
+        const val PROFILE_ID = "profileId"
+    }
 }
 
 /** The route of our screens' navigation graph, added after upstream's by hook H4. */

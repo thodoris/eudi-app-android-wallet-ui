@@ -33,14 +33,30 @@ sealed interface ActiveProfile {
     data class Unknown(override val id: ProfileId) : ActiveProfile
 }
 
-/** Where the active profile's id is kept on the phone. [write] returns once the id is on disk, or fails. */
+/**
+ * Where the active profile's id is kept on the phone, with the mark of a switch under way. Each
+ * write returns once it is on disk, or fails.
+ */
 interface ProfileStorage {
     fun read(): String?
 
     fun write(id: String)
+
+    /** The target of a switch whose reset has started and whose save has not happened. */
+    fun readPendingSwitch(): String?
+
+    fun writePendingSwitch(id: String)
+
+    /** Saves [id] as the active profile and removes the pending mark, in one write. */
+    fun completeSwitch(id: String)
+
+    fun clearPendingSwitch()
 }
 
-/** The rules of the profile store: a first start writes the default; an unknown id stays unknown. */
+/**
+ * The rules of the profile store: a first start writes the default; an unknown id stays
+ * unknown; a switch is marked before its reset starts and completed by one write.
+ */
 class ProfileStore(
     private val storage: ProfileStorage,
     private val profiles: List<Profile> = BuiltInProfiles.ALL,
@@ -55,4 +71,26 @@ class ProfileStore(
         val profile = profiles.find { it.id.value == stored }
         return if (profile != null) ActiveProfile.Known(profile) else ActiveProfile.Unknown(ProfileId(stored))
     }
+
+    /**
+     * The profile a switch was going to when its process ended after the reset started: the next
+     * start finishes it without asking again, since the PIN was given before. A target this build
+     * does not have (only after another build is installed) is forgotten, and the stored profile
+     * stays.
+     */
+    fun pendingSwitch(): Profile? {
+        val stored = storage.readPendingSwitch() ?: return null
+        val profile = profiles.find { it.id.value == stored }
+        if (profile == null) storage.clearPendingSwitch()
+        return profile
+    }
+
+    /** Before the reset: a process that ends from here on finishes the switch at its next start. */
+    fun markSwitch(target: Profile) = storage.writePendingSwitch(target.id.value)
+
+    /** After a successful reset: [target] becomes the stored profile and the mark goes, at once. */
+    fun completeSwitch(target: Profile) = storage.completeSwitch(target.id.value)
+
+    /** After a failed reset: the stored profile stays, and so does the wallet's state. */
+    fun clearSwitchMark() = storage.clearPendingSwitch()
 }

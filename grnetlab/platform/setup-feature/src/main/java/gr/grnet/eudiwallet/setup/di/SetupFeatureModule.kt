@@ -26,12 +26,17 @@ import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.setup.config.VariantConfigUILogic
 import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractor
 import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractorImpl
+import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractor
+import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
+import gr.grnet.eudiwallet.setup.interactor.SwitchRoutes
 import gr.grnet.eudiwallet.setup.interactor.VariantSettingsInteractor
 import gr.grnet.eudiwallet.setup.ui.blocked.ProfileBlockedViewModel
+import gr.grnet.eudiwallet.setup.ui.profileswitch.ProfileSwitchViewModel
 import gr.grnet.eudiwallet.setup.ui.setup.SetupViewModel
+import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
@@ -39,8 +44,8 @@ import org.koin.dsl.module
  * Our platform screens' bindings. Loaded after upstream's modules (hook H3), so the start gate,
  * our Settings entry and our UI configuration replace upstream's SplashInteractor,
  * SettingsInteractor and ConfigUILogic bindings (the composition test lists them); each wraps
- * upstream's own, made as upstream's module makes it. The active profile comes from
- * upstreamAdapterModule.
+ * upstream's own, made as upstream's module makes it. The active profile and the profile switch
+ * come from upstreamAdapterModule.
  */
 val setupFeatureModule = module {
     factory<SplashInteractor> {
@@ -48,6 +53,7 @@ val setupFeatureModule = module {
             inner = provideSplashInteractor(get(), get(), get(), get(), get(), get()),
             check = get(),
             active = get(),
+            switcher = get(),
         )
     }
     single<ConfigUILogic> { VariantConfigUILogic(base = provideConfigUILogic()) }
@@ -59,6 +65,7 @@ val setupFeatureModule = module {
             strongBoxCheck = get(),
             resourceProvider = get(),
             logController = get(),
+            switchRoutes = get(),
         )
     }
     factory<SettingsInteractor> {
@@ -67,7 +74,12 @@ val setupFeatureModule = module {
             resourceProvider = get(),
         )
     }
-    factory<ProfileBlockedInteractor> { ProfileBlockedInteractorImpl(active = get()) }
+    factory { SwitchRoutes(pinStorageController = get(), uiSerializer = get(), resourceProvider = get()) }
+    factory<ProfileBlockedInteractor> {
+        ProfileBlockedInteractorImpl(active = get(), profiles = BuiltInProfiles.ALL, switchRoutes = get())
+    }
+    factory<ProfileSwitchInteractor> { ProfileSwitchInteractorImpl(switcher = get(), resourceProvider = get()) }
     viewModelOf(::SetupViewModel)
     viewModelOf(::ProfileBlockedViewModel)
+    viewModel { params -> ProfileSwitchViewModel(interactor = get(), profileId = params.getOrNull()) }
 }

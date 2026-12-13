@@ -5,10 +5,11 @@ own architecture is described in its [README](../../README.md) and [wiki](../../
 covers only what this fork adds. Decisions are in [adr/](adr/); commit and PR rules in
 [COMMITS.md](COMMITS.md).
 
-**State (2026-12-12):** the flavour `grnetlab`, our build rules, hooks H1 to H5, the wiring
+**State (2026-12-13):** the flavour `grnetlab`, our build rules, hooks H1 to H5, the wiring
 point, the first platform modules, key protection (ADR-0006), the setup screen with its Settings
-entry, the stop for a stored profile this build does not have (ADR-0007) and the port routine
-exist; the only profile is "Upstream demo", which changes nothing. This file describes the
+entry, the stop for a stored profile this build does not have (ADR-0007), the profile switch with
+"Upstream dev" (ADR-0008) and the port routine exist; the default profile, "Upstream demo",
+changes nothing. This file describes the
 structure every change must follow from the first module on. "Planned" marks what is not
 built.
 
@@ -98,17 +99,20 @@ names upstream's recipe first, then ours.
 
 Platform modules (Kotlin package `gr.grnet.eudiwallet`):
 - `:grnetlab-profile-core`: profile model (closed types, stable ids), built-in profiles, the
-  store's rules behind the interface `ProfileStorage`; later the switch rules. Built: the model
-  with "Upstream demo" and the store's rules.
+  store's rules behind the interface `ProfileStorage`, the switch rules. Built: the model with
+  "Upstream demo" and "Upstream dev" (addresses moved with `AddressMoves`), the store's rules
+  with a switch's pending mark, `ProfileSwitchRule` (ADR-0008).
 - Planned: `:grnetlab-trust-core`: trust settings as our own types, certificate checks with
   `java.security`; knows nothing about profiles.
 - `:grnetlab-upstream-adapter`: our `WalletCoreConfig` wrapper (delegation), our `ConfigLogic`
   wrapper, the profile store on the phone, the restart, the profile switcher, our Koin modules.
   Built: `ProfileStorageImpl` (SharedPreferences, `commit()`), `ProfileWalletCoreConfig`,
-  `CauseLoggingWalletCoreLogController` (Wallet Core's errors logged with their causes,
-  ADR-0005) and `upstreamAdapterModule`, which binds the active profile and replaces upstream's
-  `WalletCoreConfig` (upstream's under the active profile, under key protection),
-  `WalletCoreLogController`, and the binding through which WorkManager makes each of upstream's
+  `ProfileConfigLogic` (the signing services), `CauseLoggingWalletCoreLogController` (Wallet
+  Core's errors logged with their causes, ADR-0005), the profile switch (`ProfileSwitcherImpl`,
+  `SwitchSteps`, `AndroidAppRestarter`, ADR-0008) and `upstreamAdapterModule`, which binds the
+  active profile and the switcher and replaces upstream's `WalletCoreConfig` (upstream's under
+  the active profile, under key protection), `ConfigLogic`, `WalletCoreLogController`, and the
+  binding through which WorkManager makes each of upstream's
   workers: upstream's own worker under a known profile, `UnknownProfileWorker` (does nothing)
   under an unknown one (ADR-0007).
 - `:grnetlab-key-protection-core` (ADR-0006): where wallet-core makes its keys (the rule), the
@@ -124,9 +128,11 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
   protection's first-start wait, ADR-0006, and the stop for an unknown stored profile,
   ADR-0007); the setup screen `GRNETLAB_SETUP` (the profiles and the card "About this wallet",
   with "Check again"); its Settings entry (`VariantSettingsInteractor`, hook H5, which replaces
-  upstream's `SettingsInteractor` binding); the blocking screen `GRNETLAB_PROFILE_BLOCKED` and
-  `VariantConfigUILogic`, which replaces upstream's `ConfigUILogic` binding so that a locked
-  wallet stays on that screen. Planned: switching profiles there (Phase 3).
+  upstream's `SettingsInteractor` binding); the blocking screen `GRNETLAB_PROFILE_BLOCKED`; the
+  switch step `GRNETLAB_PROFILE_SWITCH`, its confirmation sheet and `SwitchRoutes` (upstream's
+  PIN screen first, ADR-0008); and `VariantConfigUILogic`, which replaces upstream's
+  `ConfigUILogic` binding so that a locked wallet stays on the blocking screen and the switch
+  step, and makes the step a protected flow.
 
 Pilots, derived features and lab follow the same rule: a core part and, only if they touch
 upstream or wallet-core, an adapter part.
