@@ -74,6 +74,7 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 class UpstreamAdapterModuleTest {
     /** A phone without StrongBox: the rule keeps upstream's settings, and no check runs. */
@@ -226,6 +227,22 @@ class UpstreamAdapterModuleTest {
     /** The worker WorkManager gets for [name], asked as Koin's worker factory asks for it. */
     private fun Koin.workerFor(name: String): ListenableWorker =
         get(named(name)) { parametersOf(workerParameters) }
+
+    @Test
+    fun `a first start whose write fails runs with the default and logs the failure`() {
+        whenever(editor.commit()) doReturn false
+        val logController = mock<LogController>()
+        val koin = start(module { factory { logController } })
+
+        assertEquals(ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO), koin.get<ActiveProfile>())
+        val line = argumentCaptor<() -> String>()
+        verify(logController).w(line.capture())
+        assertEquals(
+            "grnetlab: a write of the profile file failed; the next start tries again: " +
+                "java.lang.IllegalStateException: grnetlab: the profile id upstream-demo was not saved",
+            line.firstValue(),
+        )
+    }
 
     @Test
     fun `under a known profile WorkManager gets upstream's own workers`() {
