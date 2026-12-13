@@ -77,7 +77,9 @@ class AndroidAppRestarterTest {
     fun `the process ends even when the app cannot be started again`() {
         registerLauncher()
         val refusing = object : ContextWrapper(application) {
-            override fun startActivity(intent: Intent) = throw ActivityNotFoundException("no launcher")
+            override fun startActivity(intent: Intent) {
+                throw ActivityNotFoundException("no launcher")
+            }
         }
         val restarter = AndroidAppRestarter(refusing, isForeground = { true }, exit = { exits++ })
 
