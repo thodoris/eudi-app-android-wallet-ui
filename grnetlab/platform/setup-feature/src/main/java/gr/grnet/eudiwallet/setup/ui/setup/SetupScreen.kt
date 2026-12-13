@@ -16,6 +16,7 @@
 
 package gr.grnet.eudiwallet.setup.ui.setup
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,6 +50,7 @@ import eu.europa.ec.uilogic.component.wrap.ButtonType
 import eu.europa.ec.uilogic.component.wrap.WrapButton
 import eu.europa.ec.uilogic.component.wrap.WrapCard
 import gr.grnet.eudiwallet.setup.R
+import gr.grnet.eudiwallet.setup.ui.profileswitch.ProfileSwitchSheet
 import gr.grnet.eudiwallet.setup.ui.setup.model.AboutWalletUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
 
@@ -85,8 +87,17 @@ fun SetupScreen(
         viewModel.effect.collect { effect ->
             when (effect) {
                 Effect.Navigation.Pop -> navController.popBackStack()
+                is Effect.Navigation.SwitchScreen -> navController.navigate(effect.route)
             }
         }
+    }
+
+    state.switchTarget?.let { target ->
+        ProfileSwitchSheet(
+            profileName = target.name,
+            onConfirm = { viewModel.setEvent(Event.SwitchConfirmed) },
+            onDismiss = { viewModel.setEvent(Event.SwitchDismissed) },
+        )
     }
 
     OncePerViewModelEffect(viewModel) {
@@ -116,7 +127,9 @@ private fun Content(
             text = stringResource(R.string.grnetlab_setup_profiles),
         )
         WrapCard(modifier = Modifier.fillMaxWidth()) {
-            state.profiles.forEach { profile -> ProfileRow(profile) }
+            state.profiles.forEach { profile ->
+                ProfileRow(profile, onSelect = { onEventSend(Event.ProfileSelected(profile)) })
+            }
         }
         state.about?.let { about ->
             SectionTitle(
@@ -132,11 +145,13 @@ private fun Content(
     }
 }
 
+/** A profile of this build; selecting another than the active one asks to switch to it. */
 @Composable
-private fun ProfileRow(profile: ProfileUi) {
+internal fun ProfileRow(profile: ProfileUi, onSelect: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(enabled = !profile.isActive, onClick = onSelect)
             .padding(SPACING_MEDIUM.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,

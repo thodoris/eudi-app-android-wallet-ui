@@ -20,18 +20,32 @@ import android.content.SharedPreferences
 import gr.grnet.eudiwallet.profile.ProfileStorage
 
 /**
- * The active profile's id in its own SharedPreferences file, read without a coroutine before the
- * wallet starts. [write] uses commit(), not apply(), and fails if the id did not reach the disk.
+ * The active profile's id and a switch's pending mark in their own SharedPreferences file, read
+ * without a coroutine before the wallet starts. Upstream's reset clears only upstream's own
+ * preferences, so both survive it. Every write uses commit(), not apply(), and fails if it did
+ * not reach the disk.
  */
 class ProfileStorageImpl(private val preferences: SharedPreferences) : ProfileStorage {
     override fun read(): String? = preferences.getString(KEY, null)
 
-    override fun write(id: String) {
-        check(preferences.edit().putString(KEY, id).commit()) { "grnetlab: the profile id $id was not saved" }
+    override fun write(id: String) = commit("the profile id $id") { putString(KEY, id) }
+
+    override fun readPendingSwitch(): String? = preferences.getString(PENDING_KEY, null)
+
+    override fun writePendingSwitch(id: String) = commit("the mark of the switch to $id") { putString(PENDING_KEY, id) }
+
+    override fun completeSwitch(id: String) =
+        commit("the profile id $id, after the switch") { putString(KEY, id).remove(PENDING_KEY) }
+
+    override fun clearPendingSwitch() = commit("the removal of the switch's mark") { remove(PENDING_KEY) }
+
+    private fun commit(what: String, change: SharedPreferences.Editor.() -> SharedPreferences.Editor) {
+        check(preferences.edit().change().commit()) { "grnetlab: $what was not saved" }
     }
 
     companion object {
         const val FILE = "grnetlab_profile"
         const val KEY = "active_profile"
+        const val PENDING_KEY = "pending_switch"
     }
 }
