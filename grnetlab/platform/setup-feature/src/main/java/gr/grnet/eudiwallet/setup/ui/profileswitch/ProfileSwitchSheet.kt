@@ -16,6 +16,7 @@
 
 package gr.grnet.eudiwallet.setup.ui.profileswitch
 
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -30,6 +31,7 @@ import gr.grnet.eudiwallet.setup.R
  * Asks the user to confirm the switch to [profileName] and says what it deletes, as upstream's
  * reset sheet does (SettingsScreen's ResetWalletSheetContent).
  */
+@OptIn(ExperimentalMaterial3Api::class) // upstream's sheet state is Material3's experimental SheetState
 @Composable
 fun ProfileSwitchSheet(
     profileName: String,
