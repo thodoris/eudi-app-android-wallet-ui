@@ -40,6 +40,14 @@
     <string name="grnetlab_profile_blocked_text">This wallet was set up with the profile \"%1$s\", which this build of the app does not have. Install a build that has it: the wallet and its documents stay as they are until then.</string>
     <string name="grnetlab_profile_blocked_close">Close</string>
 
+    <string name="grnetlab_profile_blocked_switch">Or switch to a profile of this build. The switch deletes the wallet\'s documents, PIN and settings.</string>
+
+    <string name="grnetlab_switch_sheet_title">Switch to \"%1$s\"?</string>
+    <string name="grnetlab_switch_sheet_message">The switch deletes the documents in this wallet, its PIN and its settings, then starts the app again with the profile \"%1$s\". You set up the wallet again afterwards.</string>
+    <string name="grnetlab_switch_sheet_confirm">Delete and switch</string>
+    <string name="grnetlab_switch_sheet_cancel">Cancel</string>
+    <string name="grnetlab_switch_pin_biometrics">Confirm with your biometrics or PIN to switch the profile.</string>
+    <string name="grnetlab_switch_pin">Enter your PIN to switch the profile.</string>
     <string name="grnetlab_switch_title">Switching profile</string>
     <string name="grnetlab_switch_subtitle">The wallet is reset and starts again with the new profile.</string>
     <string name="grnetlab_switch_refused_not_allowed">This profile cannot be selected.</string>

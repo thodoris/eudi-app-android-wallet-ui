@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
 import eu.europa.ec.uilogic.component.content.ContentScreen
 import eu.europa.ec.uilogic.component.content.ContentTitle
 import eu.europa.ec.uilogic.component.content.ScreenNavigateAction
@@ -37,16 +41,22 @@ import eu.europa.ec.uilogic.component.utils.SPACING_MEDIUM
 import eu.europa.ec.uilogic.component.wrap.ButtonConfig
 import eu.europa.ec.uilogic.component.wrap.ButtonType
 import eu.europa.ec.uilogic.component.wrap.WrapButton
+import eu.europa.ec.uilogic.component.wrap.WrapCard
 import eu.europa.ec.uilogic.extension.finish
 import gr.grnet.eudiwallet.setup.R
+import gr.grnet.eudiwallet.setup.ui.profileswitch.ProfileSwitchSheet
+import gr.grnet.eudiwallet.setup.ui.setup.ProfileRow
 
 /**
  * Shown instead of login, so a locked wallet stays here (our ConfigUILogic counts it as a login
  * screen). Links that arrive are kept as upstream keeps them before login, and nothing here
- * opens them.
+ * opens them. Its ways out: close the app, or switch to a profile of this build.
  */
 @Composable
-fun ProfileBlockedScreen(viewModel: ProfileBlockedViewModel) {
+fun ProfileBlockedScreen(
+    navController: NavController,
+    viewModel: ProfileBlockedViewModel,
+) {
     val state: State by viewModel.viewState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
@@ -57,7 +67,8 @@ fun ProfileBlockedScreen(viewModel: ProfileBlockedViewModel) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .padding(paddingValues)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(SPACING_MEDIUM.dp),
         ) {
             ContentTitle(
@@ -74,13 +85,31 @@ fun ProfileBlockedScreen(viewModel: ProfileBlockedViewModel) {
             ) {
                 Text(text = stringResource(R.string.grnetlab_profile_blocked_close))
             }
+            Text(
+                text = stringResource(R.string.grnetlab_profile_blocked_switch),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            WrapCard(modifier = Modifier.fillMaxWidth()) {
+                state.profiles.forEach { profile ->
+                    ProfileRow(profile, onSelect = { viewModel.setEvent(Event.ProfileSelected(profile)) })
+                }
+            }
         }
+    }
+
+    state.switchTarget?.let { target ->
+        ProfileSwitchSheet(
+            profileName = target.name,
+            onConfirm = { viewModel.setEvent(Event.SwitchConfirmed) },
+            onDismiss = { viewModel.setEvent(Event.SwitchDismissed) },
+        )
     }
 
     LaunchedEffect(Unit) {
         viewModel.effect.collect { effect ->
             when (effect) {
                 Effect.Navigation.Finish -> context.finish()
+                is Effect.Navigation.SwitchScreen -> navController.navigate(effect.route)
             }
         }
     }

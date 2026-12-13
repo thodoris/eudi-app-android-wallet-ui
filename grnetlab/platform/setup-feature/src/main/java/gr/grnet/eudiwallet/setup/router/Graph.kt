@@ -40,7 +40,7 @@ fun NavGraphBuilder.grnetlabSetupGraph(navController: NavController) {
             SetupScreen(navController, koinViewModel())
         }
         composable(route = GrnetlabScreens.ProfileBlocked.screenRoute) {
-            ProfileBlockedScreen(koinViewModel())
+            ProfileBlockedScreen(navController, koinViewModel())
         }
         composable(
             route = GrnetlabScreens.ProfileSwitch.screenRoute,

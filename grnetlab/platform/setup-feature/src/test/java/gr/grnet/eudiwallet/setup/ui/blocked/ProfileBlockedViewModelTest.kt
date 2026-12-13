@@ -21,10 +21,12 @@ import eu.europa.ec.testlogic.extension.runFlowTest
 import eu.europa.ec.testlogic.extension.runTest
 import eu.europa.ec.testlogic.rule.CoroutineTestRule
 import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractor
+import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -63,7 +65,44 @@ class ProfileBlockedViewModelTest {
         }
     }
 
+    @Test
+    fun `the screen lists the profiles of this build`() {
+        assertEquals(PROFILES, viewModel.viewState.value.profiles)
+    }
+
+    @Test
+    fun `a selected profile asks to confirm its switch, which leads into it`() = coroutineRule.runTest {
+        viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
+        assertEquals(PROFILES[1], viewModel.viewState.value.switchTarget)
+
+        viewModel.effect.runFlowTest {
+            viewModel.handleEvents(Event.SwitchConfirmed)
+
+            assertEquals(Effect.Navigation.SwitchScreen("switch route to upstream-dev"), awaitItem())
+        }
+        assertNull(viewModel.viewState.value.switchTarget)
+    }
+
+    @Test
+    fun `a dismissed sheet switches nothing`() {
+        viewModel.handleEvents(Event.ProfileSelected(PROFILES[0]))
+        viewModel.handleEvents(Event.SwitchDismissed)
+
+        assertNull(viewModel.viewState.value.switchTarget)
+    }
+
     private class StoredProfile(private val id: String) : ProfileBlockedInteractor {
         override fun getStoredProfileId(): String = id
+
+        override fun getProfiles(): List<ProfileUi> = PROFILES
+
+        override suspend fun getSwitchRoute(profileId: String): String = "switch route to $profileId"
+    }
+
+    private companion object {
+        val PROFILES = listOf(
+            ProfileUi(id = "upstream-demo", name = "Upstream demo", isActive = false),
+            ProfileUi(id = "upstream-dev", name = "Upstream dev", isActive = false),
+        )
     }
 }

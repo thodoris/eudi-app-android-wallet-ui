@@ -31,6 +31,7 @@ import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
+import gr.grnet.eudiwallet.setup.interactor.SwitchRoutes
 import gr.grnet.eudiwallet.setup.interactor.VariantSettingsInteractor
 import gr.grnet.eudiwallet.setup.ui.blocked.ProfileBlockedViewModel
 import gr.grnet.eudiwallet.setup.ui.profileswitch.ProfileSwitchViewModel
@@ -64,6 +65,7 @@ val setupFeatureModule = module {
             strongBoxCheck = get(),
             resourceProvider = get(),
             logController = get(),
+            switchRoutes = get(),
         )
     }
     factory<SettingsInteractor> {
@@ -72,7 +74,10 @@ val setupFeatureModule = module {
             resourceProvider = get(),
         )
     }
-    factory<ProfileBlockedInteractor> { ProfileBlockedInteractorImpl(active = get()) }
+    factory { SwitchRoutes(pinStorageController = get(), uiSerializer = get(), resourceProvider = get()) }
+    factory<ProfileBlockedInteractor> {
+        ProfileBlockedInteractorImpl(active = get(), profiles = BuiltInProfiles.ALL, switchRoutes = get())
+    }
     factory<ProfileSwitchInteractor> { ProfileSwitchInteractorImpl(switcher = get(), resourceProvider = get()) }
     viewModelOf(::SetupViewModel)
     viewModelOf(::ProfileBlockedViewModel)
