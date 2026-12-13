@@ -27,20 +27,26 @@ import gr.grnet.eudiwallet.profile.ProfileId
 import gr.grnet.eudiwallet.profile.ProfileStore
 import gr.grnet.eudiwallet.profile.ProfileSwitchRule
 import gr.grnet.eudiwallet.profile.SwitchCheck
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.cancellation.CancellationException
 
 /** How a switch ended, as far as its caller sees it. */
 sealed interface SwitchOutcome {
     /** The new profile is saved and the app restarts: this process ends. */
     data object Restarting : SwitchOutcome
 
-    /** Nothing was done. */
-    data class Refused(val reason: Reason) : SwitchOutcome {
+    /**
+     * Nothing was done. [closeEndsProcess]: a write failed earlier in this process, so its memory
+     * may differ from the disk ([Failed.Stage]); leaving the step must end the process.
+     */
+    data class Refused(val reason: Reason, val closeEndsProcess: Boolean = false) : SwitchOutcome {
         enum class Reason {
             /** The switch rules refuse the target (ProfileSwitchRule). */
             NOT_ALLOWED,
@@ -56,8 +62,17 @@ sealed interface SwitchOutcome {
         }
     }
 
-    /** A step failed; [stage] says where, and so what the wallet's state is. */
-    data class Failed(val stage: Stage, val message: String) : SwitchOutcome {
+    /**
+     * A step failed; [stage] says where, and so what the wallet's state is. [canRetry] and
+     * [closeEndsProcess] are the stage's, unless a write failed earlier in this process: then
+     * no Retry, and leaving the step ends the process.
+     */
+    data class Failed(
+        val stage: Stage,
+        val message: String,
+        val canRetry: Boolean = stage.canRetry,
+        val closeEndsProcess: Boolean = stage.closeEndsProcess,
+    ) : SwitchOutcome {
         /**
          * [canRetry]: running the switch again in this process can help. [closeEndsProcess]: the
          * disk holds what the next start needs (the mark, or the new profile), which this process
@@ -83,7 +98,11 @@ sealed interface SwitchOutcome {
             /** The wallet was reset but the new profile not saved: the next start finishes it. */
             AFTER_RESET(canRetry = false, closeEndsProcess = true),
 
-            /** The new profile is saved but the app could not restart: the next start uses it. */
+            /**
+             * The new profile is saved but the app could not restart: the next start uses it. Only
+             * a restarter that returns reaches it: AndroidAppRestarter ends the process even when
+             * the start fails.
+             */
             RESTART(canRetry = false, closeEndsProcess = true),
         }
     }
@@ -108,6 +127,8 @@ interface ProfileSwitcher {
      * Finishes the pending switch without asking again: its PIN was given before its reset
      * started, and finishing only completes that confirmed reset. Upstream's reset runs again,
      * which upstream says is safe; when it fails the mark stays, since the switch is still due.
+     * A switch already running is joined. With no mark, the caller gets the outcome of this
+     * process's last switch, which removed it. Retry is offered only while the mark stays.
      */
     suspend fun finishPendingSwitch(): SwitchOutcome
 
@@ -121,7 +142,7 @@ interface ProfileSwitcher {
 /**
  * Decides whether and when a switch runs: the switch rules, the session and one switch at a
  * time; [steps] does the switch. [scope] lives as long as the app, so a switch outlives the
- * screen that started it.
+ * screen that started it. [restarter] is the app's one, which [steps] also uses.
  */
 class ProfileSwitcherImpl(
     private val active: ActiveProfile,
@@ -130,40 +151,64 @@ class ProfileSwitcherImpl(
     private val sessionController: SessionController,
     private val pinStorageController: PinStorageController,
     private val steps: SwitchSteps,
+    private val restarter: AppRestarter,
     private val scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ProfileSwitcher {
-    private class Running(val target: Profile, val switch: Deferred<SwitchOutcome>)
+    /** [finishing]: a caller finishing a pending switch waits for this one, so its mark must stay. */
+    private class Running(val target: Profile, val switch: Deferred<SwitchOutcome>, val finishing: AtomicBoolean)
 
     private val lock = Any()
     private var running: Running? = null
 
     override suspend fun pendingSwitch(): ProfileId? = withContext(dispatcher) { store.pendingSwitch()?.id }
 
-    override suspend fun switchTo(target: ProfileId): SwitchOutcome = when (val check = rule.check(active, target)) {
-        is SwitchCheck.Allowed -> start(check.target, guarded = pinStorageController.hasPin())
-        SwitchCheck.AlreadyActive, SwitchCheck.NotInThisBuild ->
-            SwitchOutcome.Refused(SwitchOutcome.Refused.Reason.NOT_ALLOWED)
-    }
-
-    override suspend fun finishPendingSwitch(): SwitchOutcome {
-        val profile = withContext(dispatcher) { store.pendingSwitch() }
-        return if (profile == null) {
-            SwitchOutcome.Refused(SwitchOutcome.Refused.Reason.NOTHING_PENDING)
-        } else {
-            startOnce(profile, finishing = true).awaitOrRefused()
+    override suspend fun switchTo(target: ProfileId): SwitchOutcome {
+        val outcome = when (val check = rule.check(active, target)) {
+            is SwitchCheck.Allowed -> runCatching { pinStorageController.hasPin() }
+                .onFailure { if (it is CancellationException) throw it }
+                .fold(
+                    onSuccess = { hasPin -> start(check.target, guarded = hasPin) },
+                    onFailure = { steps.failed(SwitchOutcome.Failed.Stage.BEFORE_RESET, check.target, it) },
+                )
+            SwitchCheck.AlreadyActive, SwitchCheck.NotInThisBuild ->
+                SwitchOutcome.Refused(SwitchOutcome.Refused.Reason.NOT_ALLOWED)
         }
+        return outcome.afterFailedWrites()
     }
 
-    override fun endProcess() = steps.endProcess()
+    override suspend fun finishPendingSwitch(): SwitchOutcome =
+        withContext(dispatcher) { finishOnce() }.await().forFinishingCaller().afterFailedWrites()
+
+    /**
+     * A finishing caller can only finish what a mark holds, so Retry helps it only while the mark
+     * stays (a failed reset that kept it). The switch's own screen keeps Retry, which starts the
+     * switch again.
+     */
+    private fun SwitchOutcome.forFinishingCaller(): SwitchOutcome =
+        if (this is SwitchOutcome.Failed && stage != SwitchOutcome.Failed.Stage.RESET_MARK_KEPT) {
+            copy(canRetry = false)
+        } else {
+            this
+        }
+
+    /** After a failed write the disk, not this process's memory, decides: see [SwitchOutcome.Failed]. */
+    private fun SwitchOutcome.afterFailedWrites(): SwitchOutcome = when {
+        !steps.writeFailed -> this
+        this is SwitchOutcome.Refused -> copy(closeEndsProcess = true)
+        this is SwitchOutcome.Failed -> copy(canRetry = false, closeEndsProcess = true)
+        else -> this
+    }
+
+    override fun endProcess() = restarter.end()
 
     /** With [guarded] (the wallet has a PIN), the switch starts only inside the session's unlocked check. */
     private suspend fun start(profile: Profile, guarded: Boolean): SwitchOutcome {
         var started: Deferred<SwitchOutcome>? = null
         val unlocked = if (guarded) {
-            sessionController.runIfUnlocked { started = startOnce(profile, finishing = false) }
+            sessionController.runIfUnlocked { started = startOnce(profile) }
         } else {
-            started = startOnce(profile, finishing = false)
+            started = startOnce(profile)
             true
         }
         return if (unlocked) started.awaitOrRefused() else SwitchOutcome.Refused(SwitchOutcome.Refused.Reason.LOCKED)
@@ -174,16 +219,52 @@ class ProfileSwitcherImpl(
 
     /**
      * The switch to [profile] in [scope]; while one runs, that one if it has the same target (a
-     * screen made again, or the start gate's route, waits for it), else null.
+     * screen made again waits for it), else null.
      */
-    private fun startOnce(profile: Profile, finishing: Boolean): Deferred<SwitchOutcome>? = synchronized(lock) {
+    private fun startOnce(profile: Profile): Deferred<SwitchOutcome>? = synchronized(lock) {
         val current = running
         when {
-            current == null || !current.switch.isActive ->
-                scope.async(dispatcher) { steps.run(profile, finishing) }.also { running = Running(profile, it) }
+            current == null || !current.switch.isActive -> startSwitch(profile, finishing = false)
             current.target.id == profile.id -> current.switch
             else -> null
         }
+    }
+
+    /**
+     * What a caller finishing a pending switch waits for, decided under the lock from one look at
+     * the running switch and then one read of the mark: the switch running, when the mark is its
+     * target or gone (its own failed reset may have removed it), which then keeps its mark if its
+     * reset fails; else the switch to the marked profile, started without asking again; else,
+     * with no mark, the outcome of this process's last switch, the one that removed the mark (as
+     * that switch's own screen shows); else nothing is due. The order matters: the running switch
+     * writes the mark outside the lock, and its writes come before it ends, so a mark read after
+     * the switch was seen ended reflects its last write, and no reset ever runs without a mark.
+     */
+    private fun finishOnce(): Deferred<SwitchOutcome> = synchronized(lock) {
+        val current = running
+        val active = current != null && current.switch.isActive
+        val pending = store.pendingSwitch()
+        when {
+            active ->
+                if (pending == null || pending.id == current.target.id) {
+                    current.switch.also { current.finishing.set(true) }
+                } else {
+                    CompletableDeferred(SwitchOutcome.Refused(SwitchOutcome.Refused.Reason.ALREADY_RUNNING))
+                }
+            pending != null -> startSwitch(pending, finishing = true)
+            current != null -> current.switch
+            else -> CompletableDeferred(SwitchOutcome.Refused(SwitchOutcome.Refused.Reason.NOTHING_PENDING))
+        }
+    }
+
+    /**
+     * Starts the switch to [profile] in [scope]; only under the lock. [finishing]: its mark is on
+     * the disk already, and stays if its reset fails.
+     */
+    private fun startSwitch(profile: Profile, finishing: Boolean): Deferred<SwitchOutcome> {
+        val keepMark = AtomicBoolean(finishing)
+        return scope.async(dispatcher) { steps.run(profile, markSaved = finishing, keepMark = keepMark::get) }
+            .also { running = Running(profile, it, keepMark) }
     }
 }
 
@@ -193,7 +274,8 @@ class ProfileSwitcherImpl(
  * [SwitchOutcome.Failed] whose stage says what the disk holds, so no failure escapes to the
  * caller or repeats at every start. [resetController]: upstream's reset, made when a switch runs,
  * as upstream's reset screen gets its own (upstream binds it as a factory; making it reaches the
- * wallet's database). [restarter] ends the process; nothing after it runs on a phone.
+ * wallet's database). [restarter] ends the process; nothing after it runs on a phone. One
+ * instance serves the app's switches: [writeFailed] holds for the rest of the process.
  */
 class SwitchSteps(
     private val store: ProfileStore,
@@ -201,19 +283,29 @@ class SwitchSteps(
     private val restarter: AppRestarter,
     private val logController: LogController,
 ) {
-    /** The first step that fails, or the restart. [finishing]: the switch a process left unfinished. */
-    suspend fun run(profile: Profile, finishing: Boolean): SwitchOutcome =
-        mark(profile)
-            ?: reset(profile, finishing)
+    /**
+     * A write to the store failed in this process: SharedPreferences changes its memory before it
+     * writes, so from here on this process may not see what the disk holds.
+     */
+    @Volatile
+    var writeFailed = false
+        private set
+
+    /**
+     * The first step that fails, or the restart. [markSaved]: the switch a process left
+     * unfinished, whose mark is on the disk already. [keepMark]: whether a failed reset keeps the
+     * mark, read when it fails (a caller finishing the switch may join it while it runs).
+     */
+    suspend fun run(profile: Profile, markSaved: Boolean, keepMark: () -> Boolean): SwitchOutcome =
+        (if (markSaved) null else mark(profile))
+            ?: reset(profile, keepMark)
             ?: save(profile)
             ?: restart(profile)
 
-    fun endProcess() = restarter.end()
-
     /** A mark that could not be saved may still be in memory: it is removed again, once. */
     private fun mark(profile: Profile): SwitchOutcome.Failed? =
-        runCatching { store.markSwitch(profile) }.exceptionOrNull()?.let { error ->
-            runCatching { store.clearSwitchMark() }
+        write { store.markSwitch(profile) }.exceptionOrNull()?.let { error ->
+            write { store.clearSwitchMark() }
             failed(SwitchOutcome.Failed.Stage.BEFORE_RESET, profile, error)
         }
 
@@ -222,18 +314,19 @@ class SwitchSteps(
      * was deleted), the mark goes and the stored profile stays, unless the switch is being
      * finished: then the switch is still due, and the mark stays for the next start.
      */
-    private suspend fun reset(profile: Profile, finishing: Boolean): SwitchOutcome.Failed? {
+    private suspend fun reset(profile: Profile, keepMark: () -> Boolean): SwitchOutcome.Failed? {
         val result = runCatching { resetController().resetWallet() }
+            .onFailure { if (it is CancellationException) throw it }
         val failure = result.exceptionOrNull()
             ?: (result.getOrNull() as? ResetWalletPartialState.Failure)?.let { ResetFailure(it.errorMessage) }
             ?: return null
-        val markGone = !finishing && runCatching { store.clearSwitchMark() }.isSuccess
+        val markGone = !keepMark() && write { store.clearSwitchMark() }.isSuccess
         val stage = if (markGone) SwitchOutcome.Failed.Stage.RESET else SwitchOutcome.Failed.Stage.RESET_MARK_KEPT
         return failed(stage, profile, failure)
     }
 
     private fun save(profile: Profile): SwitchOutcome.Failed? =
-        runCatching { store.completeSwitch(profile) }.exceptionOrNull()?.let {
+        write { store.completeSwitch(profile) }.exceptionOrNull()?.let {
             failed(SwitchOutcome.Failed.Stage.AFTER_RESET, profile, it)
         }
 
@@ -245,7 +338,9 @@ class SwitchSteps(
         )
     }
 
-    private fun failed(stage: SwitchOutcome.Failed.Stage, profile: Profile, error: Throwable): SwitchOutcome.Failed {
+    private fun write(change: () -> Unit): Result<Unit> = runCatching(change).onFailure { writeFailed = true }
+
+    internal fun failed(stage: SwitchOutcome.Failed.Stage, profile: Profile, error: Throwable): SwitchOutcome.Failed {
         val detail = if (error is ResetFailure) error.message else error.stackTraceToString()
         logController.e { "grnetlab: the switch to the profile ${profile.id.value} failed ($stage): $detail" }
         val message = if (error is ResetFailure) error.message else "${error::class.simpleName}: ${error.message}"
