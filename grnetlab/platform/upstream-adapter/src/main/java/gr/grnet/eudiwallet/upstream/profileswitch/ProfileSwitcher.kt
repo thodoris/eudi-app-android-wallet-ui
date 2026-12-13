@@ -27,6 +27,7 @@ import gr.grnet.eudiwallet.profile.ProfileId
 import gr.grnet.eudiwallet.profile.ProfileStore
 import gr.grnet.eudiwallet.profile.ProfileSwitchRule
 import gr.grnet.eudiwallet.profile.SwitchCheck
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -178,7 +179,7 @@ class ProfileSwitcherImpl(
         val outcome = if (profile == null) {
             SwitchOutcome.Refused(SwitchOutcome.Refused.Reason.NOTHING_PENDING)
         } else {
-            startOnce(profile, finishing = true).awaitOrRefused()
+            withContext(dispatcher) { startOnce(profile, finishing = true) }.awaitOrRefused()
         }
         return outcome.afterFailedWrites()
     }
@@ -210,17 +211,23 @@ class ProfileSwitcherImpl(
 
     /**
      * The switch to [profile] in [scope]; while one runs, that one if it has the same target (a
-     * screen made again, or the start gate's route, waits for it), else null.
+     * screen made again, or the start gate's route, waits for it), else null. A caller [finishing]
+     * a pending switch read its mark before; a switch that ended since may have removed it (a
+     * failed reset), so with none running the mark is read again here, under the lock.
      */
     private fun startOnce(profile: Profile, finishing: Boolean): Deferred<SwitchOutcome>? = synchronized(lock) {
         val current = running
+        val idle = current == null || !current.switch.isActive
         when {
-            current == null || !current.switch.isActive -> {
+            idle && finishing && store.pendingSwitch()?.id != profile.id ->
+                CompletableDeferred(SwitchOutcome.Refused(SwitchOutcome.Refused.Reason.NOTHING_PENDING))
+            idle -> {
                 val keepMark = AtomicBoolean(finishing)
                 scope.async(dispatcher) { steps.run(profile, markSaved = finishing, keepMark = keepMark::get) }
                     .also { running = Running(profile, it, keepMark) }
             }
-            current.target.id == profile.id -> current.switch.also { if (finishing) current.finishing.set(true) }
+            current != null && current.target.id == profile.id ->
+                current.switch.also { if (finishing) current.finishing.set(true) }
             else -> null
         }
     }
@@ -232,7 +239,8 @@ class ProfileSwitcherImpl(
  * [SwitchOutcome.Failed] whose stage says what the disk holds, so no failure escapes to the
  * caller or repeats at every start. [resetController]: upstream's reset, made when a switch runs,
  * as upstream's reset screen gets its own (upstream binds it as a factory; making it reaches the
- * wallet's database). [restarter] ends the process; nothing after it runs on a phone.
+ * wallet's database). [restarter] ends the process; nothing after it runs on a phone. One
+ * instance serves the app's switches: [writeFailed] holds for the rest of the process.
  */
 class SwitchSteps(
     private val store: ProfileStore,
