@@ -16,7 +16,7 @@
   -->
 
 <!-- grnetlab: replaces upstream's resource of this name in our flavour (the headers). Neutral
-     until the real logo (I4); the text is Roboto's outlines, in ?colorOnSurface. -->
+     until the real logo is settled; the text is Roboto's outlines, in ?colorOnSurface. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:name="grnetlab_logo"
     android:width="161dp"
     android:height="52dp"
