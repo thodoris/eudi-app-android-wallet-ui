@@ -16,7 +16,7 @@
   -->
 
 <!-- grnetlab: replaces upstream's launcher icon of this name in our flavour (minSdk 29, so this
-     adaptive icon is the one every phone shows). Neutral until the real logo (I4); the
+     adaptive icon is the one every phone shows). Neutral until the real logo is settled; the
      monochrome layer is for Android 13+ themed icons, which upstream's icon lacks. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/grnetlab_ic_launcher_background" />
