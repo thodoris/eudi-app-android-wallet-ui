@@ -14,9 +14,9 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   marked hooks in upstream's wallet code let our flavour add its own Koin modules (H3),
   navigation graphs (H4) and a Settings entry (H5).
 - Its own flavour `grnetlab` (app ID `gr.grnet.eudiwallet.lab`, name "GRNET Wallet Lab", its own
-  neutral icon and logos until a real logo is chosen) installs beside the official app and behaves
-  like upstream's `demo` flavour: its default profile, "Upstream demo", passes every setting of
-  upstream's configuration through. A second profile, "Upstream dev", uses upstream's dev servers
+  neutral icon and logos until the real logo is settled) installs beside the official app and
+  behaves like upstream's `demo` flavour: its default profile, "Upstream demo", passes every setting
+  of upstream's configuration through. A second profile, "Upstream dev", uses upstream's dev servers
   instead (the issuers, the wallet provider and the signing service of upstream's `dev` flavour).
   Both apps handle the same links (`openid4vp://`, `openid-credential-offer://`, the issuer's return
   link), so with both installed Android asks which app opens one. Where it works differently: it
@@ -44,17 +44,17 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   (StrongBox or the TEE, and why). On a phone that declares StrongBox, "Check again" repeats the
   StrongBox check. A new result applies to the issuers' DPoP keys from the next document issued and
   to the documents' keys from the next start of the app; the result and its reason go to the app's
-  log (Settings, "Retrieve logs", in builds that keep a log).
+  log (Settings, "Retrieve logs", in builds that keep a log). Logs exported from our flavour keep
+  upstream's name, "EUDI Wallet DEMO-...".
 - **Greek** (our flavour only): Android 13 and later offers English and Greek for the app
   (Android Settings, Apps, the wallet, Language). Greek covers our screens ("Wallet setup", the
   profile switch, "This app cannot open this wallet"); upstream's screens, upstream's line on
   the switch's PIN screen, an error's own message and the profiles' names stay English. On
   Android 10 to 12, Greek shows only when the phone's language is Greek
   ([ADR-0009](../grnetlab/docs/adr/0009-our-identity.md)).
-- **The Trust Mark** on the first start and under "About EUDI Wallet" is upstream's demo
-  content, unchanged. Its claim that the app is certified does not hold for this wallet,
-  which is not certified. Logs exported from our flavour keep upstream's name, "EUDI Wallet
-  DEMO-...".
+- **The Trust Mark** on the first start and under "About EUDI Wallet" is upstream's demo content,
+  unchanged. Its claim that the app is certified does not hold for this wallet, which is not
+  certified.
 - **"This app cannot open this wallet"** (our flavour only): the wallet was set up with a
   profile this build does not have, for example when an older build is installed over a newer
   one. The app stops at that screen and its background work does nothing, so no profile's
