@@ -18,6 +18,7 @@ package gr.grnet.eudiwallet.app
 
 import android.app.Application
 import android.content.res.Resources
+import android.content.res.XmlResourceParser
 import android.util.TypedValue
 import eu.europa.ec.uilogic.component.AppIcons
 import eu.europa.ec.uilogic.component.IconDataUi
@@ -251,7 +252,7 @@ private object MergedResources {
         runCatching { TypedValue().also { resources.getValue(id, it, true) }.string?.toString() }.getOrNull()
             ?: "a file the test could not name"
 
-    private fun elements(resources: Resources, id: Int, visit: (XmlPullParser) -> Unit) {
+    private fun elements(resources: Resources, id: Int, visit: (XmlResourceParser) -> Unit) {
         val xml = runCatching { resources.getXml(id) }.getOrElse { error ->
             val file = fileOf(resources, id)
             val message = "${nameOf(resources, id)} resolves to $file, not an XML file of ours; $SAME_FOLDER"
