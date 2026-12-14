@@ -44,7 +44,8 @@ import gr.grnet.eudiwallet.setup.R as SetupR
  * list that must hold Greek), and every scan of folders first checks that it found any.
  * Limits: the art itself, a launcher's mask or tint, a resource folder for a newer Android than
  * the test runs, and a new upstream screen that draws another resource are not seen here; the
- * phone check covers them, and Android's "App languages" list.
+ * phone check covers them, and Android's "App languages" list. The source checks read only
+ * `values-<two letters>[-r<REGION>]` and `values-b+<tag>` folders (see [OurSources.languageOf]).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -207,6 +208,9 @@ private const val ANDROID = "http://schemas.android.com/apk/res/android"
 private const val OUR_PREFIX = "grnetlab_"
 private const val OUR_FLAVOUR_RES = "app/src/grnetlab/res"
 private val UPSTREAM_RES = listOf("resources-logic/src/main/res", "resources-logic/src/demo/res")
+
+/** Areas of our modules and their depth below `grnetlab/<area>`, as the settings script has them. */
+private val MODULE_AREAS = listOf("platform" to 1, "pilots" to 2, "derived" to 2, "lab" to 2)
 private val PLACEHOLDER = Regex("""%(\d+\$)?[sd]""")
 private val LANGUAGE_FOLDER = Regex("""values-([a-z]{2})(?:-r([A-Z]{2}))?""")
 private val BCP47_FOLDER = Regex("""values-b\+([A-Za-z0-9+]+)""")
@@ -276,14 +280,21 @@ private object OurSources {
             ?: error("the repository's root was not found above $start")
     }
 
-    /** Our modules' resource folders: `src/main/res` under grnetlab/, and our flavour's. */
+    /**
+     * Our modules' `src/main/res` folders, and our flavour's. The modules are found as the
+     * settings script (`grnetlab/gradle/settings.gradle.kts`) finds them, by ADR-0004's
+     * folders: `grnetlab/platform/<name>` and `grnetlab/<area>/<unit>/<name>` holding a
+     * `build.gradle.kts`. Nothing else under `grnetlab/` is read.
+     */
     fun resourceFolders(): List<File> {
-        val notes = File(repository, "grnetlab/notes")
-        val modules = File(repository, "grnetlab").walkTopDown()
-            .onEnter { it != notes && it.name != "build" }
-            .filter { it.isDirectory && it.name == "res" && it.parentFile?.name == "main" }
-        val all = modules + File(repository, OUR_FLAVOUR_RES)
-        return all.filter { File(it, "values").isDirectory }.toList()
+        val modules = MODULE_AREAS.flatMap { (area, depth) ->
+            val folders = (1..depth).fold(listOf(File(repository, "grnetlab/$area"))) { level, _ ->
+                level.flatMap { it.listFiles { file: File -> file.isDirectory }?.sorted().orEmpty() }
+            }
+            folders.filter { File(it, "build.gradle.kts").isFile }
+        }
+        val all = modules.map { File(it, "src/main/res") } + File(repository, OUR_FLAVOUR_RES)
+        return all.filter { File(it, "values").isDirectory }
     }
 
     /** Type and name of each resource file in our flavour that is not ours by name. */
@@ -321,7 +332,11 @@ private object OurSources {
     fun placeholdersIn(text: String): List<String> =
         PLACEHOLDER.findAll(text).map { it.value }.sorted().toList()
 
-    /** The language of a `values-<lang>` folder (`el`, `el-GR`, `b+sr+Latn`), or null for others. */
+    /**
+     * The language of a `values-<lang>` folder (`el`, `el-GR`, `b+sr+Latn`), or null for others,
+     * including a folder with more qualifiers (`values-el-night`) or a three-letter language
+     * (`values-fil`), which the checks above then do not see.
+     */
     fun languageOf(folder: File): String? {
         val language = LANGUAGE_FOLDER.matchEntire(folder.name)?.let { match ->
             val (code, region) = match.destructured
