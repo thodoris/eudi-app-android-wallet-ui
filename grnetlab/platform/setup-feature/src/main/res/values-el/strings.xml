@@ -28,13 +28,13 @@
     <string name="grnetlab_setup_about_profile">Προφίλ</string>
     <string name="grnetlab_setup_about_issuers">Εκδότες</string>
     <string name="grnetlab_setup_about_wallet_provider">Πάροχος πορτοφολιού</string>
-    <string name="grnetlab_setup_about_new_keys">Πού δημιουργούνται τα νέα κλειδιά</string>
+    <string name="grnetlab_setup_about_new_keys">Θέση νέων κλειδιών</string>
     <string name="grnetlab_setup_keys_strongbox">StrongBox</string>
     <string name="grnetlab_setup_keys_strongbox_inconclusive">StrongBox, όπως στην εφαρμογή αναφοράς: ο έλεγχος δεν μπόρεσε να κρίνει αν το StrongBox λειτουργεί</string>
     <string name="grnetlab_setup_keys_tee_check_failed">Το TEE: το StrongBox απέτυχε στον έλεγχο</string>
     <string name="grnetlab_setup_keys_tee_not_checked_yet">Το TEE, μέχρι να ελεγχθεί το StrongBox</string>
     <string name="grnetlab_setup_keys_tee_no_strongbox">Το TEE: αυτό το τηλέφωνο δεν έχει StrongBox</string>
-    <string name="grnetlab_setup_keys_note">Ένα νέο αποτέλεσμα ισχύει για τα κλειδιά DPoP των εκδοτών από το επόμενο έγγραφο που θα εκδοθεί, και για τα κλειδιά των εγγράφων από την επόμενη εκκίνηση της εφαρμογής. Τα κλειδιά που δημιουργήθηκαν νωρίτερα μένουν εκεί όπου δημιουργήθηκαν. Το αποτέλεσμα του ελέγχου και η αιτία του γράφονται στο αρχείο καταγραφής της εφαρμογής.</string>
+    <string name="grnetlab_setup_keys_note">Ένα νέο αποτέλεσμα ισχύει για τα κλειδιά DPoP των εκδοτών από το επόμενο έγγραφο που θα εκδοθεί, και για τα κλειδιά των εγγράφων από την επόμενη εκκίνηση της εφαρμογής. Τα κλειδιά που δημιουργήθηκαν νωρίτερα μένουν εκεί όπου δημιουργήθηκαν. Το αποτέλεσμα του ελέγχου και η αιτιολογία του γράφονται στο αρχείο καταγραφής της εφαρμογής.</string>
     <string name="grnetlab_setup_keys_check_again">Νέος έλεγχος</string>
     <string name="grnetlab_setup_keys_checking">Έλεγχος του StrongBox…</string>
 
@@ -44,11 +44,11 @@
 
     <string name="grnetlab_profile_blocked_switch">Ή αλλάξτε σε ένα προφίλ αυτής της έκδοσης. Η αλλαγή διαγράφει τα έγγραφα, το PIN και τις ρυθμίσεις του πορτοφολιού.</string>
 
-    <string name="grnetlab_switch_sheet_title">Αλλαγή σε «%1$s»;</string>
-    <string name="grnetlab_switch_sheet_message">Η αλλαγή διαγράφει τα έγγραφα αυτού του πορτοφολιού, το PIN και τις ρυθμίσεις του και μετά ξεκινά ξανά την εφαρμογή με το προφίλ «%1$s». Στη συνέχεια ρυθμίζετε ξανά το πορτοφόλι.</string>
+    <string name="grnetlab_switch_sheet_title">Αλλαγή στο προφίλ «%1$s»;</string>
+    <string name="grnetlab_switch_sheet_message">Η αλλαγή διαγράφει τα έγγραφα αυτού του πορτοφολιού, το PIN και τις ρυθμίσεις του, και μετά ξεκινά ξανά την εφαρμογή με το προφίλ «%1$s». Στη συνέχεια θα ρυθμίσετε ξανά το πορτοφόλι.</string>
     <string name="grnetlab_switch_sheet_confirm">Διαγραφή και αλλαγή</string>
     <string name="grnetlab_switch_sheet_cancel">Ακύρωση</string>
-    <string name="grnetlab_switch_pin_biometrics">Επιβεβαιώστε με τα βιομετρικά σας στοιχεία ή με το PIN για να αλλάξετε το προφίλ.</string>
+    <string name="grnetlab_switch_pin_biometrics">Επιβεβαιώστε με τα βιομετρικά σας στοιχεία ή με το PIN σας για να αλλάξετε το προφίλ.</string>
     <string name="grnetlab_switch_pin">Εισαγάγετε το PIN σας για να αλλάξετε το προφίλ.</string>
     <string name="grnetlab_switch_title">Αλλαγή προφίλ</string>
     <string name="grnetlab_switch_subtitle">Το πορτοφόλι επαναφέρεται και ξεκινά ξανά με το νέο προφίλ.</string>
@@ -57,9 +57,9 @@
     <string name="grnetlab_switch_refused_already_running">Ήδη γίνεται αλλαγή σε άλλο προφίλ.</string>
     <string name="grnetlab_switch_refused_nothing_pending">Δεν υπάρχει αλλαγή προς ολοκλήρωση.</string>
     <string name="grnetlab_switch_failed_before_reset">Η αλλαγή δεν μπόρεσε να ξεκινήσει. Δεν άλλαξε τίποτα.</string>
-    <string name="grnetlab_switch_failed_reset">Δεν ήταν δυνατή η επαναφορά του πορτοφολιού, οπότε το προφίλ δεν άλλαξε. Μέρος του πορτοφολιού μπορεί να έχει ήδη διαγραφεί. Μπορείτε με ασφάλεια να κάνετε ξανά την αλλαγή.</string>
+    <string name="grnetlab_switch_failed_reset">Δεν ήταν δυνατή η επαναφορά του πορτοφολιού, οπότε το προφίλ δεν άλλαξε. Μέρος του πορτοφολιού μπορεί να έχει ήδη διαγραφεί. Μπορείτε να κάνετε ξανά την αλλαγή με ασφάλεια.</string>
     <string name="grnetlab_switch_failed_reset_mark_kept">Δεν ήταν δυνατή η επαναφορά του πορτοφολιού και η αλλαγή εκκρεμεί ακόμη. Το κλείσιμο αυτής της οθόνης κλείνει την εφαρμογή, η οποία θα προσπαθήσει ξανά την επόμενη φορά που θα ανοίξει.</string>
-    <string name="grnetlab_switch_failed_after_reset">Το πορτοφόλι επαναφέρθηκε, αλλά το νέο προφίλ δεν αποθηκεύτηκε. Κλείστε την εφαρμογή και ανοίξτε την ξανά για να ολοκληρωθεί η αλλαγή.</string>
+    <string name="grnetlab_switch_failed_after_reset">Το πορτοφόλι επαναφέρθηκε, αλλά δεν ήταν δυνατή η αποθήκευση του νέου προφίλ. Κλείστε την εφαρμογή και ανοίξτε την ξανά για να ολοκληρωθεί η αλλαγή.</string>
     <string name="grnetlab_switch_closes_app">Το κλείσιμο αυτής της οθόνης κλείνει την εφαρμογή. Ανοίξτε την ξανά για να συνεχίσετε.</string>
     <string name="grnetlab_switch_failed_restart">Το νέο προφίλ αποθηκεύτηκε, αλλά η εφαρμογή δεν μπόρεσε να ξεκινήσει ξανά. Κλείστε την εφαρμογή και ανοίξτε την ξανά.</string>
 </resources>
