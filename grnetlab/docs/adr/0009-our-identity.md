@@ -41,10 +41,12 @@ Read at upstream's tag 44 (`267e08b`), wallet-core 1.0.0 and ARF v3.0.0.
    locale config lists English and every language our sources translate (our manifest names
    it). `IdentitySourcesTest`, on our sources: every translation has every English name with
    the same placeholders; every resource of ours is named `grnetlab_*` unless our flavour
-   replaces one of upstream's; upstream still has every resource we replace. Each check is
-   seen failing: the first test reads another file of ours to show that each read gives
-   another answer, and `OurSourcesTest` runs each source check on folders made with the
-   mistake it is there for.
+   replaces one of upstream's; upstream still has every resource we replace. Every check
+   compares with a value a failed read cannot give. The manifest's, Greek's and the locale
+   config's checks compare with exact values of ours; the others are seen failing: the first
+   test reads other files to show that each read gives another answer and that the
+   configuration decides the file Android picks, and `OurSourcesTest` runs each source check
+   on folders made with the mistake it is there for.
 4. Upstream's Trust Mark stays as upstream has it, the welcome and "About EUDI Wallet" included
    (the maintainer's decision, 2026-12-13). The README says it is upstream's demo content and
    that this wallet is not certified.
@@ -56,7 +58,8 @@ Read at upstream's tag 44 (`267e08b`), wallet-core 1.0.0 and ARF v3.0.0.
   module's folder joins the test's list of upstream folders.
 - Not seen by the tests: the art itself, a launcher's mask or tint, a resource folder for a
   newer Android than the test runs (Robolectric, SDK 37), qualifiers it does not try
-  (orientation, screen width, layout direction), the name the manifest gives the round icon, a
+  (orientation, screen width, layout direction), night matching (assumed: no file of ours or
+  upstream's has a night qualifier), the name the manifest gives the round icon, a
   new upstream screen that draws another resource, and the "App languages" list itself (the
   test reads our manifest's source; the test library's manifest parser may not read
   `localeConfig`). The phone check sees them: the icon, themed too, the splash and header logos
