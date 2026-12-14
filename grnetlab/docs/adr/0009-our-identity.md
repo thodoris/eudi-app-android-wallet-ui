@@ -35,23 +35,32 @@ Read at upstream's tag 44 (`267e08b`), wallet-core 1.0.0 and ARF v3.0.0.
    `values-<lang>`. Our flavour's manifest names `res/xml/grnetlab_locales_config.xml`, which
    lists English and every language we translate. The app's name stays "GRNET Wallet Lab" in
    every language; upstream's screens stay English.
-3. `IdentityResourcesTest` (`app/src/testGrnetlab`) is the gate. On the merged app, in light
-   and dark and in English and Greek: the icons resolve to our layers, the logos to vectors
-   named `grnetlab_logo`, Greek changes our texts. From our sources: the locale config lists
-   every translated language and our manifest names it; every translation has every English
-   name with the same placeholders; upstream still has every resource we replace.
+3. Two tests in `app/src/testGrnetlab` are the gate. `IdentityResourcesTest`, on the merged
+   app, in light and dark, in English and Greek and at three densities: the icons resolve to
+   our layers, the logos to vectors named `grnetlab_logo`, Greek changes our texts, and the
+   locale config lists English and every language our sources translate (our manifest names
+   it). `IdentitySourcesTest`, on our sources: every translation has every English name with
+   the same placeholders; every resource of ours is named `grnetlab_*` unless our flavour
+   replaces one of upstream's; upstream still has every resource we replace. Each check is
+   seen failing: the first test reads another file of ours to show that each read gives
+   another answer, and `OurSourcesTest` runs each source check on folders made with the
+   mistake it is there for.
 4. Upstream's Trust Mark stays as upstream has it, the welcome and "About EUDI Wallet" included
    (the maintainer's decision, 2026-12-13). The README says it is upstream's demo content and
    that this wallet is not certified.
 
 ## Consequences
-- A port where upstream renames or moves its art fails `IdentityResourcesTest` with the name of
-  the resource; the fix is to rename or move our file.
-- Not seen by the test: the art itself, a launcher's mask or tint, a resource folder for a newer
-  Android than the test runs (Robolectric, SDK 37), a new upstream screen that draws another
-  resource, and the "App languages" list itself (the test reads our manifest's source; the test
-  library's manifest parser may not read `localeConfig`). The phone check sees them: the icon,
-  themed too, the splash and header logos in light and dark, and Greek in "App languages".
+- A port where upstream renames its art, or adds a file that fits a configuration better,
+  fails the tests, naming the file Android picks instead of ours; the fix is to rename our file
+  or put it in a folder of the same name. If upstream moves its file to another module, that
+  module's folder joins the test's list of upstream folders.
+- Not seen by the tests: the art itself, a launcher's mask or tint, a resource folder for a
+  newer Android than the test runs (Robolectric, SDK 37), qualifiers it does not try
+  (orientation, screen width, layout direction), the name the manifest gives the round icon, a
+  new upstream screen that draws another resource, and the "App languages" list itself (the
+  test reads our manifest's source; the test library's manifest parser may not read
+  `localeConfig`). The phone check sees them: the icon, themed too, the splash and header logos
+  in light and dark, and Greek in "App languages".
 - In Greek, these stay English: upstream's screens, upstream's line on the switch's PIN screen,
   an error's own message after our text, and the profiles' names (data). Android 10 to 12 has
   no "App languages": Greek shows there only when the phone's language is Greek.
