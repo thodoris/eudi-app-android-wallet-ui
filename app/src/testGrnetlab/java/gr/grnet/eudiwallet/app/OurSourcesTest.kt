@@ -73,7 +73,8 @@ class OurSourcesTest {
         write(
             values,
             "strings.xml",
-            """<resources><string name="b">B</string><color name="c">#000</color></resources>""",
+            """<resources><string name="b">B</string><string name="x" translatable="false">X</string>""" +
+                """<color name="c">#000</color></resources>""",
         )
         write(values, "notes.txt", strings("d" to "D"))
 
@@ -93,6 +94,8 @@ class OurSourcesTest {
         val alone = temporary.newFolder("alone")
         write(alone, "values/grnetlab_colors.xml", "<resources><color name=\"grnetlab_c\">#000</color></resources>")
         write(alone, "values-el/strings.xml", strings("e" to "E"))
+        val noEnglish = temporary.newFolder("noEnglish")
+        write(noEnglish, "values-el/strings.xml", strings("f" to "F"))
         val greek = File(wrong, "values-el")
 
         assertEquals(
@@ -102,8 +105,9 @@ class OurSourcesTest {
                 "$greek: not in English: [c]",
                 "$greek: a has the placeholders [%2\$s], English has [%1\$s]",
                 "${File(alone, "values-el")}: a translation without English texts beside it",
+                "${File(noEnglish, "values-el")}: a translation without English texts beside it",
             ),
-            ResourceMistakes.inTranslations(listOf(good, wrong, untranslated, alone)),
+            ResourceMistakes.inTranslations(listOf(good, wrong, untranslated, alone, noEnglish)),
         )
     }
 

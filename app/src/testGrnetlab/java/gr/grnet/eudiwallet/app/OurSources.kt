@@ -38,8 +38,8 @@ private val BCP47_FOLDER = Regex("""values-b\+([A-Za-z0-9+]+)""")
 /**
  * Reads our sources: where our resources are and what they hold. [ResourceMistakes] looks for
  * mistakes in them.
- * Limits: texts are the `<string>` elements of a folder's XML files (`<plurals>` and
- * `<string-array>` are not read), and a language is read only from
+ * Limits: texts are the translatable `<string>` elements of a folder's XML files (`<plurals>`
+ * and `<string-array>` are not read), and a language is read only from
  * `values-<two letters>[-r<REGION>]` and `values-b+<tag>` folders, so `values-el-night` or a
  * three-letter language (`values-fil`) is not seen.
  */
@@ -69,9 +69,9 @@ internal object OurSources {
             .map { File(it, "src/main/res") }
             .filter { it.isDirectory }
 
-    /** Our resource folders that hold values: our modules' and our flavour's. */
-    fun valuesFolders(root: File = repository): List<File> =
-        (moduleResourceFolders(root) + File(root, OUR_FLAVOUR_RES)).filter { File(it, "values").isDirectory }
+    /** Our resource folders: our modules' and our flavour's. */
+    fun resourceFolders(root: File = repository): List<File> =
+        (moduleResourceFolders(root) + File(root, OUR_FLAVOUR_RES)).filter { it.isDirectory }
 
     /** The `application` element of our flavour's manifest. */
     fun manifestApplication(root: File = repository): Element {
@@ -97,16 +97,15 @@ internal object OurSources {
     fun translationsIn(res: File): List<File> =
         res.listFiles().orEmpty().filter { languageOf(it) != null }.sorted()
 
-    /** The `<string>` elements of every XML file in [folder], by name. */
+    /** The `<string>` elements of every XML file in [folder], by name, but those marked `translatable="false"`. */
     fun stringsIn(folder: File): Map<String, String> {
         val files = folder.listFiles { file: File -> file.isFile && file.extension == "xml" }?.sorted().orEmpty()
         return files.flatMap { file ->
             val strings = parse(file).getElementsByTagName("string")
-            (0 until strings.length).map { index ->
-                val element = strings.item(index) as Element
-                element.getAttribute("name") to element.textContent
-            }
-        }.toMap()
+            (0 until strings.length).map { index -> strings.item(index) as Element }
+        }
+            .filter { it.getAttribute("translatable") != "false" }
+            .associate { it.getAttribute("name") to it.textContent }
     }
 
     /** The names of the resources a values file declares (the children of its `<resources>`). */

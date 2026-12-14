@@ -54,10 +54,10 @@ internal object ResourceMistakes {
      */
     fun unprefixed(moduleFolders: List<File>, flavour: File): List<String> {
         val files = moduleFolders.flatMap(OurSources::filesIn)
-            .filter { !isValues(it.parentFile) && !it.name.startsWith(OUR_PREFIX) }
+            .filter { !isValues(it) && !it.name.startsWith(OUR_PREFIX) }
             .map { "${it.path}: a file of ours whose name does not start with $OUR_PREFIX" }
         val names = (moduleFolders + flavour).flatMap(OurSources::filesIn)
-            .filter { isValues(it.parentFile) && it.extension == "xml" }
+            .filter { isValues(it) && it.extension == "xml" }
             .flatMap { file ->
                 OurSources.namesIn(file).filterNot { it.startsWith(OUR_PREFIX) }
                     .map { "${file.path}: $it does not start with $OUR_PREFIX" }
@@ -100,8 +100,9 @@ internal object ResourceMistakes {
     private fun resourcesIn(folders: List<File>): Set<Pair<String, String>> =
         folders.flatMap(OurSources::filesIn).map { typeOf(it) to it.nameWithoutExtension }.toSet()
 
-    private fun isValues(folder: File): Boolean = folder.name == "values" || folder.name.startsWith("values-")
+    /** Whether a resource file is in a values folder (`values`, `values-el`). */
+    private fun isValues(file: File): Boolean = typeOf(file) == "values"
 
-    /** A resource folder's type: `mipmap-anydpi-v26` is `mipmap`. */
-    private fun typeOf(file: File): String = file.parentFile.name.substringBefore('-')
+    /** A resource file's type, from its folder: `mipmap-anydpi-v26` is `mipmap`. */
+    private fun typeOf(file: File): String = file.parentFile?.name.orEmpty().substringBefore('-')
 }
