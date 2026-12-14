@@ -40,9 +40,12 @@ import gr.grnet.eudiwallet.setup.R as SetupR
  * offers Greek for our screens. The checks read the merged app as Android resolves it, in light
  * and dark, in English and Greek and at three densities, so a port that moves or renames
  * upstream's art fails here, naming the file Android picks instead of ours. Every check compares
- * with a value a failed read cannot give (an id of ours, a name of ours, a list that must hold
- * Greek); [eachReadTellsOurFilesFromOthers] shows each read giving another answer for another
- * file. `IdentitySourcesTest` checks our sources (translations, names, what we replace).
+ * with a value a failed read cannot give: an id, a name or a text of ours, or a list that must
+ * hold Greek. The manifest's, Greek's and the locale config's checks compare with such exact
+ * values; [eachReadTellsOurFilesFromOthers] shows the other reads giving another answer for
+ * another file, and the configuration deciding the file Android picks. Night matching is
+ * assumed, not seen: no file of ours or upstream's has a night qualifier.
+ * `IdentitySourcesTest` checks our sources (translations, names, what we replace).
  * Limits: the art itself, a launcher's mask or tint, a resource folder for a newer Android than
  * the test runs, qualifiers it does not try (orientation, screen width, layout direction), the
  * name the manifest gives the round icon, and a new upstream screen that draws another resource
@@ -113,6 +116,12 @@ class IdentityResourcesTest {
 
     @Test
     fun eachReadTellsOurFilesFromOthers() {
+        // Upstream's raster foreground comes in five density folders and stays in the merged app.
+        forEachConfiguration { resources, configuration ->
+            val density = configuration.split('-').firstOrNull { it.endsWith("dpi") } ?: DEFAULT_DENSITY
+            val file = MergedResources.fileOf(resources, UpstreamR.mipmap.ic_launcher_foreground)
+            assertTrue("in $configuration Android picks $file, not the $density one", "mipmap-$density" in file)
+        }
         val resources = RuntimeEnvironment.getApplication().resources
         // Our launcher's foreground: a vector without a name, with fixed fills, not an adaptive icon.
         val other = AppR.drawable.grnetlab_ic_launcher_foreground
@@ -141,7 +150,7 @@ class IdentityResourcesTest {
 
     @Test
     fun theLocaleConfigOffersEnglishAndEveryLanguageWeTranslate() {
-        val folders = OurSources.valuesFolders()
+        val folders = OurSources.resourceFolders()
         val translated = OurSources.languagesIn(folders)
         assertTrue("no Greek found in our modules; the scan looked in $folders", "el" in translated)
 
@@ -177,8 +186,7 @@ class IdentityResourcesTest {
         const val ENGLISH = "en"
         const val FOREGROUND = "foreground"
         const val MONOCHROME = "monochrome"
-        const val SAME_FOLDER = "if upstream added a file that fits this configuration better, put ours in a " +
-            "folder of the same name in $OUR_FLAVOUR_RES"
+        const val DEFAULT_DENSITY = "mdpi"
 
         /** Light and dark, English and Greek, and three densities: Robolectric's default is mdpi. */
         val CONFIGURATIONS = listOf("en-notnight", "en-night-xxhdpi", "el-notnight-xxxhdpi", "el-night")
@@ -187,6 +195,10 @@ class IdentityResourcesTest {
 }
 
 private const val ANDROID = "http://schemas.android.com/apk/res/android"
+
+/** What to do when Android picks another file than ours. */
+private const val SAME_FOLDER = "if upstream renamed its file, rename ours; if it added a file that fits this " +
+    "configuration better, put ours in a folder of the same name in $OUR_FLAVOUR_RES"
 
 /** Reads compiled XML resources of the merged app, as Android resolves them now. */
 private object MergedResources {
@@ -240,7 +252,12 @@ private object MergedResources {
             ?: "a file the test could not name"
 
     private fun elements(resources: Resources, id: Int, visit: (XmlPullParser) -> Unit) {
-        resources.getXml(id).use { parser ->
+        val xml = runCatching { resources.getXml(id) }.getOrElse { error ->
+            val file = fileOf(resources, id)
+            val message = "${nameOf(resources, id)} resolves to $file, not an XML file of ours; $SAME_FOLDER"
+            throw AssertionError(message, error)
+        }
+        xml.use { parser ->
             while (parser.next() != XmlPullParser.END_DOCUMENT) {
                 if (parser.eventType == XmlPullParser.START_TAG) visit(parser)
             }

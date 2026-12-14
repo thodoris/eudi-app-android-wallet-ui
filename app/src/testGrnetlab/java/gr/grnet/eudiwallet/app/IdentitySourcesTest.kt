@@ -31,7 +31,7 @@ class IdentitySourcesTest {
 
     @Test
     fun everyTranslationHasEveryEnglishTextWithItsPlaceholders() {
-        val folders = OurSources.valuesFolders()
+        val folders = OurSources.resourceFolders()
         assertTrue(
             "no translation found in our modules; the scan looked in $folders",
             OurSources.languagesIn(folders).isNotEmpty(),
@@ -59,7 +59,8 @@ class IdentitySourcesTest {
 
         assertEquals(
             "$OUR_FLAVOUR_RES replaces resources that upstream no longer has in $UPSTREAM_RES: if upstream " +
-                "renamed one, rename ours; if it moved one to another module, add that module's folder to UPSTREAM_RES",
+                "renamed one, rename ours; if it moved one to another module, add that module's folder to " +
+                "UPSTREAM_RES; a new file of ours that replaces nothing is named $OUR_PREFIX*",
             emptyList<String>(),
             ResourceMistakes.notInUpstream(flavour, UPSTREAM_RES.map { File(OurSources.repository, it) }),
         )
