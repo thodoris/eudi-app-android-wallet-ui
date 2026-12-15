@@ -16,30 +16,48 @@
 
 package gr.grnet.eudiwallet.upstream.config
 
+import eu.europa.ec.corelogic.config.DocumentIssuanceConfig
+import eu.europa.ec.corelogic.config.ReIssuanceRule
+import eu.europa.ec.corelogic.config.ReaderAuthenticationEnforcement
 import eu.europa.ec.corelogic.config.VciConfig
 import eu.europa.ec.corelogic.config.WalletCoreConfig
+import eu.europa.ec.corelogic.model.DocumentIdentifier
+import eu.europa.ec.eudi.wallet.EudiWalletConfig
+import eu.europa.ec.eudi.wallet.document.CreateDocumentSettings.CredentialPolicy
 import eu.europa.ec.eudi.wallet.issue.openid4vci.OpenId4VciManager
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.AddressMoves
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.profile.IssuersChoice
+import gr.grnet.eudiwallet.profile.PidUseChoice
 import gr.grnet.eudiwallet.profile.Profile
 import gr.grnet.eudiwallet.profile.ProfileId
+import gr.grnet.eudiwallet.profile.TrustChoice
 import gr.grnet.eudiwallet.profile.WalletProviderHostChoice
+import gr.grnet.eudiwallet.trust.CaCertificate
+import gr.grnet.eudiwallet.trust.TrustSettings
+import gr.grnet.eudiwallet.trust.UntrustedIssuer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.Mockito.mockingDetails
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.spy
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 
 class ProfileWalletCoreConfigTest {
     private val settings = WalletCoreConfig::class.java.methods.filter { it.parameterCount == 0 }
 
     /** The names of upstream's settings that [active]'s configuration read from [upstream]. */
     private fun readFromUpstream(active: ActiveProfile, upstream: WalletCoreConfig = mock()): Set<String> {
-        val config = ProfileWalletCoreConfig(upstream, active)
+        val config = ProfileWalletCoreConfig(upstream, active) { throw it }
         settings.forEach { it.invoke(config) }
         return mockingDetails(upstream).invocations.map { it.method.name }.toSet()
     }
@@ -83,7 +101,7 @@ class ProfileWalletCoreConfigTest {
 
     @Test
     fun `moved issuers keep every other field of upstream's, in its order`() {
-        val config = ProfileWalletCoreConfig(upstream(), active(issuers = bothMoved))
+        val config = ProfileWalletCoreConfig(upstream(), active(issuers = bothMoved)) { throw it }
 
         assertEquals(
             listOf(issuer("https://dev.a", order = 0), issuer("https://dev.b", order = 1)),
@@ -94,7 +112,7 @@ class ProfileWalletCoreConfigTest {
     @Test
     fun `moves that leave one of upstream's issuers unmoved fail when the issuers are read`() {
         val onlyA = IssuersChoice.Moved(AddressMoves(mapOf("https://a" to "https://dev.a")))
-        val config = ProfileWalletCoreConfig(upstream(), active(issuers = onlyA))
+        val config = ProfileWalletCoreConfig(upstream(), active(issuers = onlyA)) { throw it }
 
         val error = assertThrows(IllegalArgumentException::class.java) { config.issuersConfig }
 
@@ -102,9 +120,108 @@ class ProfileWalletCoreConfigTest {
     }
 
     @Test
+    fun `replaced issuers get upstream's settings, in the profile's order, with logos of their own`() {
+        val replaced = IssuersChoice.Replace(listOf("https://pilot.example/issuer", "https://other.example"))
+        val config = ProfileWalletCoreConfig(upstream(), active(issuers = replaced)) { throw it }
+
+        assertEquals(
+            listOf(
+                VciConfig(issuerUrl = "https://pilot.example/issuer", config = openId4VciConfig, order = 0),
+                VciConfig(issuerUrl = "https://other.example", config = openId4VciConfig, order = 1),
+            ),
+            config.issuersConfig,
+        )
+    }
+
+    private val trustNobody = TrustSettings(
+        issuerCas = emptyMap(),
+        accessCas = emptyList(),
+        registrationCas = emptyList(),
+        rules = emptyList(),
+        unlisted = UntrustedIssuer.REFUSE,
+    )
+
+    private fun profileWith(
+        trust: TrustChoice = TrustChoice.Inherit,
+        pidUse: PidUseChoice = PidUseChoice.Inherit,
+    ) = ActiveProfile.Known(Profile(ProfileId("test"), "Test", trust = trust, pidUse = pidUse))
+
+    @Test
+    fun `a profile's trust is written once on upstream's shared instance`() {
+        val shared = spy(EudiWalletConfig())
+        val upstream = mock<WalletCoreConfig> {
+            on { config } doReturn shared
+            on { readerAuthenticationEnforcement } doReturn ReaderAuthenticationEnforcement.ENFORCE_IF_PRESENT
+        }
+        val config = ProfileWalletCoreConfig(upstream, profileWith(TrustChoice.Replace(trustNobody))) { throw it }
+
+        repeat(2) { assertSame(shared, config.config) }
+
+        verify(shared).configureEtsiTrust(any())
+        verify(shared).configureIssuerTrust(any())
+        verify(shared).configureReaderAuthentication(any())
+    }
+
+    @Test
+    fun `without trust of its own a profile leaves upstream's instance as it is`() {
+        val shared = spy(EudiWalletConfig())
+        val upstream = mock<WalletCoreConfig> { on { config } doReturn shared }
+
+        listOf(profileWith(), ActiveProfile.Unknown(ProfileId("gone"))).forEach { active ->
+            assertSame(shared, ProfileWalletCoreConfig(upstream, active) { throw it }.config)
+        }
+
+        verifyNoInteractions(shared)
+    }
+
+    @Test
+    fun `a CA certificate that cannot be read is reported and stops nothing`() {
+        val broken = CaCertificate(label = "the broken CA", pem = "nothing", sha256 = "none")
+        val trust = TrustChoice.Replace(trustNobody.copy(accessCas = listOf(broken)))
+        val shared = EudiWalletConfig()
+        val upstream = mock<WalletCoreConfig> {
+            on { config } doReturn shared
+            on { readerAuthenticationEnforcement } doReturn ReaderAuthenticationEnforcement.ENFORCE_IF_PRESENT
+        }
+        val reported = mutableListOf<String>()
+
+        val config = ProfileWalletCoreConfig(upstream, profileWith(trust)) { reported += it.message.orEmpty() }
+
+        assertSame(shared, config.config)
+        assertEquals(listOf("the broken CA: not one certificate in PEM form"), reported)
+    }
+
+    @Test
+    fun `reusable PIDs follow upstream's default policy, and other documents keep theirs`() {
+        val once = CredentialPolicy.OnceOnly(numberOfCredentials = 10, reissueTriggerUnused = 2)
+        val other = DocumentIdentifier.OTHER("other")
+        val issuance = DocumentIssuanceConfig(
+            defaultPolicy = CredentialPolicy.RotatingBatch(
+                numberOfCredentials = 1,
+                reissueTriggerLifetimeLeft = 24.hours,
+            ),
+            documentSpecificPolicies = mapOf(
+                DocumentIdentifier.MdocPid to once,
+                DocumentIdentifier.SdJwtPid to once,
+                other to once,
+            ),
+            reissuanceRule = ReIssuanceRule(backgroundInterval = 15.minutes),
+        )
+        val upstream = mock<WalletCoreConfig> { on { documentIssuanceConfig } doReturn issuance }
+        fun under(pidUse: PidUseChoice) =
+            ProfileWalletCoreConfig(upstream, profileWith(pidUse = pidUse)) { throw it }.documentIssuanceConfig
+
+        assertSame(issuance, under(PidUseChoice.Inherit))
+        assertEquals(
+            issuance.copy(documentSpecificPolicies = mapOf(other to once)),
+            under(PidUseChoice.Reusable),
+        )
+    }
+
+    @Test
     fun `a replaced wallet provider host is the profile's`() {
         val replaced = WalletProviderHostChoice.Replace("https://dev.provider")
-        val config = ProfileWalletCoreConfig(upstream(), active(walletProviderHost = replaced))
+        val config = ProfileWalletCoreConfig(upstream(), active(walletProviderHost = replaced)) { throw it }
 
         assertEquals("https://dev.provider", config.walletProviderHost)
     }
