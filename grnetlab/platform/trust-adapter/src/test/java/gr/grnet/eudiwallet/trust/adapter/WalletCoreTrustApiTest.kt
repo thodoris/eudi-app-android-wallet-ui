@@ -28,7 +28,7 @@ import java.lang.reflect.Modifier
 
 /**
  * wallet-core's trust settings, as reviewed for [trustOnly] with wallet-core 1.0.0. A setting that a
- * later version adds fails here with its name: decide whether it is a way to trust somebody that
+ * later version adds under a new name fails here: decide whether it is a way to trust somebody that
  * [trustOnly] must replace, then add it here.
  */
 class WalletCoreTrustApiTest {
