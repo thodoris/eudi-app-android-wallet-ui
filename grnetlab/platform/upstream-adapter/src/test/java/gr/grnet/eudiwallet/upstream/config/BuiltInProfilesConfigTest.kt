@@ -22,11 +22,13 @@ import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.di.provideWalletCoreConfig
 import eu.europa.ec.corelogic.provider.RegistrationCheckProvider
 import eu.europa.ec.eudi.rqes.core.RqesSigningLogger
+import eu.europa.ec.eudi.wallet.EudiWalletConfig
 import eu.europa.ec.resourceslogic.provider.ResourceProviderImpl
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.profile.Profile
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -82,6 +84,18 @@ class BuiltInProfilesConfigTest {
     @Test
     fun `upstream's issuers have the same settings, which a profile's own issuers take`() {
         assertEquals(1, upstream.issuersConfig.map { it.config }.distinct().size)
+    }
+
+    /**
+     * wallet-core takes no empty list of these CAs, so a profile that trusts no registrar cannot clear
+     * one that upstream names (trustOnly). It keeps them to itself, hence the fields.
+     */
+    @Test
+    fun `upstream names no CAs for registration certificates, which a profile's own trust would keep`() {
+        listOf("issuerRegistrationTrustedCertificates", "wrpRegistrationTrustedCertificates").forEach { name ->
+            val field = EudiWalletConfig::class.java.getDeclaredField(name).apply { isAccessible = true }
+            assertNull(name, field.get(upstream.config))
+        }
     }
 
     @Test
