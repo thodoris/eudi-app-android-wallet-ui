@@ -5,13 +5,13 @@ own architecture is described in its [README](../../README.md) and [wiki](../../
 covers only what this fork adds. Decisions are in [adr/](adr/); commit and PR rules in
 [COMMITS.md](COMMITS.md).
 
-**State (2026-12-13):** the flavour `grnetlab`, our build rules, hooks H1 to H5, the wiring
+**State (2026-12-16):** the flavour `grnetlab`, our build rules, hooks H1 to H5, the wiring
 point, the first platform modules, key protection (ADR-0006), the setup screen with its Settings
 entry, the stop for a stored profile this build does not have (ADR-0007), the profile switch with
-"Upstream dev" (ADR-0008) and the port routine exist; the default profile, "Upstream demo",
-changes nothing. This file describes the
-structure every change must follow from the first module on. "Planned" marks what is not
-built.
+"Upstream dev" (ADR-0008), the trust modules and the choices of a profile that is a context of its
+own (ADR-0010; no profile uses them yet) and the port routine exist; the default profile,
+"Upstream demo", changes nothing. This file describes the structure every change must follow from
+the first module on. "Planned" marks what is not built.
 
 ## Principles
 1. **Upstream stays upstream.** Upstream's code and its `demo` configuration compile unchanged.
@@ -104,11 +104,13 @@ names upstream's recipe first, then ours.
 Platform modules (Kotlin package `gr.grnet.eudiwallet`):
 - `:grnetlab-profile-core`: profile model (closed types, stable ids), built-in profiles, the
   store's rules behind the interface `ProfileStorage`, the switch rules. Built: the model with
-  "Upstream demo" and "Upstream dev" (addresses moved with `AddressMoves`) in one
-  `ProfileCatalog`, the store's rules with a switch's pending mark, `ProfileSwitchRule`
-  (ADR-0008).
-- Planned: `:grnetlab-trust-core`: trust settings as our own types, certificate checks with
-  `java.security`; knows nothing about profiles.
+  "Upstream demo" and "Upstream dev" (addresses moved with `AddressMoves`), `ProfileCatalog`, the
+  store's rules with a switch's pending mark, `ProfileSwitchRule` (ADR-0008), and the choices of a
+  profile that is a context of its own: its trust, its issuers, reusable PIDs (ADR-0010).
+- `:grnetlab-trust-core` (ADR-0010): whom a wallet trusts, as our own types: CA certificates for
+  each purpose, a rule for each attestation type. It knows nothing about profiles.
+- `:grnetlab-trust-adapter` (ADR-0010): `trustOnly`, which replaces every trust source of
+  wallet-core's configuration with those settings, and `TrustedCas`, the source it gives.
 - `:grnetlab-upstream-adapter`: our `WalletCoreConfig` wrapper (delegation), our `ConfigLogic`
   wrapper, the profile store on the phone, the restart, the profile switcher, our Koin modules.
   Built: `ProfileStorageImpl` (SharedPreferences, `commit()`), `ProfileWalletCoreConfig`,
@@ -154,7 +156,8 @@ Our build logic fails the build on any other dependency (`ModuleRules.kt`, ADR-0
   `SplashInteractor`). Pilot, derived and lab screens may not (ADR-0002, update 2026-12-08).
 - Pilots, derived and lab → platform → upstream. A pilot, derived feature or experiment uses
   only platform modules and its own unit's. Nothing but the app depends on pilot or lab code.
-- Trust code knows nothing about profiles.
+- Trust code knows nothing about profiles (kept by review: the build allows one adapter or core
+  module to use another).
 - Only wiring code decides by profile; `when (profile)` appears nowhere else. Wiring code is our
   Koin modules and the adapters' configuration wrappers (`ProfileWalletCoreConfig`,
   `ProfileConfigLogic`), which map a profile's choices onto upstream's settings in one place.
@@ -163,7 +166,8 @@ Our build logic fails the build on any other dependency (`ModuleRules.kt`, ADR-0
 Our Koin modules are listed in one place, in a fixed order: `GrnetlabContribution` in
 `app/src/grnetlab/`, the flavour's one `META-INF/services` entry for hook H3's `AppContribution`.
 H3 loads them after upstream's; upstream's demo and dev name no contribution. A test in
-`app/src/testGrnetlab/` checks that the flavour names exactly this one. Contributors to lists
+`app/src/testGrnetlab/` checks that the flavour names exactly this one. This build's profiles are
+listed beside it, in `BuildProfiles.kt`: the platform's, then each pilot's. Contributors to lists
 (navigation graphs, Settings entries) have an explicit order and names; our routes start with
 `GRNETLAB_`. The composition test (A5, `CompositionTest` in `app/src/testGrnetlab/`) starts the
 graph through upstream's `setupKoin` with H3, checks that our modules are loaded and resolve, and
