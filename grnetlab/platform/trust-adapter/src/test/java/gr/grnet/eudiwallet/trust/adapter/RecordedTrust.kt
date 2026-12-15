@@ -50,7 +50,7 @@ internal enum class Verdict { VERIFIED, NOT_CONFIRMED, NOT_PERFORMED, REFUSED }
  * What wallet-core decides under [settings]. It keeps its trust settings to itself, so this records
  * the blocks [trustOnly] gives a real configuration, runs each on a mock of wallet-core's builder,
  * and asks the sources, groups and policies found there in the way wallet-core does
- * (evaluateIssuerTrust, EtsiCertificateChainTrust, EtsiReaderTrustStore, 1.0.0).
+ * (evaluateIssuerTrust, EtsiCertificateChainTrust, EtsiReaderTrustStore, 2.0.0).
  */
 internal class RecordedTrust(
     settings: TrustSettings,
@@ -126,7 +126,7 @@ internal class RecordedTrust(
 
     /** Whether a status list of an unknown signer is refused; otherwise wallet-core accepts and logs it. */
     fun refusesUnknownStatusSigners(type: AttestationIdentifier): Boolean =
-        statusPolicy.resolve(type, statusGroups.contextOf(type)) == TrustPolicy.Action.ENFORCE
+        statusPolicy.resolve(type, statusGroups.statusContextOf(type)) == TrustPolicy.Action.ENFORCE
 
     /** An issuer's metadata signed with [chain]. */
     suspend fun trustsMetadata(chain: List<X509Certificate>): Boolean = issuerSource.trustsAccess(chain)
@@ -151,5 +151,13 @@ internal class RecordedTrust(
             ifPubEaa = VerificationContext.PubEAA,
             ifQEaa = VerificationContext.QEAA,
             ifEaa = { VerificationContext.EAA(it) },
+        )
+
+    private fun AttestationClassifications.statusContextOf(type: AttestationIdentifier): VerificationContext? =
+        classify(type)?.fold(
+            ifPid = VerificationContext.PIDStatus,
+            ifPubEaa = VerificationContext.PubEAAStatus,
+            ifQEaa = VerificationContext.QEAAStatus,
+            ifEaa = { VerificationContext.EAAStatus(it) },
         )
 }

@@ -47,8 +47,9 @@ wallet-core 1.0.0, the EU's trusted-list library 0.5.1-alpha.1 and ARF v3.0.0 (a
   left out and logged, and the wallet then trusts fewer people.
 - **A profile may have its own issuers** (`IssuersChoice.Replace`), with the settings upstream
   gives its own, **and reusable PIDs** (`PidUseChoice.Reusable`), which follow upstream's policy
-  for every other document. Both apply only where the issuer's metadata states no reuse policy; one
-  that does decides under every profile.
+  for every other document. How often a PID is shown is the issuer's to say, under every profile,
+  when its metadata states a reuse policy that this wallet supports; `Reusable` applies only where
+  it does not.
 - **The wiring point joins the profiles** (ADR-0008): `BuildProfiles.kt` in `app/src/grnetlab/`
   lists the platform's and each pilot's. A pilot that needs no code of its own is data in one core
   module, so core modules join the app too (ADR-0004, update 2026-12-15).
@@ -64,7 +65,8 @@ wallet-core 1.0.0, the EU's trusted-list library 0.5.1-alpha.1 and ARF v3.0.0 (a
   the adapter's build. `WalletCoreTrustApiTest` fails on each trust setting that a new wallet-core
   adds under a new name.
 - wallet-core takes no empty list of CAs for registration certificates. A profile that trusts no
-  registrar relies on upstream naming none; `BuiltInProfilesConfigTest` fails when a release does.
+  provider of those relies on upstream naming none; `BuiltInProfilesConfigTest` fails when a
+  release names one.
 - wallet-core does not show what it was configured with, so the tests record the blocks, run them
   on mocks of its builders and ask the sources found there. They show what each chain leads to,
   not that wallet-core asks; a phone check shows that.
@@ -84,19 +86,19 @@ wallet-core 1.0.0, the EU's trusted-list library 0.5.1-alpha.1 and ARF v3.0.0 (a
 | The same, failing under a CA that is held | ISSU_10, ISSU_11b: delete | kept, shown as not confirmed: wallet-core gives one answer for both |
 | Type that no rule names | ISSU_08, note b: the wallet knows the category | kept, shown as not checked, unless the profile refuses such types |
 | Who signed a status list | PPNot_02, PPNot_05: trust anchors of their own, if notified | the issuers' CAs; an unknown signer is accepted and only logged, as upstream |
-| Registration certificate of an issuer | ISSU_24a, ISSU_34a, ISSU_34b, from 24 months after the Regulation's change | checked only when the user's setting is on, as upstream |
+| Registration certificate of an issuer or a verifier | ISSU_23c, ISSU_24a, ISSU_34a, ISSU_34b, RPRC_17, from 24 months after the amended Regulation enters into force | checked only when the user's setting is on, as upstream |
 | CAs read from the lists and kept current | ISSU_10a, ISSU_10b | a copy in the profile, renewed by a new build; until then a CA whose own time is over stays trusted, since PKIX does not check its dates |
 | Only, and all, listed access CAs | ISSU_23, RPA_04 | the CAs; a certificate that a list names by itself is not supported |
-| Revoked certificates | "valid at the time of validation": ISSU_24, ISSU_34 | not checked: most certificates of the pilots' lists carry no address for it, and checking would refuse them |
+| Revoked certificates | "valid at the time of validation": ISSU_24, ISSU_34 | not checked: most certificates of the first pilot's lists carry no address for it, and checking would refuse them |
 | Unknown verifier | RPA_06a: refuse, or let the user choose | refused, as upstream |
-| How often one PID credential is shown | ISSU_39, ISSU_39a: as the issuer's metadata says | follows; where the issuer says nothing, once, or with `Reusable` as often as needed (ISSU_47 to ISSU_49 allow it), and verifiers can then recognise the user, so for test identities |
+| How often one PID credential is shown | ISSU_39, ISSU_39a: as the issuer's metadata says | follows for the policies wallet-core supports. Where the issuer says nothing: once, or with `Reusable` as often as needed (ISSU_48 and ISSU_49 allow it), and verifiers can then recognise the user, so for test identities. A used-up PID is not shown again while no new batch can be had, against ISSU_47, as upstream |
 
 ## Alternatives
 - **Add a profile's CAs to upstream's lists:** a pilot's wallet would accept the EU's test issuers,
   and a test would pass for the wrong reason.
 - **Wrap wallet-core's types in the profile:** profile-core would depend on wallet-core, against A1.
 - **Our own chain check with `java.security`:** security code of our own to maintain.
-- **Convert the pilots' XML lists, on a server or in the app:** a service to run, or a list parser
+- **Convert the first pilot's XML lists, on a server or in the app:** a service to run, or a list parser
   and signature check of our own. Not now; a profile's lists can come later as one more source
   for a category, without changing the rules.
 - **Certificates as files in a module's resources:** a unit test reads them from the module, and

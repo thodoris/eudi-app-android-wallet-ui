@@ -17,7 +17,7 @@
 # Makes the certificates of this folder, which the tests of :grnetlab-trust-adapter read. They are
 # committed, and valid for 100 years; their keys were never kept, so running this again replaces
 # them all with new ones. Run it from any folder; it changes only the .pem files beside it.
-# None carries a revocation address, as most certificates of the pilots' lists do not.
+# None carries a revocation address, as most certificates of the first pilot's lists do not.
 set -euo pipefail
 cd "$(dirname "$0")"
 keys="$(mktemp -d)"
