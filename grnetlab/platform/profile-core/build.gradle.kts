@@ -21,5 +21,7 @@ plugins {
 }
 
 dependencies {
+    // api: a profile's trust choice carries TrustSettings.
+    api(project(":grnetlab-trust-core"))
     testImplementation(kotlin("test"))
 }
