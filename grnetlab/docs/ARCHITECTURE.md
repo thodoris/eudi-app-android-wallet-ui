@@ -104,11 +104,13 @@ names upstream's recipe first, then ours.
 Platform modules (Kotlin package `gr.grnet.eudiwallet`):
 - `:grnetlab-profile-core`: profile model (closed types, stable ids), built-in profiles, the
   store's rules behind the interface `ProfileStorage`, the switch rules. Built: the model with
-  "Upstream demo" and "Upstream dev" (addresses moved with `AddressMoves`) in one
-  `ProfileCatalog`, the store's rules with a switch's pending mark, `ProfileSwitchRule`
-  (ADR-0008).
-- Planned: `:grnetlab-trust-core`: trust settings as our own types, certificate checks with
-  `java.security`; knows nothing about profiles.
+  "Upstream demo" and "Upstream dev" (addresses moved with `AddressMoves`), `ProfileCatalog`, the
+  store's rules with a switch's pending mark, `ProfileSwitchRule` (ADR-0008), and the choices of a
+  profile that is a context of its own: its trust, its issuers, reusable PIDs (ADR-0010).
+- `:grnetlab-trust-core` (ADR-0010): whom a wallet trusts, as our own types: CA certificates for
+  each purpose, a rule for each attestation type. It knows nothing about profiles.
+- `:grnetlab-trust-adapter` (ADR-0010): `trustOnly`, which replaces every trust source of
+  wallet-core's configuration with those settings, and `TrustedCas`, the source it gives.
 - `:grnetlab-upstream-adapter`: our `WalletCoreConfig` wrapper (delegation), our `ConfigLogic`
   wrapper, the profile store on the phone, the restart, the profile switcher, our Koin modules.
   Built: `ProfileStorageImpl` (SharedPreferences, `commit()`), `ProfileWalletCoreConfig`,
@@ -163,7 +165,8 @@ Our build logic fails the build on any other dependency (`ModuleRules.kt`, ADR-0
 Our Koin modules are listed in one place, in a fixed order: `GrnetlabContribution` in
 `app/src/grnetlab/`, the flavour's one `META-INF/services` entry for hook H3's `AppContribution`.
 H3 loads them after upstream's; upstream's demo and dev name no contribution. A test in
-`app/src/testGrnetlab/` checks that the flavour names exactly this one. Contributors to lists
+`app/src/testGrnetlab/` checks that the flavour names exactly this one. This build's profiles are
+listed beside it, in `BuildProfiles.kt`: the platform's, then each pilot's. Contributors to lists
 (navigation graphs, Settings entries) have an explicit order and names; our routes start with
 `GRNETLAB_`. The composition test (A5, `CompositionTest` in `app/src/testGrnetlab/`) starts the
 graph through upstream's `setupKoin` with H3, checks that our modules are loaded and resolve, and

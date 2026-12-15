@@ -1,6 +1,6 @@
 # 0008. A profile switch resets the wallet with upstream's reset and restarts the app
 
-- Status: accepted
+- Status: accepted; updated 2026-12-16 (at the end)
 - Date: 2026-12-13
 
 ## Context
@@ -121,3 +121,9 @@ addresses in which upstream's `dev` flavour differs from `demo`).
   default, a wallet whose id never reached the disk would start under the new default with
   documents of the old one; this needs every write of the id to have failed, and no build
   changes the default today.
+
+## Update 2026-12-16: the catalogue is joined at the wiring point
+The catalogue's binding moved from `upstreamAdapterModule` to the app's wiring point
+(`BuildProfiles.kt` in `app/src/grnetlab/`), before the first pilot's profile, as the Decision
+says. profile-core keeps the platform's profiles as a list (`BuiltInProfiles.ALL`); the profiles
+and the one of a first start are the same as before.
