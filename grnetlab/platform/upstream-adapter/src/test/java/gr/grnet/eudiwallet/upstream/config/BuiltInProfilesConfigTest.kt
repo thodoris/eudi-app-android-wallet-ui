@@ -87,8 +87,9 @@ class BuiltInProfilesConfigTest {
     }
 
     /**
-     * wallet-core takes no empty list of these CAs, so a profile that trusts no registrar cannot clear
-     * one that upstream names (trustOnly). It keeps them to itself, hence the fields.
+     * wallet-core takes no empty list of these CAs, so a profile that trusts no provider of
+     * registration certificates cannot clear one that upstream names (trustOnly). It keeps them to
+     * itself, hence the fields.
      */
     @Test
     fun `upstream names no CAs for registration certificates, which a profile's own trust would keep`() {
