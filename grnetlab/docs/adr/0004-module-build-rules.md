@@ -1,6 +1,6 @@
 # 0004. Our modules and the app's flavour: our plugins on upstream's recipes
 
-- Status: accepted; updated twice 2026-12-08 (at the end)
+- Status: accepted; updated twice 2026-12-08 and on 2026-12-15 (at the end)
 - Date: 2026-12-06
 
 ## Context
@@ -109,3 +109,10 @@ Upstream's flavours keep upstream's setting.
 (`testGrnetlabImplementation(project(":test-logic"))`: Mockito, coroutines-test, Turbine, its
 `CoroutineTestRule`), as upstream's module tests have them; the test of hook H5 drives upstream's
 `SettingsViewModel` with them.
+
+## Update 2026-12-15: our core modules join the flavour too
+`grnetlab.app` adds every module of ours to the flavour, not only adapters and screens. The wiring
+point (`app/src/grnetlab/`) joins the platform's and the pilots' profiles, which are types of core
+modules, and a pilot that is data only is a core module alone (ADR-0010): nothing else would put it
+in the app. The alternative, an adapter that only carries a profile, would be an Android module
+with nothing of Android in it.
