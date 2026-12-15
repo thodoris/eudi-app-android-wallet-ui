@@ -99,8 +99,8 @@ class TrustOnlyTest {
         trusted.forEach { (type, expected) ->
             val verified = issuers.filter { trust.newAttestation(type, chain(it)) == Verdict.VERIFIED }
             assertEquals("$type", expected, verified.toSet())
-            val statusVerified = issuers.filter { trust.statusList(type, chain(it)) == Verdict.VERIFIED }
-            assertEquals("status list of $type", expected, statusVerified.toSet())
+            val statusSigners = issuers.filter { trust.knowsStatusSigner(type, chain(it)) }
+            assertEquals("status list of $type", expected, statusSigners.toSet())
         }
     }
 
@@ -117,11 +117,12 @@ class TrustOnlyTest {
     }
 
     @Test
-    fun `a status list of another signer is never refused`() = runTest {
+    fun `a status list of an unknown signer is accepted, as in upstream's demo`() = runTest {
         val trust = RecordedTrust(settings)
 
         listOf(pid, mdocPid, company, diploma, student, mandate).forEach { type ->
-            assertEquals("$type", Verdict.NOT_CONFIRMED, trust.statusList(type, chain("verifier")))
+            assertFalse("$type", trust.knowsStatusSigner(type, chain("verifier")))
+            assertFalse("$type", trust.refusesUnknownStatusSigners(type))
         }
     }
 
@@ -150,7 +151,8 @@ class TrustOnlyTest {
 
     @Test
     fun `without CAs nobody is trusted`() = runTest {
-        val trust = RecordedTrust(settings.copy(issuerCas = emptyMap(), accessCas = emptyList()))
+        val nobody = settings.issuerCas.mapValues { emptyList<CaCertificate>() }
+        val trust = RecordedTrust(settings.copy(issuerCas = nobody, accessCas = emptyList()))
 
         issuers.forEach { name ->
             assertEquals(name, Verdict.REFUSED, trust.newAttestation(pid, chain(name)))
@@ -212,7 +214,10 @@ class TrustOnlyTest {
         val expected = mapOf(true to IssuerRegistrationPolicy.Enabled, false to IssuerRegistrationPolicy.Disabled)
 
         expected.forEach { (checked, policy) ->
-            assertEquals(policy, RecordedTrust(settings, registrationCheck = checked).config.issuerRegistrationPolicy)
+            val config = RecordedTrust(settings, registrationCheck = checked).config
+            assertEquals(policy, config.issuerRegistrationPolicy)
+            // Upstream sets the verifiers' policy outside the blocks that trustOnly replaces.
+            verify(config, never()).configureWrpRegistrationPolicy(any())
         }
     }
 
