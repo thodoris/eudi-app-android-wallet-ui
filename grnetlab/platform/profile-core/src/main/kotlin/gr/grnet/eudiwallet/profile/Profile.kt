@@ -16,14 +16,16 @@
 
 package gr.grnet.eudiwallet.profile
 
+import gr.grnet.eudiwallet.trust.TrustSettings
+
 /** A profile's id, kept on the phone: it never changes once the profile has shipped. */
 @JvmInline
 value class ProfileId(val value: String)
 
 /**
- * A named set of choices that select what the wallet uses. Each choice is a closed type; a
- * choice gains a variant only with the first profile that needs it, and the trust choice comes
- * with the first profile that changes trust. Key protection is the phone's, not a profile's
+ * A named set of choices that make up the context the wallet works in: whom it trusts, the issuers
+ * and servers it uses. Each choice is a closed type; a choice gains a variant only with the first
+ * profile that needs it. Key protection is the phone's, not a profile's
  * (grnetlab/docs/adr/0006-*).
  */
 data class Profile(
@@ -32,6 +34,8 @@ data class Profile(
     val issuers: IssuersChoice = IssuersChoice.Inherit,
     val walletProviderHost: WalletProviderHostChoice = WalletProviderHostChoice.Inherit,
     val signingService: SigningServiceChoice = SigningServiceChoice.Inherit,
+    val trust: TrustChoice = TrustChoice.Inherit,
+    val pidUse: PidUseChoice = PidUseChoice.Inherit,
 )
 
 /** The issuers the wallet offers. */
@@ -44,6 +48,26 @@ sealed interface IssuersChoice {
      * upstream's list is moved, and every move matches one of them ([AddressMoves]).
      */
     data class Moved(val addresses: AddressMoves) : IssuersChoice
+
+    /**
+     * Other issuers than upstream's, in the order the wallet shows them, with the settings upstream
+     * gives its own. [issuers] are their identifiers, as they stand in their credential offers: the
+     * wallet compares them letter by letter, so one that could never match is refused here.
+     */
+    data class Replace(val issuers: List<String>) : IssuersChoice {
+        init {
+            require(issuers.isNotEmpty()) { "A profile with its own issuers names at least one" }
+            val malformed = issuers.filterNot { IDENTIFIER.matches(it) }
+            require(malformed.isEmpty()) {
+                "Issuer identifiers are https, without a trailing slash, query or fragment, not: $malformed"
+            }
+            require(issuers.distinct() == issuers) { "Issuers named twice: $issuers" }
+        }
+
+        private companion object {
+            val IDENTIFIER = Regex("""https://[^\s/?#]+(/[^\s/?#]+)*""")
+        }
+    }
 }
 
 /** The wallet provider the wallet registers with. */
@@ -65,6 +89,28 @@ sealed interface SigningServiceChoice {
      * upstream's list is moved, and every move matches one of them ([AddressMoves]).
      */
     data class Moved(val endpoints: AddressMoves) : SigningServiceChoice
+}
+
+/** Whom the wallet trusts: issuers, verifiers and those who certify them. */
+sealed interface TrustChoice {
+    /** Upstream's trust for this build: the EU's test lists. */
+    data object Inherit : TrustChoice
+
+    /** [settings] and nobody else; nothing of upstream's trust is left (grnetlab/docs/adr/0010-*). */
+    data class Replace(val settings: TrustSettings) : TrustChoice
+}
+
+/** How often the wallet may present one PID credential. */
+sealed interface PidUseChoice {
+    /** As upstream: once each, so it asks for a batch and for more when few are left. */
+    data object Inherit : PidUseChoice
+
+    /**
+     * As often as needed, as upstream treats every other document. For an issuer that gives one PID
+     * credential at a time, which would be used up by the first presentation. Verifiers can then
+     * recognise the user by it, so this is for test identities.
+     */
+    data object Reusable : PidUseChoice
 }
 
 /** The profiles compiled into the app. Every one of them always exists. */
