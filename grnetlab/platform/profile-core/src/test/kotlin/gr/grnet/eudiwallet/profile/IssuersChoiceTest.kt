@@ -23,18 +23,23 @@ import kotlin.test.assertTrue
 
 class IssuersChoiceTest {
     @Test
-    fun `issuers are https addresses in the order given`() {
-        val issuers = listOf("https://pilot.example/path/issuer", "https://other.example:8443")
+    fun `issuers are https addresses in the order given, with a trailing slash where they have one`() {
+        val issuers = listOf(
+            "https://pilot.example/path/issuer",
+            "https://other.example:8443",
+            "https://slash.example/",
+            "https://slash.example/issuer/",
+        )
 
         assertEquals(issuers, IssuersChoice.Replace(issuers).issuers)
     }
 
     @Test
-    fun `an address that could never match an offer is refused by name`() {
+    fun `an address that can be no issuer identifier is refused by name`() {
         val malformed = listOf(
             "http://pilot.example",
-            "https://pilot.example/",
-            "https://pilot.example/issuer/",
+            "https:///issuer",
+            "https://pilot.example//",
             "https://pilot.example/issuer?a=b",
             "https://pilot.example/issuer#a",
             "https://pilot.example /issuer",
