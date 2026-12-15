@@ -33,6 +33,8 @@ extensions.configure<LibraryExtension>("android") {
 
 dependencies {
     implementation(project(":grnetlab-profile-core"))
+    // A profile that replaces trust: trustOnly writes its settings on upstream's configuration.
+    implementation(project(":grnetlab-trust-adapter"))
     // Key protection is the outer layer of our WalletCoreConfig binding.
     implementation(project(":grnetlab-key-protection-adapter"))
     implementation(project(":core-logic"))

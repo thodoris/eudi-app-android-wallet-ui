@@ -90,7 +90,12 @@ val upstreamAdapterModule = module {
         )
     }
     single<WalletCoreConfig> {
-        keyProtected(ProfileWalletCoreConfig(base = provideWalletCoreConfig(get(), get()), active = get()))
+        val logController = get<LogController>()
+        keyProtected(
+            ProfileWalletCoreConfig(base = provideWalletCoreConfig(get(), get()), active = get()) { error ->
+                logController.w { "grnetlab: a CA certificate of the profile is left out: ${error.message}" }
+            }
+        )
     }
     single<ConfigLogic> { ProfileConfigLogic(base = provideConfigLogic(androidContext(), get()), active = get()) }
     factory<WalletCoreLogController> {
