@@ -64,7 +64,9 @@ private val OUR_APP_COMPILE = Regex("compile${FLAVOR.replaceFirstChar { it.upper
  */
 fun compilesOnlyOurAppCode(taskName: String): Boolean = OUR_APP_COMPILE.matches(taskName)
 
-/** Does the project at [path] join the app's flavour? Our adapters and screens do; core comes with them. */
+/**
+ * Does the project at [path] join the app's flavour? Every module of ours does: the wiring point
+ * in the app names types of our core modules, and a pilot may be a core module alone.
+ */
 fun joinsApp(path: String): Boolean =
-    path.startsWith(":grnetlab-") &&
-        (path.endsWith(ModuleKind.ADAPTER.suffix) || path.endsWith(ModuleKind.FEATURE.suffix))
+    path.startsWith(":grnetlab-") && ModuleKind.entries.any { path.endsWith(it.suffix) }

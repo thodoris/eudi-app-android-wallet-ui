@@ -29,8 +29,8 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
  * recipe (grnetlab/docs/adr/0004-*). It sits beside upstream's demo and dev, which stay
  * upstream's, and falls back to demo in every library module, so upstream's code and demo
  * configuration compile unchanged. The app's name comes from app/src/grnetlab/AndroidManifest.xml.
- * Every adapter and screen module of ours joins the flavour (grnetlabImplementation), so a new
- * module needs no line here. The flavour's Kotlin, ours only, compiles with warnings as errors (S1).
+ * Every module of ours joins the flavour (grnetlabImplementation), so a new module needs no line
+ * here. The flavour's Kotlin, ours only, compiles with warnings as errors (S1).
  * The flavour's unit tests get upstream's test helpers.
  */
 class AppPlugin : Plugin<Project> {

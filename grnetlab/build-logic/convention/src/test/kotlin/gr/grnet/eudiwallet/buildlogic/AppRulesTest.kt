@@ -66,10 +66,11 @@ class AppRulesTest {
     }
 
     @Test
-    fun `our adapters and screens join the app, nothing else`() {
+    fun `every module of ours joins the app, nothing else`() {
         assertTrue(joinsApp(":grnetlab-upstream-adapter"))
         assertTrue(joinsApp(":grnetlab-setup-feature"))
-        assertFalse(joinsApp(":grnetlab-profile-core"))
+        assertTrue(joinsApp(":grnetlab-profile-core"))
+        assertFalse(joinsApp(":grnetlab-build-logic"))
         assertFalse(joinsApp(":dashboard-feature"))
         assertFalse(joinsApp(":core-logic"))
         assertFalse(joinsApp(":app"))
