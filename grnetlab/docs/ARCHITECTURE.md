@@ -5,13 +5,13 @@ own architecture is described in its [README](../../README.md) and [wiki](../../
 covers only what this fork adds. Decisions are in [adr/](adr/); commit and PR rules in
 [COMMITS.md](COMMITS.md).
 
-**State (2026-12-13):** the flavour `grnetlab`, our build rules, hooks H1 to H5, the wiring
+**State (2026-12-16):** the flavour `grnetlab`, our build rules, hooks H1 to H5, the wiring
 point, the first platform modules, key protection (ADR-0006), the setup screen with its Settings
 entry, the stop for a stored profile this build does not have (ADR-0007), the profile switch with
-"Upstream dev" (ADR-0008) and the port routine exist; the default profile, "Upstream demo",
-changes nothing. This file describes the
-structure every change must follow from the first module on. "Planned" marks what is not
-built.
+"Upstream dev" (ADR-0008), the trust modules and the choices of a profile that is a context of its
+own (ADR-0010; no profile uses them yet) and the port routine exist; the default profile,
+"Upstream demo", changes nothing. This file describes the structure every change must follow from
+the first module on. "Planned" marks what is not built.
 
 ## Principles
 1. **Upstream stays upstream.** Upstream's code and its `demo` configuration compile unchanged.
@@ -156,7 +156,8 @@ Our build logic fails the build on any other dependency (`ModuleRules.kt`, ADR-0
   `SplashInteractor`). Pilot, derived and lab screens may not (ADR-0002, update 2026-12-08).
 - Pilots, derived and lab → platform → upstream. A pilot, derived feature or experiment uses
   only platform modules and its own unit's. Nothing but the app depends on pilot or lab code.
-- Trust code knows nothing about profiles.
+- Trust code knows nothing about profiles (kept by review: the build allows one adapter or core
+  module to use another).
 - Only wiring code decides by profile; `when (profile)` appears nowhere else. Wiring code is our
   Koin modules and the adapters' configuration wrappers (`ProfileWalletCoreConfig`,
   `ProfileConfigLogic`), which map a profile's choices onto upstream's settings in one place.
