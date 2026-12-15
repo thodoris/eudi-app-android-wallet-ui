@@ -102,8 +102,8 @@ sealed interface TrustChoice {
 }
 
 /**
- * How often the wallet may present one PID credential when its issuer does not say. An issuer that
- * states a reuse policy in its metadata decides for itself, under every profile.
+ * How often the wallet may present one PID credential when its issuer does not say. An issuer whose
+ * metadata states a reuse policy that this wallet supports decides for itself, under every profile.
  */
 sealed interface PidUseChoice {
     /** As upstream: once each, so it asks for a batch and for more when few are left. */
