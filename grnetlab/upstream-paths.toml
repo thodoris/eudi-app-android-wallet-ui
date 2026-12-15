@@ -107,11 +107,11 @@ why = "devbox standard ignores: .env, CLAUDE.local.md, .claude/settings.local.js
 # as one path.
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/config/WalletCoreConfig.kt"
-ours = "our wallet configuration wraps it by delegation; a new setting passes through with its demo value"
+ours = "our wallet configuration wraps it by delegation (key protection around the profile around upstream's); a new setting passes through with its demo value, and the REVIEWED lists of KeyProtectionWalletCoreConfigTest and ProfileWalletCoreConfigTest name it"
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/di/LogicCoreModule.kt"
-ours = "we call provideWalletCoreConfig and provideWalletCoreLogController and replace both bindings"
+ours = "we call provideWalletCoreConfig and provideWalletCoreLogController and replace both bindings, and the two workerOf bindings (ADR-0007); key protection and our trust settings rely on provideEudiWallet reading config once per wallet build, and on the documents controller being a factory (DPoP keys follow a new check result at the next issuance); the profile switch makes its reset controller"
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/controller/WalletCoreLogController.kt"
@@ -123,7 +123,7 @@ ours = "it drops the causes of exceptions (ADR-0005); when it logs them, drop ou
 
 [[watch]]
 path = "core-logic/src/demo"
-ours = "the 'Upstream demo' profile and the trust settings our profiles restate"
+ours = "the 'Upstream demo' profile. Trust (ADR-0010): a profile that replaces trust restates every trust block set here, the registration policy inside configureIssuerTrust included, and relies on demo naming no CAs for registration certificates; new issuers take their settings from the ones here. Key protection: strongBox = IfSupported and DPopConfig.Default"
 
 [[watch]]
 path = "core-logic/src/dev"
@@ -151,11 +151,11 @@ ours = "our wrapper of ConfigUILogicImpl implements it"
 
 [[watch]]
 path = "ui-logic/src/main/java/eu/europa/ec/uilogic/config/ConfigUILogicImpl.kt"
-ours = "our setup screen joins the protected-screen list by wrapping it"
+ours = "VariantConfigUILogic adds our screens to its lists: the blocking screen and the switch step to loginScreens, the switch step to protectedFlowScreens"
 
 [[watch]]
 path = "assembly-logic/src/main/AndroidManifest.xml"
-ours = "our manifest replaces the app name; link schemes shared with the official app"
+ours = "our manifest replaces the app name and adds localeConfig; the icons it names are the ones our art replaces (ADR-0009); link schemes shared with the official app"
 
 [[watch]]
 path = "dashboard-feature/src/main/java/eu/europa/ec/dashboardfeature/di/FeatureDashboardModule.kt"
@@ -227,7 +227,7 @@ ours = "the profile switch step starts inside runIfUnlocked, as upstream's reset
 
 [[watch]]
 path = "business-logic/src/main/java/eu/europa/ec/businesslogic/di/LogicBusinessModule.kt"
-ours = "the StrongBox check logs through its LogController binding; its KeystoreController binding (the biometric key) is a later fix"
+ours = "we call provideConfigLogic and replace the ConfigLogic binding; the StrongBox check logs through its LogController binding; its KeystoreController binding (the biometric key) is a later fix"
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/controller/WalletCoreTrustMarkController.kt"
@@ -235,8 +235,88 @@ ours = "on a first start it builds the wallet right after the splash: why the st
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/worker/WalletWorkScheduler.kt"
-ours = "under an unknown profile the start gate stops upstream's periodic work"
+ours = "it schedules upstream's periodic work under every profile; under an unknown one our worker bindings make it do nothing (ADR-0007)"
+
+[[watch]]
+path = "core-logic/src/main/java/eu/europa/ec/corelogic/controller/WalletCoreDocumentsController.kt"
+ours = "it reads issuersConfig once per controller (when the DPoP choice and a profile's issuers take effect), refuses offers of issuers not in it, and applies documentIssuanceConfig, which a profile may change"
+
+[[watch]]
+path = "core-logic/src/main/java/eu/europa/ec/corelogic/config/VciConfig.kt"
+ours = "a profile moves or replaces issuers by copying it; a new address field would keep demo's value"
+
+[[watch]]
+path = "core-logic/src/main/java/eu/europa/ec/corelogic/config/DocumentIssuanceConfig.kt"
+ours = "a profile with reusable PIDs drops their documentSpecificPolicies, so its default policy applies"
+
+[[watch]]
+path = "core-logic/src/main/java/eu/europa/ec/corelogic/extension/ReaderAuthenticationExtensions.kt"
+ours = "our trust settings map ReaderAuthenticationEnforcement as its internal setEnforcement does"
+
+[[watch]]
+path = "core-logic/src/main/java/eu/europa/ec/corelogic/provider/RegistrationCheckProvider.kt"
+ours = "our tests implement it"
+
+[[watch]]
+path = "core-logic/src/main/java/eu/europa/ec/corelogic/worker/RevocationWorkManager.kt"
+ours = "our worker binding makes it under a known profile only (ADR-0007)"
+
+[[watch]]
+path = "core-logic/src/main/java/eu/europa/ec/corelogic/worker/ReIssuanceWorkManager.kt"
+ours = "our worker binding makes it under a known profile only (ADR-0007); when a document is due for re-issue decides how a profile's reusable PIDs behave"
+
+[[watch]]
+path = "core-logic/src/main/java/eu/europa/ec/corelogic/service/NfcEngagementService.kt"
+ours = "ADR-0007's open point: an NFC tap while the blocking screen shows"
+
+[[watch]]
+path = "build-logic/convention/src/main/kotlin/EudiWalletCorePlugin.kt"
+ours = "the recipe that gives our trust adapter wallet-core and the trusted-list types"
+
+[[watch]]
+path = "ui-logic/src/main/java/eu/europa/ec/uilogic/di/UiModule.kt"
+ours = "our Koin module replaces its ConfigUILogic binding, calling provideConfigUILogic"
+
+[[watch]]
+path = "ui-logic/src/main/java/eu/europa/ec/uilogic/component/content/ContentScreen.kt"
+ours = "it shows an error instead of the content; the setup screen's effect collector relies on it"
+
+[[watch]]
+path = "ui-logic/src/main/java/eu/europa/ec/uilogic/component/AppIcons.kt"
+ours = "it names the logos our art replaces (ADR-0009)"
+
+[[watch]]
+path = "ui-logic/src/main/java/eu/europa/ec/uilogic/container/EudiComponentActivity.kt"
+ours = "ADR-0007's open point: links and NFC taps while the blocking screen shows"
+
+[[watch]]
+path = "ui-logic/src/main/java/eu/europa/ec/uilogic/container/EudiComponentActivityHelper.kt"
+ours = "getStateToRestore: a new process restores no screens, which the profile switch's restart relies on"
+
+[[watch]]
+path = "dashboard-feature/src/main/java/eu/europa/ec/dashboardfeature/interactor/SettingsInteractor.kt"
+ours = "H5: VariantSettingsInteractor wraps it and adds our entry to its item list"
+
+[[watch]]
+path = "authentication-logic/src/main/java/eu/europa/ec/authenticationlogic/controller/storage/PinStorageController.kt"
+ours = "the profile switch asks hasPin"
+
+[[watch]]
+path = "assembly-logic/src/main/java/eu/europa/ec/assemblylogic/Application.kt"
+ours = "it sets up the signing library once, after Koin: ProfileConfigLogic relies on it"
+
+[[watch]]
+path = "resources-logic/src/demo/res/mipmap-anydpi-v26"
+ours = "the launcher icons our art replaces by name (ADR-0009)"
+
+[[watch]]
+path = "resources-logic/src/main/res/drawable/ic_logo_icon.xml"
+ours = "the header logo our art replaces by name (ADR-0009)"
+
+[[watch]]
+path = "resources-logic/src/main/res/drawable/ic_logo_icon_and_text.xml"
+ours = "the splash logo our art replaces by name (ADR-0009)"
 
 [[watch]]
 path = "gradle/libs.versions.toml"
-ours = "wallet-core's version: TeeDpopSecureArea copies DPopConfig.Default of wallet-core 1.0.0"
+ours = "wallet-core's version: our trust settings rely on the order in which wallet-core 1.0.0 looks for a trust source, and RecordedTrust (the trust adapter's tests) repeats how it decides; read both again (ADR-0010)"
