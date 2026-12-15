@@ -72,7 +72,10 @@ private fun EudiWalletConfig.trustNoLists(trust: WalletCoreTrust) = configureEts
     jwtSignatureVerifier(VerifyJwtSignature { VerifyJwtSignature.Outcome.NotVerified(cause = null) })
 }
 
-/** The issuers of attestations and of their status lists; an unknown signer of a status list is only shown. */
+/**
+ * The issuers of attestations and the signers of their status lists. As in upstream's demo, a
+ * status list of an unknown signer is accepted: wallet-core logs it and the app shows nothing.
+ */
 private fun EudiWalletConfig.trustIssuers(trust: WalletCoreTrust) {
     configureIssuerTrust {
         trustSource(trust.source)
@@ -92,6 +95,8 @@ private fun EudiWalletConfig.trustIssuers(trust: WalletCoreTrust) {
 /**
  * Who signs the registration certificates of issuers and of verifiers. wallet-core takes no empty
  * list here; without one it asks the central source, which has no lists, so nobody is trusted.
+ * CAs that upstream's configuration had set here would stay; it sets none, and
+ * BuiltInProfilesConfigTest fails when a release does.
  */
 private fun EudiWalletConfig.trustRegistrationCertificates(trust: WalletCoreTrust) {
     val cas = trust.registrationCas.ifEmpty { return }
