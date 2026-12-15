@@ -25,7 +25,8 @@ Usage: grnetlab/ci/build-and-test.sh apk|tests|build-logic|all
 Runs, in the repository this script belongs to (from any folder):
   apk          the debug APK of our flavour, arm64-v8a only (abi-arm64.init.gradle)
   tests        upstream's unit tests (testDemoDebugUnitTest), the app's tests in our flavour,
-               and grnetlabCheck (each of our modules' tests and coverage minimum)
+               and grnetlabCheck (each of our modules' tests and coverage minimum); goes on after
+               a failure (--continue), so one run reports every compile error and failing module
   build-logic  the tests of our build logic, a build of its own (ADR-0004)
   all          the three, in this order; stops at the first that fails
 
@@ -36,7 +37,7 @@ EOF
 cd "$(dirname "$0")/../.."
 
 apk() { ./gradlew --no-daemon --init-script grnetlab/ci/abi-arm64.init.gradle :app:assembleGrnetlabDebug; }
-tests() { ./gradlew --no-daemon testDemoDebugUnitTest :app:testGrnetlabDebugUnitTest grnetlabCheck; }
+tests() { ./gradlew --no-daemon --continue testDemoDebugUnitTest :app:testGrnetlabDebugUnitTest grnetlabCheck; }
 build_logic() { ./gradlew --no-daemon -p grnetlab/build-logic check; }
 
 case "${1:-}" in
