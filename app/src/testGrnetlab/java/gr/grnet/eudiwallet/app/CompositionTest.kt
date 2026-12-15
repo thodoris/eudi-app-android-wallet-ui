@@ -121,7 +121,7 @@ class CompositionTest {
     }
 
     @Test
-    fun theGraphHasOneCatalogueOfProfilesThisBuilds() {
+    fun theGraphHasThisBuildsProfileCatalogue() {
         assertSame(buildProfiles, koin.get<ProfileCatalog>())
     }
 
