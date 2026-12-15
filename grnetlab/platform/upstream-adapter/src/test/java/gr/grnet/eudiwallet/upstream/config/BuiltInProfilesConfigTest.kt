@@ -46,7 +46,10 @@ import java.lang.reflect.InvocationTargetException
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
 class BuiltInProfilesConfigTest {
-    private val upstream = provideWalletCoreConfig(
+    private val upstream = newUpstream()
+
+    /** A profile may change the one instance that upstream's configuration holds, so each gets its own. */
+    private fun newUpstream() = provideWalletCoreConfig(
         registrationCheckProvider = RegistrationCheckOff(),
         resourceProvider = ResourceProviderImpl(RuntimeEnvironment.getApplication()),
     )
@@ -59,12 +62,12 @@ class BuiltInProfilesConfigTest {
         ProfileConfigLogic(upstreamApp, ActiveProfile.Known(profile)).rqesConfig.qtsps.map { it.endpoint.toString() }
 
     private fun configOf(profile: Profile, base: WalletCoreConfig = upstream) =
-        ProfileWalletCoreConfig(base, ActiveProfile.Known(profile))
+        ProfileWalletCoreConfig(base, ActiveProfile.Known(profile)) { throw it }
 
     @Test
     fun `every built-in profile's configuration can be read in full`() {
         BuiltInProfiles.CATALOG.profiles.forEach { profile ->
-            val config = configOf(profile)
+            val config = configOf(profile, newUpstream())
             signingServicesOf(profile)
             settings.forEach { setting ->
                 try {
@@ -74,6 +77,11 @@ class BuiltInProfilesConfigTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun `upstream's issuers have the same settings, which a profile's own issuers take`() {
+        assertEquals(1, upstream.issuersConfig.map { it.config }.distinct().size)
     }
 
     @Test
