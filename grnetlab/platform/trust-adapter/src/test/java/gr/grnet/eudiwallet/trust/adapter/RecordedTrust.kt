@@ -119,11 +119,14 @@ internal class RecordedTrust(
         action = issuerPolicy.resolve(type, issuerGroups.contextOf(type)),
     )
 
-    /** The status list of an attestation of [type], signed with [chain]. */
-    suspend fun statusList(type: AttestationIdentifier, chain: List<X509Certificate>): Verdict = verdict(
-        result = IsChainTrustedForAttestation(statusSource, statusGroups).revocation(chain, type),
-        action = statusPolicy.resolve(type, statusGroups.contextOf(type)),
-    )
+    /** The status list of an attestation of [type], signed with [chain]: is its signer known? */
+    suspend fun knowsStatusSigner(type: AttestationIdentifier, chain: List<X509Certificate>): Boolean =
+        IsChainTrustedForAttestation(statusSource, statusGroups).revocation(chain, type) is
+            CertificationChainValidation.Trusted
+
+    /** Whether a status list of an unknown signer is refused; otherwise wallet-core accepts and logs it. */
+    fun refusesUnknownStatusSigners(type: AttestationIdentifier): Boolean =
+        statusPolicy.resolve(type, statusGroups.contextOf(type)) == TrustPolicy.Action.ENFORCE
 
     /** An issuer's metadata signed with [chain]. */
     suspend fun trustsMetadata(chain: List<X509Certificate>): Boolean = issuerSource.trustsAccess(chain)

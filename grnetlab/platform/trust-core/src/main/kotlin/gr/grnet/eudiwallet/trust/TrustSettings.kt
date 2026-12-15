@@ -20,7 +20,8 @@ package gr.grnet.eudiwallet.trust
  * Everything a wallet trusts: a complete statement, so it has no default values. A wallet with
  * these settings trusts nobody else, and nobody at all where a list of CAs is empty.
  *
- * @property issuerCas who may sign attestations, per category; a category left out has no issuers
+ * @property issuerCas who may sign attestations, per category. Every category that a rule names is
+ *   here, so that a forgotten one does not pass for one without issuers: that is an empty list
  * @property accessCas who may sign access certificates, with which verifiers sign their requests and
  *   issuers their metadata
  * @property registrationCas who may sign registration certificates, of verifiers and of issuers
@@ -38,5 +39,7 @@ data class TrustSettings(
     init {
         val repeated = rules.flatMap { it.types }.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
         require(repeated.isEmpty()) { "Attestation types in two rules: $repeated" }
+        val missing = rules.flatMap { it.categories }.toSet() - issuerCas.keys
+        require(missing.isEmpty()) { "Categories in a rule without their list of CAs (it may be empty): $missing" }
     }
 }

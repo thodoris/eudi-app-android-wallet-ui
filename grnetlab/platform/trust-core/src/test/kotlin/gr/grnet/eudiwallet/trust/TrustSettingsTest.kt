@@ -31,7 +31,7 @@ class TrustSettingsTest {
     ) = AttestationRule(types.toSet(), categories, UntrustedIssuer.STORE_AND_SHOW)
 
     private fun settingsWith(vararg rules: AttestationRule) = TrustSettings(
-        issuerCas = emptyMap(),
+        issuerCas = AttestationCategory.entries.associateWith { emptyList() },
         accessCas = emptyList(),
         registrationCas = emptyList(),
         rules = rules.toList(),
@@ -45,6 +45,17 @@ class TrustSettingsTest {
         }
 
         assertTrue("urn:eudi:pid:1" in error.message.orEmpty(), error.message)
+    }
+
+    @Test
+    fun `a rule whose category has no list of CAs is refused by name, and an empty list is enough`() {
+        val rule = ruleFor(student, categories = setOf(AttestationCategory.QEAA, AttestationCategory.PUB_EAA))
+        val error = assertFailsWith<IllegalArgumentException> {
+            settingsWith(rule).copy(issuerCas = mapOf(AttestationCategory.PUB_EAA to emptyList()))
+        }
+
+        assertTrue("[QEAA]" in error.message.orEmpty(), error.message)
+        assertEquals(listOf(rule), settingsWith(rule).rules)
     }
 
     @Test

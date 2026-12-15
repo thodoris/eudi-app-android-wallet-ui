@@ -45,7 +45,10 @@ enum class UntrustedIssuer {
     /** The attestation is not stored. */
     REFUSE,
 
-    /** It is stored, and the wallet shows that its issuer is not confirmed. */
+    /**
+     * It is stored, and the wallet shows that its issuer is not confirmed, or, for a type that no
+     * rule names, that its issuer was not checked.
+     */
     STORE_AND_SHOW,
 }
 
