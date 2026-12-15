@@ -95,6 +95,8 @@ class UpstreamAdapterModuleTest {
         }
     }
 
+    private val catalog = ProfileCatalog(BuiltInProfiles.ALL, default = BuiltInProfiles.UPSTREAM_DEMO)
+
     private val editor = mock<SharedPreferences.Editor> {
         on { putString(eq(ProfileStorageImpl.KEY), any()) } doReturn it
         on { commit() } doReturn true
@@ -131,6 +133,8 @@ class UpstreamAdapterModuleTest {
                 factory<RqesSigningLogger> { mock() }
                 single<SessionController> { mock() }
                 single<PinStorageController> { mock() }
+                // This build's profiles, which the app's wiring point binds.
+                single { catalog }
                 // Key protection's bindings that ours reads (keyProtectionAdapterModule); these
                 // tests never make a DPoP key.
                 single<StrongBoxCheck> { NoStrongBoxCheck }
@@ -169,8 +173,8 @@ class UpstreamAdapterModuleTest {
     }
 
     @Test
-    fun `the app has one catalogue of profiles, this build's`() {
-        assertSame(BuiltInProfiles.CATALOG, start().get<ProfileCatalog>())
+    fun `the module leaves the catalogue of profiles to the wiring point`() {
+        assertSame(catalog, start().get<ProfileCatalog>())
     }
 
     @Test

@@ -37,7 +37,7 @@ class GrnetlabContributionTest {
     @Test
     fun theWiringPointListsOurModulesInOrder() {
         assertEquals(
-            listOf(upstreamAdapterModule, keyProtectionAdapterModule, setupFeatureModule),
+            listOf(buildProfilesModule, upstreamAdapterModule, keyProtectionAdapterModule, setupFeatureModule),
             GrnetlabContribution().modules,
         )
     }
