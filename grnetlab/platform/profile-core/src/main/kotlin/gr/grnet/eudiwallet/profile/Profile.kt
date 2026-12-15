@@ -51,21 +51,22 @@ sealed interface IssuersChoice {
 
     /**
      * Other issuers than upstream's, in the order the wallet shows them, with the settings upstream
-     * gives its own. [issuers] are their identifiers, as they stand in their credential offers: the
-     * wallet compares them letter by letter, so one that could never match is refused here.
+     * gives its own. [issuers] are their identifiers, exactly as they stand in their credential
+     * offers, a trailing slash included: the wallet compares them letter by letter. What can be no
+     * identifier is refused here.
      */
     data class Replace(val issuers: List<String>) : IssuersChoice {
         init {
             require(issuers.isNotEmpty()) { "A profile with its own issuers names at least one" }
             val malformed = issuers.filterNot { IDENTIFIER.matches(it) }
             require(malformed.isEmpty()) {
-                "Issuer identifiers are https, without a trailing slash, query or fragment, not: $malformed"
+                "Issuer identifiers are https, without a query or fragment, not: $malformed"
             }
             require(issuers.distinct() == issuers) { "Issuers named twice: $issuers" }
         }
 
         private companion object {
-            val IDENTIFIER = Regex("""https://[^\s/?#]+(/[^\s/?#]+)*""")
+            val IDENTIFIER = Regex("""https://[^\s/?#]+(/[^\s/?#]+)*/?""")
         }
     }
 }
@@ -75,7 +76,7 @@ sealed interface WalletProviderHostChoice {
     /** Upstream's host for this build. */
     data object Inherit : WalletProviderHostChoice
 
-    /** Another wallet provider, at [host] (scheme and host, as upstream's setting). */
+    /** Another wallet provider, at [host]: its address, with a path if it has one, as upstream's setting. */
     data class Replace(val host: String) : WalletProviderHostChoice
 }
 
@@ -100,7 +101,10 @@ sealed interface TrustChoice {
     data class Replace(val settings: TrustSettings) : TrustChoice
 }
 
-/** How often the wallet may present one PID credential. */
+/**
+ * How often the wallet may present one PID credential when its issuer does not say. An issuer that
+ * states a reuse policy in its metadata decides for itself, under every profile.
+ */
 sealed interface PidUseChoice {
     /** As upstream: once each, so it asks for a batch and for more when few are left. */
     data object Inherit : PidUseChoice
