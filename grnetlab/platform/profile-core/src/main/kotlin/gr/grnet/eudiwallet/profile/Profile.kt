@@ -113,7 +113,10 @@ sealed interface PidUseChoice {
     data object Reusable : PidUseChoice
 }
 
-/** The profiles compiled into the app. Every one of them always exists. */
+/**
+ * The platform's own profiles, in every build. The app's wiring point joins them with the pilots'
+ * into this build's ProfileCatalog.
+ */
 object BuiltInProfiles {
     /** Upstream's demo configuration, unchanged. */
     val UPSTREAM_DEMO = Profile(id = ProfileId("upstream-demo"), name = "Upstream demo")
@@ -147,6 +150,6 @@ object BuiltInProfiles {
         ),
     )
 
-    /** This build's profiles; a first start takes Upstream demo, which changes nothing. */
-    val CATALOG = ProfileCatalog(profiles = listOf(UPSTREAM_DEMO, UPSTREAM_DEV), default = UPSTREAM_DEMO)
+    /** All of them, in the order the screens show them. */
+    val ALL: List<Profile> = listOf(UPSTREAM_DEMO, UPSTREAM_DEV)
 }

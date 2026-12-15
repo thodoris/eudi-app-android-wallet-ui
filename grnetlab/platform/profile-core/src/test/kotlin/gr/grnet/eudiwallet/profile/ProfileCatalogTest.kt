@@ -57,7 +57,7 @@ class ProfileCatalogTest {
 
     @Test
     fun `the built-in profiles meet the catalogue's rules, which are checked when it is made`() {
-        val catalog = BuiltInProfiles.CATALOG
+        val catalog = ProfileCatalog(BuiltInProfiles.ALL, default = demo)
 
         assertEquals(listOf(BuiltInProfiles.UPSTREAM_DEMO, BuiltInProfiles.UPSTREAM_DEV), catalog.profiles)
     }

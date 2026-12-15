@@ -34,6 +34,7 @@ import eu.europa.ec.storagelogic.dao.RevokedDocumentDao
 import eu.europa.ec.storagelogic.dao.StatusRefreshFailureDao
 import eu.europa.ec.uilogic.config.ConfigUILogic
 import gr.grnet.eudiwallet.keyprotection.adapter.config.KeyProtectionWalletCoreConfig
+import gr.grnet.eudiwallet.profile.ProfileCatalog
 import gr.grnet.eudiwallet.setup.config.VariantConfigUILogic
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
 import gr.grnet.eudiwallet.setup.interactor.VariantSettingsInteractor
@@ -41,6 +42,7 @@ import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -116,6 +118,11 @@ class CompositionTest {
         assertTrue(koin.get<SplashInteractor>() is StartGateSplashInteractor)
         assertTrue(koin.get<SettingsInteractor>() is VariantSettingsInteractor)
         assertTrue(koin.get<ConfigUILogic>() is VariantConfigUILogic)
+    }
+
+    @Test
+    fun theGraphHasOneCatalogueOfProfilesThisBuilds() {
+        assertSame(buildProfiles, koin.get<ProfileCatalog>())
     }
 
     @Test
