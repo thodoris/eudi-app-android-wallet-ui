@@ -66,7 +66,7 @@ class BuiltInProfilesConfigTest {
 
     @Test
     fun `every built-in profile's configuration can be read in full`() {
-        BuiltInProfiles.CATALOG.profiles.forEach { profile ->
+        BuiltInProfiles.ALL.forEach { profile ->
             val config = configOf(profile, newUpstream())
             signingServicesOf(profile)
             settings.forEach { setting ->

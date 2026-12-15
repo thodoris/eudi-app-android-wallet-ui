@@ -167,13 +167,12 @@ class ProfileStoreTest {
 
     @Test
     fun `the built-in profiles' ids never change, since phones keep them`() {
-        assertEquals(listOf("upstream-demo", "upstream-dev"), BuiltInProfiles.CATALOG.profiles.map { it.id.value })
+        assertEquals(listOf("upstream-demo", "upstream-dev"), BuiltInProfiles.ALL.map { it.id.value })
     }
 
     @Test
     fun `the built-in profiles start with Upstream demo, which inherits everything`() {
-        assertEquals(BuiltInProfiles.UPSTREAM_DEMO, BuiltInProfiles.CATALOG.profiles.first())
-        assertEquals(BuiltInProfiles.UPSTREAM_DEMO, BuiltInProfiles.CATALOG.default)
+        assertEquals(BuiltInProfiles.UPSTREAM_DEMO, BuiltInProfiles.ALL.first())
         assertEquals(IssuersChoice.Inherit, BuiltInProfiles.UPSTREAM_DEMO.issuers)
         assertEquals(WalletProviderHostChoice.Inherit, BuiltInProfiles.UPSTREAM_DEMO.walletProviderHost)
         assertEquals(SigningServiceChoice.Inherit, BuiltInProfiles.UPSTREAM_DEMO.signingService)

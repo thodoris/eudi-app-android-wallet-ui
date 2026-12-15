@@ -23,6 +23,7 @@ import eu.europa.ec.corelogic.controller.ResetWalletPartialState
 import eu.europa.ec.corelogic.controller.WalletCoreResetController
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
+import gr.grnet.eudiwallet.profile.ProfileCatalog
 import gr.grnet.eudiwallet.profile.ProfileId
 import gr.grnet.eudiwallet.profile.ProfileStorage
 import gr.grnet.eudiwallet.profile.ProfileStore
@@ -50,6 +51,7 @@ import kotlin.coroutines.cancellation.CancellationException
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileSwitcherImplTest {
     private val dev = BuiltInProfiles.UPSTREAM_DEV.id
+    private val catalog = ProfileCatalog(BuiltInProfiles.ALL, default = BuiltInProfiles.UPSTREAM_DEMO)
 
     /** What happened, in order: the storage's writes, the reset and the restart. */
     private val events = mutableListOf<String>()
@@ -154,12 +156,12 @@ class ProfileSwitcherImplTest {
         dispatcher: TestDispatcher = StandardTestDispatcher(testScheduler),
     ) = ProfileSwitcherImpl(
         active = active,
-        store = ProfileStore(storage, BuiltInProfiles.CATALOG),
-        rule = ProfileSwitchRule(BuiltInProfiles.CATALOG),
+        store = ProfileStore(storage, catalog),
+        rule = ProfileSwitchRule(catalog),
         sessionController = session,
         pinStorageController = pins,
         steps = SwitchSteps(
-            store = ProfileStore(storage, BuiltInProfiles.CATALOG),
+            store = ProfileStore(storage, catalog),
             resetController = { makeReset() },
             restarter = restarter,
             logController = mock<LogController>(),
