@@ -18,6 +18,7 @@ package gr.grnet.eudiwallet.app
 
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.profile.ProfileCatalog
+import gr.grnet.eudiwallet.webuild.WeBuildProfiles
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -26,7 +27,10 @@ import org.koin.dsl.module
  * A pilot's profile joins here, with one line, because platform code may not name pilots
  * (grnetlab/docs/adr/0008-*). A first start takes Upstream demo, which changes nothing.
  */
-internal val buildProfiles = ProfileCatalog(profiles = BuiltInProfiles.ALL, default = BuiltInProfiles.UPSTREAM_DEMO)
+internal val buildProfiles = ProfileCatalog(
+    profiles = BuiltInProfiles.ALL + WeBuildProfiles.ALL,
+    default = BuiltInProfiles.UPSTREAM_DEMO,
+)
 
 /** Binds [buildProfiles], which the profile store, the switch rules and the screens read. */
 internal val buildProfilesModule: Module = module { single { buildProfiles } }

@@ -22,8 +22,11 @@ import org.junit.Test
 
 class BuildProfilesTest {
     @Test
-    fun thisBuildHasThePlatformsProfilesAndStartsWithUpstreamDemo() {
-        assertEquals(listOf("upstream-demo", "upstream-dev"), buildProfiles.profiles.map { it.id.value })
+    fun thisBuildHasThePlatformsProfilesThenThePilotsAndStartsWithUpstreamDemo() {
+        assertEquals(
+            listOf("upstream-demo", "upstream-dev", "webuild"),
+            buildProfiles.profiles.map { it.id.value },
+        )
         assertEquals(BuiltInProfiles.UPSTREAM_DEMO, buildProfiles.default)
     }
 }
