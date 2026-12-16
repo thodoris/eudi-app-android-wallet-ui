@@ -15,10 +15,9 @@ addresses in which upstream's `dev` flavour differs from `demo`).
 - **Profiles as data, in one catalogue:** `ProfileCatalog` holds this build's profiles and the
   profile of a first start; it is bound once and read by the store, the switch rules and the
   screens, so none of them knows a profile the others do not. Its ids are unique and made of
-  lowercase words and hyphens (they are kept on the phone and travel in screen routes). Today its
-  profiles are the built-in ones in profile-core; the first pilot's profile moves the catalogue's
-  binding to the wiring point (`GrnetlabContribution`), which joins the platform's profiles with
-  the pilots' so that a pilot adds its profile without editing platform code. A profile
+  lowercase words and hyphens (they are kept on the phone and travel in screen routes). The
+  wiring point (`BuildProfiles.kt` in `app/src/grnetlab/`) joins the platform's profiles with the
+  pilots', so a pilot adds its profile without editing platform code. A profile
   moves upstream's issuers (`IssuersChoice.Moved`) and signing services
   (`SigningServiceChoice.Moved`) to other addresses, keeping every other field, and may replace
   the wallet provider's host. Moves are checked both ways (`AddressMoves`): every upstream address
