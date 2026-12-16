@@ -28,13 +28,14 @@ import gr.grnet.eudiwallet.trust.TrustSettings
 import gr.grnet.eudiwallet.trust.UntrustedIssuer.REFUSE
 import gr.grnet.eudiwallet.trust.UntrustedIssuer.STORE_AND_SHOW
 
-// Whom the wallet trusts in WE BUILD. A type's category is the one its rulebook states
-// (https://github.com/webuild-consortium/webuild-attestation-rulebooks-catalog, read at 436b7da);
-// the issuers' own names for a type follow the rulebook they belong to. Another type is one line.
+// Whom the wallet trusts in WE BUILD. The rules name the types that the profile's issuers offer, under
+// the issuers' own names (read on 2026-12-16; WeBuildTrustTest compares them). A type's category is the
+// one its rulebook states, in the text as well as in its heading
+// (https://github.com/webuild-consortium/webuild-attestation-rulebooks-catalog, at 436b7da).
 
-/** Person identification data, under every name that the rulebook and the profile's issuers use. */
+/** Person identification data. */
 private val PID_TYPES: Set<AttestationType> = setOf(
-    Mdoc("eu.europa.ec.eudi.pid.1"),
+    // Both issuers'.
     SdJwtVc("urn:eudi:pid:1"),
     // The test bed's.
     Mdoc("urn:eu.europa.ec.eudi:pid:1"),
@@ -45,34 +46,26 @@ private val PID_TYPES: Set<AttestationType> = setOf(
     SdJwtVc("VerifiablePIDSDJWTWUA"),
     SdJwtVc("VerifiablePIDSDJWTAttestation"),
     // Moldova's.
+    Mdoc("eu.europa.ec.eudi.pid.1"),
     Mdoc("md.gov.wallet.pid.1"),
 )
 
 /** The EU company certificate. */
 private val PUB_EAA_TYPES: Set<AttestationType> = setOf(SdJwtVc("uri:eu.eudi.eucc.1"))
 
-/**
- * Types that may be qualified, a public body's or neither. The rulebooks of the bank account and of
- * form A1 say so only further down, under a heading that says non-qualified.
- */
+/** Types whose rulebooks allow all three: qualified, a public body's, non-qualified. */
 private val ANY_EAA_TYPES: Set<AttestationType> = setOf(
-    // Powers: the EU power of attorney and the power of X.
-    SdJwtVc("uri:eu.eudi.eu-poa.1"),
+    // The power of X.
     SdJwtVc("https://credentials.webuild.eu/power-of-x/v7"),
     // A bank account.
     SdJwtVc("https://webuildconsortium.eu/sca/sca-iban/1.0"),
-    Mdoc("eu.webuildconsortium.sca.iban.1"),
-    // Residence.
-    SdJwtVc("eu.europa.ec.eudi.cor.1"),
-    Mdoc("eu.europa.ec.eudi.cor.1"),
-    // Social security, form A1: the rulebook's name and the test bed's.
-    SdJwtVc("eu.we-build.pda1.1"),
+    // Social security, form A1.
     SdJwtVc("VerifiablePortableDocumentA1SDJWT"),
 )
 
 /** Types that are non-qualified attestations and nothing else. */
 private val NON_QUALIFIED_TYPES: Set<AttestationType> = setOf(
-    // Issued by the test bed.
+    // The test bed's.
     SdJwtVc("https://webuildconsortium.eu/sca/sca-user/1.0"),
     SdJwtVc("https://webuildconsortium.eu/sca/sca-card-dpc/1.0"),
     SdJwtVc("https://webuildconsortium.eu/credentials/microcredential/1.0"),
@@ -80,34 +73,14 @@ private val NON_QUALIFIED_TYPES: Set<AttestationType> = setOf(
     SdJwtVc("VerifiableFerryBoardingPassCredentialSDJWT"),
     SdJwtVc("VerifiablevReceiptSDJWT"),
     SdJwtVc("LoyaltyCard"),
-    // Issued by Moldova.
+    // Moldova's.
     SdJwtVc("VerifiableMicroCredential"),
-    // In a rulebook, issued by neither.
-    SdJwtVc("VerifiableStudentID"),
-    SdJwtVc("VerifiableVerifiedSkill"),
-    SdJwtVc("PWNCredential"),
-    SdJwtVc("urn:eu.europa.ec.eudi:ferry_boarding_pass:1"),
-    SdJwtVc("urn:eu.europa.ec.eudi:ferry_loyalty_card:1"),
-    SdJwtVc("eu.europa.ec.eudi.taxid.1"),
-    SdJwtVc("eu.europa.ec.eudi:employee:1"),
-    SdJwtVc("eu.we-build.ds-membership.1"),
-    SdJwtVc("eu.we-build.ereceipt.1"),
-    SdJwtVc("eu.we-build.lei.1"),
-    SdJwtVc("eu.we-build:approvedsupplier:1"),
-    SdJwtVc("eu.we-build:authorizedserviceprovider:1"),
-    SdJwtVc("eu.we-build:einvoice:1"),
-    SdJwtVc("eu.we-build:esgcertificate:1"),
-    SdJwtVc("eu.we-build:gln:1"),
-    SdJwtVc("eu.webuildconsortium.helloworld.v1"),
-    Mdoc("eu.webuildconsortium.helloworld.v1"),
-    Mdoc("eu.webuildconsortium.ecmr.attestation.V1"),
-    Mdoc("eu.webuildconsortium.sca.user.1"),
 )
 
 /**
- * The CAs on WE BUILD's lists and a rule for each attestation type with a category the ARF knows.
- * A type of no rule, the business wallet's owner identification (`uri:eu.ebw.oid.1`) among them, is
- * stored, and the wallet says that its issuer was not checked.
+ * The CAs on WE BUILD's lists, and a rule for each type whose category is known. A type of no rule is
+ * stored, and the wallet says that its issuer was not checked: those that the issuers offer without a
+ * rulebook or with its category still open are named in grnetlab/pilots/webuild/README.md.
  */
 internal val WE_BUILD_TRUST = TrustSettings(
     issuerCas = mapOf(

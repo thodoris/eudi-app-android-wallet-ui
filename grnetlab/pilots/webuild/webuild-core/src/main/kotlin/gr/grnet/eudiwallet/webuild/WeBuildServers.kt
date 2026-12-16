@@ -17,14 +17,14 @@
 package gr.grnet.eudiwallet.webuild
 
 /**
- * The servers of the WE BUILD profiles, each address here and nowhere else. What a change of one
+ * The servers of the WE BUILD profiles, each address here and nowhere else in the code. What a change of one
  * means for a wallet that is already set up, and how to add a second one:
  * grnetlab/pilots/webuild/README.md, "Change or add a server".
  */
 internal object WeBuildServers {
     /**
-     * GRNET's wallet provider. WE BUILD's issuers accept the wallet as "GRNET Wallet" while the
-     * certificate this server sends is the one on WE BUILD's list of wallet providers.
+     * GRNET's wallet provider. WE BUILD knows it as "GRNET Wallet", by the certificate on WE BUILD's
+     * list of wallet providers, which this server has to send.
      */
     const val GRNET_WALLET_PROVIDER = "https://demo.eudiw.grnet.gr/wallet-provider"
 

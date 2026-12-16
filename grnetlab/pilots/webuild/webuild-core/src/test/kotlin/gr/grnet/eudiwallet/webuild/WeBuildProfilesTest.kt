@@ -16,6 +16,7 @@
 
 package gr.grnet.eudiwallet.webuild
 
+import gr.grnet.eudiwallet.profile.IssuersChoice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -23,5 +24,13 @@ class WeBuildProfilesTest {
     @Test
     fun `the profiles' ids never change, whatever server changes, since phones keep them`() {
         assertEquals(listOf("webuild"), WeBuildProfiles.ALL.map { it.id.value })
+    }
+
+    @Test
+    fun `the issuers are at the addresses that they state for themselves, the test bed first`() {
+        assertEquals(
+            IssuersChoice.Replace(listOf(IssuerMetadata.TEST_BED.address, IssuerMetadata.MOLDOVA.address)),
+            WeBuildProfiles.WE_BUILD.issuers,
+        )
     }
 }

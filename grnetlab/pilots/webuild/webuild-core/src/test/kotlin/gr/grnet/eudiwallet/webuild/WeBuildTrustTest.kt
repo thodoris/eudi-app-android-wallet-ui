@@ -54,6 +54,14 @@ class WeBuildTrustTest {
     }
 
     @Test
+    fun `the rules and the known gaps are exactly the types that the issuers offer`() {
+        val ruled = WE_BUILD_TRUST.rules.flatMap { it.types }.toSet()
+
+        assertEquals(IssuerMetadata.TEST_BED.types + IssuerMetadata.MOLDOVA.types, ruled + WITHOUT_RULE)
+        assertEquals(ruled, ruled - WITHOUT_RULE)
+    }
+
+    @Test
     fun `a PID, under every name the issuers use, is stored only from a PID provider`() = assertVerdicts(
         types = listOf(
             "urn:eudi:pid:1",
@@ -79,11 +87,9 @@ class WeBuildTrustTest {
     @Test
     fun `a type that may have several categories is verified under each, and kept from anyone else`() = assertVerdicts(
         types = listOf(
-            SdJwtVc("uri:eu.eudi.eu-poa.1"),
             SdJwtVc("https://credentials.webuild.eu/power-of-x/v7"),
             SdJwtVc("https://webuildconsortium.eu/sca/sca-iban/1.0"),
             SdJwtVc("VerifiablePortableDocumentA1SDJWT"),
-            Mdoc("eu.europa.ec.eudi.cor.1"),
         ),
         verified = setOf("itb-pub_eaa", "itb-qeaa", "itb-non_qualified_eaa"),
         otherwise = Verdict.NOT_CONFIRMED,
@@ -106,13 +112,24 @@ class WeBuildTrustTest {
     )
 
     @Test
-    fun `a type without a category that the ARF knows is kept, its issuer not checked`() = assertVerdicts(
-        types = listOf(SdJwtVc("uri:eu.ebw.oid.1"), SdJwtVc("eu.europa.ec.eudi.photoid.1")),
+    fun `a type that no rule names is kept, its issuer not checked`() = assertVerdicts(
+        types = WITHOUT_RULE.toList(),
         verified = emptySet(),
         otherwise = Verdict.NOT_CHECKED,
     )
 
     private companion object {
+        /** Offered, but without a rulebook, or with one that leaves the category open (the first). */
+        val WITHOUT_RULE: Set<AttestationType> = setOf(
+            "uri:eu.ebw.oid.1",
+            "VerifiablePortableDocumentA2SDJWT",
+            "VerifiableePassportCredentialSDJWT",
+            "eu.europa.ec.eudi.photoid.1",
+            "eu.europa.ec.eudi.pcd.1",
+            "PaymentWalletAttestation",
+            "urn:webuild:itb:test:qes-approval:1",
+        ).map(::SdJwtVc).toSet()
+
         val SIGNERS = listOf("itb-pid", "itb-pub_eaa", "itb-qeaa", "itb-non_qualified_eaa", "itb-verifier-access")
     }
 }
