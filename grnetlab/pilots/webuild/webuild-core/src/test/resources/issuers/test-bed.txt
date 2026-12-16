@@ -1,0 +1,26 @@
+https://dev-i4mlab.aegean.gr/rfc-issuer
+dc+sd-jwt LoyaltyCard
+dc+sd-jwt PaymentWalletAttestation
+dc+sd-jwt VerifiableFerryBoardingPassCredentialSDJWT
+dc+sd-jwt VerifiablePIDSDJWT
+dc+sd-jwt VerifiablePIDSDJWTAttestation
+dc+sd-jwt VerifiablePIDSDJWTWUA
+dc+sd-jwt VerifiablePortableDocumentA1SDJWT
+dc+sd-jwt VerifiablePortableDocumentA2SDJWT
+dc+sd-jwt VerifiableStudentIDSDJWT
+dc+sd-jwt VerifiableePassportCredentialSDJWT
+dc+sd-jwt VerifiablevReceiptSDJWT
+dc+sd-jwt eu.europa.ec.eudi.pcd.1
+dc+sd-jwt eu.europa.ec.eudi.photoid.1
+dc+sd-jwt https://credentials.webuild.eu/power-of-x/v7
+dc+sd-jwt https://webuildconsortium.eu/credentials/microcredential/1.0
+dc+sd-jwt https://webuildconsortium.eu/sca/sca-card-dpc/1.0
+dc+sd-jwt https://webuildconsortium.eu/sca/sca-iban/1.0
+dc+sd-jwt https://webuildconsortium.eu/sca/sca-user/1.0
+dc+sd-jwt uri:eu.eudi.eucc.1
+dc+sd-jwt urn:eu.europa.ec.eudi:pid:1
+dc+sd-jwt urn:eudi:pid:1
+dc+sd-jwt urn:eudi:pid:lsp:1
+dc+sd-jwt urn:eudi:pid:se:1
+dc+sd-jwt urn:webuild:itb:test:qes-approval:1
+mso_mdoc urn:eu.europa.ec.eudi:pid:1
