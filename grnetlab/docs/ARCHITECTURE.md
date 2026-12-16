@@ -9,8 +9,8 @@ covers only what this fork adds. Decisions are in [adr/](adr/); commit and PR ru
 point, the first platform modules, key protection (ADR-0006), the setup screen with its Settings
 entry, the stop for a stored profile this build does not have (ADR-0007), the profile switch with
 "Upstream dev" (ADR-0008), the trust modules and the choices of a profile that is a context of its
-own (ADR-0010; no profile uses them yet) and the port routine exist; the default profile,
-"Upstream demo", changes nothing. This file describes the structure every change must follow from
+own (ADR-0010), the first pilot's profile, "WE BUILD", which uses them, and the port routine exist;
+the default profile, "Upstream demo", changes nothing. This file describes the structure every change must follow from
 the first module on. "Planned" marks what is not built.
 
 ## Principles
@@ -142,7 +142,9 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
   step, and makes the step a protected flow.
 
 Pilots, derived features and lab follow the same rule: a core part and, only if they touch
-upstream or wallet-core, an adapter part.
+upstream or wallet-core, an adapter part. Built:
+- `:grnetlab-webuild-core`: the profile "WE BUILD", as data only: its servers, the CAs on its
+  lists, its attestation rules ([its document](../pilots/webuild/README.md)).
 
 ### Dependency directions
 Our build logic fails the build on any other dependency (`ModuleRules.kt`, ADR-0004):
