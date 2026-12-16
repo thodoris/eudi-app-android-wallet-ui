@@ -60,18 +60,21 @@ class BuildProfilesConfigTest {
     }
 
     @Test
-    fun weBuildUsesItsOwnIssuersAndWalletProvider() {
-        val profile = WeBuildProfiles.WE_BUILD
-        val config = configOf(profile)
+    fun aWeBuildProfileUsesItsOwnIssuersAndWalletProvider() {
+        WeBuildProfiles.ALL.forEach { profile ->
+            val config = configOf(profile)
 
-        assertEquals(
-            (profile.issuers as IssuersChoice.Replace).issuers,
-            config.issuersConfig.sortedBy { it.order }.map { it.issuerUrl },
-        )
-        assertEquals(
-            (profile.walletProviderHost as WalletProviderHostChoice.Replace).host,
-            config.walletProviderHost,
-        )
+            assertEquals(
+                profile.name,
+                (profile.issuers as IssuersChoice.Replace).issuers,
+                config.issuersConfig.sortedBy { it.order }.map { it.issuerUrl },
+            )
+            assertEquals(
+                profile.name,
+                (profile.walletProviderHost as WalletProviderHostChoice.Replace).host,
+                config.walletProviderHost,
+            )
+        }
     }
 
     /**
@@ -79,22 +82,26 @@ class BuildProfilesConfigTest {
      * two. The app takes it from upstream, so a port that changes upstream's fails here.
      */
     @Test
-    fun weBuildsIssuersKnowTheWalletByTheClientIdThatGrnetsWalletProviderSignsFor() {
-        configOf(WeBuildProfiles.WE_BUILD).issuersConfig.forEach { issuer ->
-            assertEquals(
-                issuer.issuerUrl,
-                ClientAuthenticationType.AttestationBased(clientId = "eudiw-abca"),
-                issuer.config.clientAuthenticationType,
-            )
+    fun aWeBuildProfileShowsIssuersTheClientIdThatGrnetsWalletProviderSignsFor() {
+        WeBuildProfiles.ALL.forEach { profile ->
+            configOf(profile).issuersConfig.forEach { issuer ->
+                assertEquals(
+                    "${profile.name}, ${issuer.issuerUrl}",
+                    ClientAuthenticationType.AttestationBased(clientId = "eudiw-abca"),
+                    issuer.config.clientAuthenticationType,
+                )
+            }
         }
     }
 
     @Test
-    fun weBuildsPidsAreReusedAsOtherDocumentsAre() {
-        val issuance = configOf(WeBuildProfiles.WE_BUILD).documentIssuanceConfig
+    fun aWeBuildProfileReusesPidsAsOtherDocuments() {
+        WeBuildProfiles.ALL.forEach { profile ->
+            val issuance = configOf(profile).documentIssuanceConfig
 
-        listOf(DocumentIdentifier.MdocPid, DocumentIdentifier.SdJwtPid).forEach { pid ->
-            assertEquals(issuance.defaultPolicy, issuance.getPolicyForDocument(pid))
+            listOf(DocumentIdentifier.MdocPid, DocumentIdentifier.SdJwtPid).forEach { pid ->
+                assertEquals(profile.name, issuance.defaultPolicy, issuance.getPolicyForDocument(pid))
+            }
         }
     }
 }
