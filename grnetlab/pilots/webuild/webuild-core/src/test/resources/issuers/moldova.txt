@@ -1,0 +1,6 @@
+https://wallet.staging.egov.md/sandbox
+dc+sd-jwt VerifiableMicroCredential
+dc+sd-jwt uri:eu.ebw.oid.1
+dc+sd-jwt urn:eudi:pid:1
+mso_mdoc eu.europa.ec.eudi.pid.1
+mso_mdoc md.gov.wallet.pid.1
