@@ -76,8 +76,22 @@ sealed interface WalletProviderHostChoice {
     /** Upstream's host for this build. */
     data object Inherit : WalletProviderHostChoice
 
-    /** Another wallet provider, at [host]: its address, with a path if it has one, as upstream's setting. */
-    data class Replace(val host: String) : WalletProviderHostChoice
+    /**
+     * Another wallet provider, at [host]: its address, with a path if it has one, as upstream's
+     * setting. Upstream puts its own paths right after it, so one that ends in a slash, or is no
+     * plain https address, is refused here and not by the server.
+     */
+    data class Replace(val host: String) : WalletProviderHostChoice {
+        init {
+            require(ADDRESS.matches(host)) {
+                "A wallet provider's address is https, without a slash at its end, a query or a fragment, not: [$host]"
+            }
+        }
+
+        private companion object {
+            val ADDRESS = Regex("""https://[^\s/?#]+(/[^\s/?#]+)*""")
+        }
+    }
 }
 
 /** The remote signing services (QTSPs) the wallet signs documents with. */
