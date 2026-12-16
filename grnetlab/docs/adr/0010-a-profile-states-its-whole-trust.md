@@ -86,7 +86,7 @@ wallet-core 1.0.0, the EU's trusted-list library 0.5.1-alpha.1 and ARF v3.0.0 (a
 | The same, failing under a CA that is held | ISSU_10, ISSU_11b: delete | kept, shown as not confirmed: wallet-core gives one answer for both |
 | Type that no rule names | ISSU_08, note b: the wallet knows the category | kept, shown as not checked, unless the profile refuses such types |
 | Who signed a status list | PPNot_02, PPNot_05: trust anchors of their own, if notified | the issuers' CAs; an unknown signer is accepted and only logged, as upstream |
-| Registration certificate of an issuer or a verifier | ISSU_23c, ISSU_24a, ISSU_34a, ISSU_34b, RPRC_17, from 24 months after the amended Regulation enters into force | checked only when the user's setting is on, as upstream |
+| Registration certificate of an issuer or a verifier | ISSU_23c, ISSU_24a, ISSU_34a, ISSU_34b, RPRC_17, from 24 months after the amending Regulation enters into force | checked only when the user's setting is on, as upstream |
 | CAs read from the lists and kept current | ISSU_10a, ISSU_10b | a copy in the profile, renewed by a new build; until then a CA whose own time is over stays trusted, since PKIX does not check its dates |
 | Only, and all, listed access CAs | ISSU_23, RPA_04 | the CAs; a certificate that a list names by itself is not supported |
 | Revoked certificates | "valid at the time of validation": ISSU_24, ISSU_34 | not checked: most certificates of the first pilot's lists carry no address for it, and checking would refuse them |

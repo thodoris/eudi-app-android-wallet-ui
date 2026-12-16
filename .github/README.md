@@ -64,7 +64,11 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   profile of this build, which deletes the wallet's documents, PIN and settings.
 - The safeguards come first (2026-12): every change arrives by pull request with checks; see
   "How changes get in" below.
-- Planned, not built yet: more profiles (APTITUDE, WE BUILD, Lab).
+- **The profile "WE BUILD"** (our flavour only): the pilot's test issuers (its Interoperability Test
+  Bed and Moldova's), GRNET's wallet provider, and the CAs on WE BUILD's trusted lists in place of
+  upstream's. For test identities. What it trusts, its limits, and how to change a server, a rule or a
+  certificate: [grnetlab/pilots/webuild/README.md](../grnetlab/pilots/webuild/README.md).
+- Planned, not built yet: more profiles (APTITUDE, Lab).
 
 ## Branches
 | Branch | What it is |
