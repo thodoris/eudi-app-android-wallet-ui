@@ -48,10 +48,12 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   upstream's name, "EUDI Wallet DEMO-...".
 - **Greek** (our flavour only): Android 13 and later offers English and Greek for the app
   (Android Settings, Apps, the wallet, Language). Greek covers our screens ("Wallet setup", the
-  profile switch, "This app cannot open this wallet"); upstream's screens, upstream's line on
-  the switch's PIN screen, an error's own message and the profiles' names stay English. On
-  Android 10 to 12, Greek shows only when the phone's language is Greek
-  ([ADR-0009](../grnetlab/docs/adr/0009-our-identity.md)).
+  profile switch, "This app cannot open this wallet") and upstream's. Text written in upstream's
+  code (not in its resources), an error's own message, the names and fields that issuers send
+  with a document, and the profiles' names stay English. On Android 10 to 12, Greek shows only
+  when the phone's language is Greek ([ADR-0009](../grnetlab/docs/adr/0009-our-identity.md),
+  [ADR-0011](../grnetlab/docs/adr/0011-greek-for-upstreams-screens.md); terms:
+  [greek.md](../grnetlab/docs/greek.md)).
 - **The Trust Mark** on the first start and under "About EUDI Wallet" is upstream's demo content,
   unchanged. Its claim that the app is certified does not hold for this wallet, which is not
   certified.
