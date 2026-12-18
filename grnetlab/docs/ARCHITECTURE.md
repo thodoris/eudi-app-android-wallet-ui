@@ -5,12 +5,13 @@ own architecture is described in its [README](../../README.md) and [wiki](../../
 covers only what this fork adds. Decisions are in [adr/](adr/); commit and PR rules in
 [COMMITS.md](COMMITS.md).
 
-**State (2026-12-16):** the flavour `grnetlab`, our build rules, hooks H1 to H5, the wiring
-point, the first platform modules, key protection (ADR-0006), the setup screen with its Settings
-entry, the stop for a stored profile this build does not have (ADR-0007), the profile switch with
-"Upstream dev" (ADR-0008), the trust modules and the choices of a profile that is a context of its
-own (ADR-0010), the first pilot's profile, "WE BUILD", which uses them, and the port routine exist;
-the default profile, "Upstream demo", changes nothing. This file describes the structure every change must follow from
+**State (2026-12-18):** the flavour `grnetlab`, its icon and logos, Greek for our screens and
+upstream's (ADR-0011), our build rules, hooks H1 to H5, the wiring point, the first platform
+modules, key protection (ADR-0006), the setup screen with its Settings entry, the stop for a stored
+profile this build does not have (ADR-0007), the profile switch with "Upstream dev" (ADR-0008), the
+trust modules and the choices of a profile that is a context of its own (ADR-0010), the first
+pilot's profile, "WE BUILD", which uses them, and the port routine exist; the default profile,
+"Upstream demo", changes nothing. This file describes the structure every change must follow from
 the first module on. "Planned" marks what is not built.
 
 ## Principles
@@ -60,9 +61,11 @@ What a change is judged by besides the checks below; the reviewer agent reads it
   themselves. The flavour's unit tests (`app/src/testGrnetlab/`) also get upstream's test
   helpers, `:test-logic` (Mockito, coroutines-test, Turbine, its `CoroutineTestRule`).
 - Resources: our flavour replaces upstream's launcher icon and logos by name in
-  `app/src/grnetlab/res`; every other resource of ours is named `grnetlab_*`, so none replaces
-  one of upstream's by accident. `IdentityResourcesTest` checks on the merged app that ours win,
-  `IdentitySourcesTest` checks the names (ADR-0009).
+  `app/src/grnetlab/res` (ADR-0009), and its `values-el` translates upstream's texts and plurals
+  under upstream's names (ADR-0011); every other resource of ours is named `grnetlab_*`, so none
+  replaces one of upstream's by accident. `IdentityResourcesTest` checks on the merged app that
+  ours win, `IdentitySourcesTest` checks the names, the translations against upstream's texts,
+  and that upstream has not reworded a text since it was translated.
 - Hook H1 includes our build logic (`grnetlab/build-logic`: our plugins) and applies
   `grnetlab/gradle/settings.gradle.kts`, which includes our modules, found by folder (ADR-0004).
 - Libraries we add go in our own version list `grnetlab/gradle/grnetlab.versions.toml`, made
