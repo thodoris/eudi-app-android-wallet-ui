@@ -351,7 +351,7 @@
     <string name="documents_screen_filters_filter_by_issuer">Εκδότης</string>
     <string name="documents_screen_filters_filter_by_category">Κατηγορία</string>
     <string name="documents_screen_filters_filter_by_state">Κατάσταση</string>
-    <string name="documents_screen_filters_filter_by_state_revoked">Ανακλημένα</string>
+    <string name="documents_screen_filters_filter_by_state_revoked">Ανακλήθηκαν</string>
     <string name="documents_screen_filters_filter_by_state_valid">Σε ισχύ</string>
     <string name="documents_screen_filters_filter_by_state_expired">Ληγμένα</string>
     <string name="documents_screen_filters_filter_by_expiry_period">Λήξη</string>
