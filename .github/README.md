@@ -14,18 +14,19 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   marked hooks in upstream's wallet code let our flavour add its own Koin modules (H3),
   navigation graphs (H4) and a Settings entry (H5).
 - Its own flavour `grnetlab` (app ID `gr.grnet.eudiwallet.lab`, name "GRNET Wallet Lab", its own
-  neutral icon and logos until the real logo is settled) installs beside the official app and
-  behaves like upstream's `demo` flavour: its default profile, "Upstream demo", passes every setting
-  of upstream's configuration through. A second profile, "Upstream dev", uses upstream's dev servers
-  instead (the issuers, the wallet provider and the signing service of upstream's `dev` flavour).
-  Both apps handle the same links (`openid4vp://`, `openid-credential-offer://`, the issuer's return
-  link), so with both installed Android asks which app opens one. Where it works differently: it
-  logs Wallet Core's errors with their causes, where upstream's log keeps only the message
-  (ADR-0005); and on a phone that declares StrongBox it checks, once per OS build, whether StrongBox
-  works. Where it does not (and the TEE does), and until a first check has finished, the document
-  and DPoP keys are made in the TEE instead of StrongBox; the first start waits for that check up to
-  5 s ([ADR-0006](../grnetlab/docs/adr/0006-key-protection.md)). Upstream's `demo` and `dev`
-  flavours are unchanged.
+  icon and logos: a wallet holding a lab flask, drawn by `grnetlab/art/make_logo.py`) installs
+  beside the official app and behaves like upstream's `demo` flavour: its default profile,
+  "Upstream demo", passes every setting of upstream's configuration through. A second profile,
+  "Upstream dev", uses upstream's dev servers instead (the issuers, the wallet provider and the
+  signing service of upstream's `dev` flavour). Both apps handle the same links (`openid4vp://`,
+  `openid-credential-offer://`, the issuer's return link), so with both installed Android asks
+  which app opens one. Where it works differently: it logs Wallet Core's errors with their causes,
+  where upstream's log keeps only the message (ADR-0005); and on a phone that declares StrongBox
+  it checks, once per OS build, whether StrongBox works. Where it does not (and the TEE does), and
+  until a first check has finished, the document and DPoP keys are made in the TEE instead of
+  StrongBox; the first start waits for that check up to 5 s
+  ([ADR-0006](../grnetlab/docs/adr/0006-key-protection.md)). Upstream's `demo` and `dev` flavours
+  are unchanged.
 - **Settings, "Wallet setup"** (our flavour only, just before "Reset wallet") lists the profiles and
   switches between them: tap another profile, confirm, and enter the PIN; the wallet's documents,
   PIN and settings are deleted (upstream's reset) and the app starts again with the new profile
