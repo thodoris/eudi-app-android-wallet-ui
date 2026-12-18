@@ -88,6 +88,8 @@ with network nodes, in his palette (navy `#0A2E5C`, blue `#0D5EAF`, cyan `#1B8CE
 EU-like stars of his draft are left out (his decision: at icon size they vanish, and they read as
 the EU's emblem). The name stays "GRNET Wallet Lab", in the header's existing Roboto lettering,
 and the splash shows the symbol alone, as before. `grnetlab/art/make_logo.py` writes the four
-vector drawables from one set of shapes and, with `--preview`, an HTML page of the same paths;
-the files are edited there, not by hand. The resource tests are unchanged: they check which files
-Android picks, not the art, which the phone check sees.
+vector drawables and the colour file from one set of shapes, keeps the launcher's symbol within
+Android's 66 dp safe circle, and with `--preview` writes an HTML page of the same paths; the
+files are changed there, not by hand, and `--check` names any file that differs from what the
+shapes give (run by hand: no CI job runs it). The resource tests are unchanged: they check which
+files Android picks, not the art, which the phone check sees.
