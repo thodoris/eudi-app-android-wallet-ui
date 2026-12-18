@@ -15,8 +15,8 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   navigation graphs (H4) and a Settings entry (H5).
 - Its own flavour `grnetlab` (app ID `gr.grnet.eudiwallet.lab`, name "GRNET Wallet Lab", its own
   icon and logos: a wallet holding a lab flask, drawn by `grnetlab/art/make_logo.py`) installs
-  beside the official app and
-  behaves like upstream's `demo` flavour: its default profile, "Upstream demo", passes every setting
+  beside the official app and behaves like upstream's `demo` flavour: its default profile,
+  "Upstream demo", passes every setting
   of upstream's configuration through. A second profile, "Upstream dev", uses upstream's dev servers
   instead (the issuers, the wallet provider and the signing service of upstream's `dev` flavour).
   Both apps handle the same links (`openid4vp://`, `openid-credential-offer://`, the issuer's return
