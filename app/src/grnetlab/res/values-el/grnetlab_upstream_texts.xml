@@ -54,9 +54,9 @@
     <string name="generic_search">Αναζήτηση</string>
     <string name="generic_unknown_issuer">Άγνωστος</string>
     <string name="generic_issuer_verified">Επιβεβαιωμένος εκδότης</string>
-    <string name="generic_issuer_trust_not_confirmed">Δεν επιβεβαιώθηκε ότι ο εκδότης είναι αξιόπιστος</string>
+    <string name="generic_issuer_trust_not_confirmed">Δεν επιβεβαιώθηκε η αξιοπιστία του εκδότη</string>
     <string name="generic_issuer_verification_not_performed">Ο εκδότης δεν ελέγχθηκε</string>
-    <string name="generic_issuer_verification_unavailable">Ο έλεγχος του εκδότη δεν είναι διαθέσιμος</string>
+    <string name="generic_issuer_verification_unavailable">Ο έλεγχος του εκδότη δεν είναι δυνατός</string>
     <!--endregion-->
     <!-- region Trust Mark -->
     <string name="trust_mark_about_title">Σχετικά με το EUDI Wallet</string>
@@ -132,7 +132,7 @@
     <string name="content_description_open_in_browser_icon">Άνοιγμα στον περιηγητή</string>
     <string name="content_description_date_range_icon">Επιλογή εύρους ημερομηνιών</string>
     <string name="content_description_settings_icon">Ρυθμίσεις</string>
-    <string name="content_description_batch_issuance_counter_icon">Μετρητής διαθέσιμων χρήσεων</string>
+    <string name="content_description_batch_issuance_counter_icon">Μετρητής αντιτύπων</string>
     <!--endregion-->
     <!-- region Biometric prompt -->
     <string name="biometric_prompt_title">Ταυτοποίηση με βιομετρικά</string>
@@ -156,7 +156,7 @@
     <!-- region Quick Pin -->
     <string name="quick_pin_invalid_error">Λάθος PIN</string>
     <string name="quick_pin_non_match">Τα PIN δεν ταιριάζουν</string>
-    <string name="quick_pin_weak">Αυτό το PIN μαντεύεται εύκολα. Αποφύγετε ένα ψηφίο επαναλαμβανόμενο, σειρές όπως 123456 και συνηθισμένα PIN.</string>
+    <string name="quick_pin_weak">Αυτό το PIN μαντεύεται εύκολα. Αποφύγετε το ίδιο ψηφίο επαναλαμβανόμενο, διαδοχικά ψηφία όπως 123456 και συνηθισμένα PIN.</string>
     <string name="quick_pin_device_lock_missing">Αυτή η συσκευή δεν έχει κλείδωμα οθόνης. Ορίστε ένα στις ρυθμίσεις της συσκευής για να προστατεύσετε καλύτερα το πορτοφόλι σας.</string>
     <string name="quick_pin_device_lock_required">Ορίστε κλείδωμα οθόνης στις ρυθμίσεις της συσκευής για να χρησιμοποιήσετε το πορτοφόλι.</string>
     <plurals name="quick_pin_locked_out">
@@ -169,7 +169,7 @@
     <string name="quick_pin_create_reenter_pin_input_label">Επιβεβαίωση PIN</string>
     <string name="quick_pin_change_title">Αλλαγή PIN</string>
     <string name="quick_pin_change_validate_current_subtitle">Πληκτρολογήστε το τρέχον PIN σας</string>
-    <string name="quick_pin_change_enter_new_subtitle">Επιλέξτε το PIN για τις επόμενες εισόδους σας</string>
+    <string name="quick_pin_change_enter_new_subtitle">Ορίστε νέο PIN για τις επόμενες συνδέσεις σας</string>
     <string name="quick_pin_change_reenter_new_subtitle">Πληκτρολογήστε ξανά το νέο PIN</string>
     <string name="quick_pin_create_success_text">Το πορτοφόλι σας προστατεύεται!</string>
     <string name="quick_pin_create_success_description">Για να ενεργοποιήσετε το πορτοφόλι σας, συνδεθείτε με το εθνικό σύστημα ταυτοποίησης και προσθέστε την ψηφιακή σας ταυτότητα.</string>
@@ -204,7 +204,7 @@
     <string name="request_transaction_signature_count">Αριθμός υπογραφών</string>
     <string name="request_transaction_document">Έγγραφο</string>
     <string name="request_transaction_document_numbered">Έγγραφο %1$d</string>
-    <string name="request_transaction_document_location">Θέση εγγράφου</string>
+    <string name="request_transaction_document_location">Σύνδεσμος εγγράφου</string>
     <string name="request_transaction_open_document">Άνοιγμα εγγράφου</string>
     <string name="request_transaction_expected_checksum">Αναμενόμενο άθροισμα ελέγχου του εγγράφου</string>
     <string name="request_transaction_checksum_algorithm">Αλγόριθμος αθροίσματος ελέγχου</string>
@@ -225,7 +225,7 @@
     <string name="request_transaction_response_uri">URI απάντησης</string>
     <string name="request_transaction_location">Τοποθεσία</string>
     <string name="request_transaction_data_hash_algorithm">Αλγόριθμος σύνοψης δεδομένων συναλλαγής</string>
-    <string name="request_transaction_circumstantial_data">Περιστασιακά δεδομένα</string>
+    <string name="request_transaction_circumstantial_data">Δεδομένα πλαισίου</string>
     <string name="request_transaction_signed_envelope_property">Ιδιότητα υπογεγραμμένου φακέλου</string>
     <string name="request_transaction_reference_uri">URI αναφοράς</string>
     <string name="request_transaction_signature_algorithm">Αλγόριθμος υπογραφής</string>
@@ -233,7 +233,7 @@
     <string name="request_transaction_document_access">Πρόσβαση στο έγγραφο</string>
     <string name="request_transaction_document_access_public">Δημόσια</string>
     <string name="request_transaction_document_access_otp">Κωδικός μίας χρήσης</string>
-    <string name="request_transaction_document_access_basic">Βασική ταυτοποίηση (Basic)</string>
+    <string name="request_transaction_document_access_basic">Ταυτοποίηση Basic</string>
     <string name="request_transaction_document_access_digest">Ταυτοποίηση Digest</string>
     <string name="request_transaction_document_access_oauth">OAuth 2.0</string>
     <string name="request_transaction_document_content">Περιεχόμενο εγγράφου</string>
@@ -285,7 +285,7 @@
     <string name="dashboard_document_credentials_info_text">%1$d/%2$d</string>
     <string name="dashboard_bottom_sheet_bluetooth_title">Ενεργοποίηση Bluetooth;</string>
     <string name="dashboard_bottom_sheet_bluetooth_subtitle">Ενεργοποιήστε το Bluetooth για να κοινοποιήσετε τα στοιχεία σας με την επιλογή ταυτοποίησης δια ζώσης ή διαδικτυακά</string>
-    <string name="dashboard_bottom_sheet_revoked_document_dialog_title">Έγγραφα σε ανάκληση ή αναστολή</string>
+    <string name="dashboard_bottom_sheet_revoked_document_dialog_title">Έγγραφα που ανακλήθηκαν ή ανεστάλησαν</string>
     <string name="dashboard_bottom_sheet_revoked_document_dialog_subtitle">Οι εκδότες των παρακάτω εγγράφων τα ανακάλεσαν ή τα ανέστειλαν, οπότε δεν μπορούν να χρησιμοποιηθούν.</string>
     <!--endregion-->
     <!-- region Dashboard Side Menu -->
@@ -296,7 +296,7 @@
     <!-- region Settings Screen -->
     <string name="settings_screen_title">Ρυθμίσεις</string>
     <string name="settings_screen_option_biometrics_authentication">Ταυτοποίηση με βιομετρικά</string>
-    <string name="settings_screen_option_show_batch_issuance_counter">Μετρητής διαθέσιμων χρήσεων</string>
+    <string name="settings_screen_option_show_batch_issuance_counter">Μετρητής αντιτύπων</string>
     <string name="settings_screen_option_retrieve_logs">Λήψη αρχείων καταγραφής</string>
     <string name="settings_screen_option_changelog">Τι νέο υπάρχει</string>
     <string name="settings_screen_option_registration_check">Έλεγχος πιστοποιητικών εγγραφής</string>
@@ -337,7 +337,7 @@
     <string name="home_screen_authenticate_learn_more_inner_title">Υπογράψτε έγγραφα με ασφάλεια</string>
     <string name="home_screen_authenticate_learn_more_description">Υπογράψτε έγγραφα μόνο με το πορτοφόλι σας. Μια νομικά δεσμευτική ηλεκτρονική υπογραφή γίνεται πιο γρήγορα και πιο εύκολα από ποτέ, ώστε να διεκπεραιώνετε τις υποθέσεις σας όπου κι αν βρίσκεστε.</string>
     <string name="home_screen_sign_learn_more_inner_title">Πρόσβαση σε διαδικτυακές υπηρεσίες</string>
-    <string name="home_screen_sign_learn_more_description">Ταυτοποιηθείτε σε πολλές δημόσιες και ιδιωτικές διαδικτυακές υπηρεσίες, προστατεύοντας την ιδιωτικότητά σας. Αποδείξτε ποιος είστε με λίγα μόνο πατήματα, χωρίς να θυμάστε αμέτρητους κωδικούς.</string>
+    <string name="home_screen_sign_learn_more_description">Ταυτοποιηθείτε σε πολλές δημόσιες και ιδιωτικές διαδικτυακές υπηρεσίες, προστατεύοντας την ιδιωτικότητά σας. Αποδείξτε την ταυτότητά σας με λίγα μόνο πατήματα, χωρίς να θυμάστε αμέτρητους κωδικούς.</string>
     <!--endregion-->
     <!-- region Documents Screen -->
     <string name="documents_screen_title">Έγγραφα</string>
@@ -351,7 +351,7 @@
     <string name="documents_screen_filters_filter_by_issuer">Εκδότης</string>
     <string name="documents_screen_filters_filter_by_category">Κατηγορία</string>
     <string name="documents_screen_filters_filter_by_state">Κατάσταση</string>
-    <string name="documents_screen_filters_filter_by_state_revoked">Σε ανάκληση</string>
+    <string name="documents_screen_filters_filter_by_state_revoked">Ανακλημένα</string>
     <string name="documents_screen_filters_filter_by_state_valid">Σε ισχύ</string>
     <string name="documents_screen_filters_filter_by_state_expired">Ληγμένα</string>
     <string name="documents_screen_filters_filter_by_expiry_period">Λήξη</string>
@@ -405,7 +405,7 @@
     <string name="document_details_boolean_item_false_readable_value">όχι</string>
     <string name="document_details_toolbar_action_reissue">Επανέκδοση</string>
     <string name="document_details_toolbar_action_remove">Αφαίρεση</string>
-    <string name="document_details_document_credentials_info_text">Διαθέσιμες χρήσεις %1$d/%2$d</string>
+    <string name="document_details_document_credentials_info_text">Διαθέσιμα αντίτυπα %1$d/%2$d</string>
     <string name="document_details_main_section_text">ΣΤΟΙΧΕΙΑ ΕΓΓΡΑΦΟΥ</string>
     <string name="document_details_issuer_section_text">ΣΤΟΙΧΕΙΑ ΕΚΔΟΤΗ</string>
     <string name="document_details_issuer_card_reissuance_failed_text">Το πορτοφόλι δεν μπόρεσε να ανανεώσει αυτόματα αυτό το έγγραφο. Πατήστε «Επανέκδοση εγγράφου» για να δοκιμάσετε ξανά.</string>
@@ -438,30 +438,30 @@
     <string name="transaction_details_screen_card_date_label">Ημερομηνία</string>
     <string name="transaction_details_request_deletion_section_title">ΑΙΤΗΜΑ ΔΙΑΓΡΑΦΗΣ ΔΕΔΟΜΕΝΩΝ</string>
     <string name="transaction_details_report_transaction_section_title">ΑΝΑΦΟΡΑ ΑΥΤΗΣ ΤΗΣ ΣΥΝΑΛΛΑΓΗΣ</string>
-    <string name="transaction_details_request_deletion_message">Μπορείτε να ζητήσετε από αυτόν τον φορέα να σταματήσει την επεξεργασία των προσωπικών σας δεδομένων που σχετίζονται με αυτή τη συναλλαγή. Αυτό όμως ίσως επηρεάσει την πρόσβασή σας σε υπηρεσίες.</string>
-    <string name="transaction_details_report_transaction_message">Αν πιστεύετε ότι αυτός ο φορέας ζήτησε παράνομα τα προσωπικά σας δεδομένα, μπορείτε να τον αναφέρετε στην αρμόδια αρχή προστασίας δεδομένων του κράτους μέλους.</string>
+    <string name="transaction_details_request_deletion_message">Μπορείτε να ζητήσετε από αυτή την υπηρεσία να σταματήσει την επεξεργασία των προσωπικών σας δεδομένων που σχετίζονται με αυτή τη συναλλαγή. Αυτό όμως ίσως επηρεάσει την πρόσβασή σας σε υπηρεσίες.</string>
+    <string name="transaction_details_report_transaction_message">Αν πιστεύετε ότι αυτή η υπηρεσία ζήτησε παράνομα τα προσωπικά σας δεδομένα, μπορείτε να την αναφέρετε στην αρμόδια αρχή προστασίας δεδομένων του κράτους μέλους.</string>
     <string name="transaction_details_request_deletion_button">Αίτημα διαγραφής</string>
     <string name="transaction_details_report_transaction_button">Αναφορά συναλλαγής</string>
-    <string name="transaction_details_registration_not_verified">Η εγγραφή του φορέα δεν επιβεβαιώθηκε όταν κοινοποιήθηκαν τα δεδομένα, οπότε τα στοιχεία επικοινωνίας που εμφανίζονται ίσως δεν είναι δικά του.</string>
-    <string name="transaction_details_registration_not_bound">Η εγγραφή που εμφανίζεται εδώ εκδόθηκε για άλλον φορέα από αυτόν που ζήτησε τα δεδομένα, οπότε τα στοιχεία επικοινωνίας δεν είναι αυτού του φορέα. Δεν προσφέρεται αίτημα διαγραφής.</string>
+    <string name="transaction_details_registration_not_verified">Η εγγραφή της υπηρεσίας δεν επιβεβαιώθηκε όταν κοινοποιήθηκαν τα δεδομένα, οπότε τα στοιχεία επικοινωνίας που εμφανίζονται ίσως δεν είναι δικά της.</string>
+    <string name="transaction_details_registration_not_bound">Η εγγραφή που εμφανίζεται εδώ εκδόθηκε για άλλη υπηρεσία από αυτήν που ζήτησε τα δεδομένα, οπότε τα στοιχεία επικοινωνίας δεν είναι αυτής της υπηρεσίας. Δεν προσφέρεται αίτημα διαγραφής.</string>
     <string name="transaction_details_action_unavailable">Αυτή η ενέργεια δεν είναι διαθέσιμη. Δεν καταγράφηκαν κατάλληλα στοιχεία επικοινωνίας ή κοινοποιημένα δεδομένα.</string>
-    <string name="transaction_details_action_open_failed">Δεν ήταν δυνατό να ανοίξει αυτή η επαφή. Η προσπάθεια δεν καταγράφηκε. Πατήστε «Δοκιμάστε ξανά» για να την ανοίξετε ξανά ή «Ακύρωση» για να επιστρέψετε στη συναλλαγή.</string>
-    <string name="transaction_details_action_save_failed">Η εξωτερική εφαρμογή άνοιξε, αλλά η προσπάθεια δεν αποθηκεύτηκε στο ιστορικό σας. Πατήστε «Δοκιμάστε ξανά» για να αποθηκευτεί χωρίς να ανοίξει ξανά η εφαρμογή.</string>
+    <string name="transaction_details_action_open_failed">Δεν ήταν δυνατό να ανοίξει αυτή η επαφή. Η προσπάθεια δεν καταγράφηκε. Δοκιμάστε ξανά για να την ανοίξετε ή επιστρέψτε στη συναλλαγή.</string>
+    <string name="transaction_details_action_save_failed">Η εξωτερική εφαρμογή άνοιξε, αλλά η προσπάθεια δεν αποθηκεύτηκε στο ιστορικό σας. Δοκιμάστε ξανά για να αποθηκευτεί χωρίς να ανοίξει ξανά η εφαρμογή.</string>
     <string name="transaction_details_deletion_email_subject">Αίτημα διαγραφής προσωπικών δεδομένων βάσει του άρθρου 17 — %1$s</string>
     <string name="transaction_details_deletion_email_body">Ζητώ τη διαγραφή όλων των προσωπικών δεδομένων που κοινοποιήθηκαν στον παρακάτω φορέα κατά τη συναλλαγή που αναφέρεται, βάσει του άρθρου 17 του Γενικού Κανονισμού για την Προστασία Δεδομένων (ΓΚΠΔ).\n\nΦορέας:\n%1$s\n\nΗμερομηνία συναλλαγής: %2$s\n\nΠαρακαλώ ενημερώστε με πώς μπορώ να ολοκληρώσω αυτό το αίτημα.</string>
     <string name="transaction_details_report_email_subject">Αναφορά πιθανώς παράνομου ή ύποπτου αιτήματος δεδομένων — %1$s</string>
     <string name="transaction_details_report_email_body">Θα ήθελα να αναφέρω ένα πιθανώς παράνομο ή ύποπτο αίτημα προσωπικών δεδομένων από τον φορέα που αναφέρεται παρακάτω.\n\nΦορέας:\n%1$s\n\nΗμερομηνία συναλλαγής: %2$s\n\nΠαρακαλώ εξετάστε αυτό το αίτημα. Μπορώ να δώσω περισσότερες λεπτομέρειες για τις ανησυχίες μου.</string>
-    <string name="transaction_details_data_shared_section_title">ΔΕΔΟΜΕΝΑ ΠΟΥ ΚΟΙΝΟΠΟΙΗΘΗΚΑΝ</string>
+    <string name="transaction_details_data_shared_section_title">ΣΤΟΙΧΕΙΑ ΠΟΥ ΚΟΙΝΟΠΟΙΗΘΗΚΑΝ</string>
     <string name="transaction_details_data_signed_section_title">ΔΕΔΟΜΕΝΑ ΠΟΥ ΥΠΟΓΡΑΦΗΚΑΝ</string>
     <string name="transaction_details_signing_request_title">ΑΙΤΗΜΑ ΥΠΟΓΡΑΦΗΣ</string>
-    <string name="transaction_details_data_requested_section_title">ΔΕΔΟΜΕΝΑ ΠΟΥ ΖΗΤΗΘΗΚΑΝ</string>
+    <string name="transaction_details_data_requested_section_title">ΣΤΟΙΧΕΙΑ ΠΟΥ ΖΗΤΗΘΗΚΑΝ</string>
     <string name="transaction_details_relying_party_section_title">ΥΠΗΡΕΣΙΑ</string>
     <string name="transaction_details_authority_section_title">ΑΡΧΗ ΠΡΟΣΤΑΣΙΑΣ ΔΕΔΟΜΕΝΩΝ</string>
     <string name="transaction_details_credentials_section_title">ΕΓΓΡΑΦΑ</string>
     <string name="transaction_details_credentials_issued_section_title">ΕΓΓΡΑΦΑ ΠΟΥ ΕΚΔΟΘΗΚΑΝ</string>
     <string name="transaction_details_data_deletion_section_title">ΔΕΔΟΜΕΝΑ ΠΡΟΣ ΔΙΑΓΡΑΦΗ</string>
-    <string name="transaction_details_no_data_requested">Δεν ζητήθηκαν δεδομένα</string>
-    <string name="transaction_details_no_data_shared">Δεν κοινοποιήθηκαν δεδομένα</string>
+    <string name="transaction_details_no_data_requested">Δεν ζητήθηκαν στοιχεία</string>
+    <string name="transaction_details_no_data_shared">Δεν κοινοποιήθηκαν στοιχεία</string>
     <string name="transaction_details_no_claims">Δεν καταγράφηκαν στοιχεία</string>
     <string name="transaction_details_no_information">Δεν καταγράφηκαν πληροφορίες</string>
     <string name="transaction_details_unknown_claim">Το αναγνωριστικό του στοιχείου δεν είναι διαθέσιμο</string>
@@ -477,14 +477,14 @@
     <string name="transaction_details_requested_count_label">Αντίτυπα που ζητήθηκαν</string>
     <string name="transaction_details_issued_count_label">Αντίτυπα που εκδόθηκαν</string>
     <string name="transaction_details_trigger_label">Ξεκίνησε από</string>
-    <string name="transaction_details_requested_by_you">Τον κάτοχο του πορτοφολιού</string>
+    <string name="transaction_details_requested_by_you">Εσάς</string>
     <string name="transaction_details_renewed_by_wallet">Το πορτοφόλι</string>
     <string name="transaction_details_filename_label">Όνομα αρχείου</string>
     <string name="transaction_details_signing_identifier_label">Αναγνωριστικό συναλλαγής υπογραφής</string>
     <!--endregion-->
     <!-- region Proximity QR -->
     <string name="proximity_qr_title">Ταυτοποίηση</string>
-    <string name="proximity_qr_subtitle">Δείξτε αυτόν τον κωδικό QR σε όποιον ελέγχει τα στοιχεία σας, κοντά σας, για να ταυτοποιηθείτε.</string>
+    <string name="proximity_qr_subtitle">Δείξτε αυτόν τον κωδικό QR σε όποιον ελέγχει τα στοιχεία σας από κοντά, για να ταυτοποιηθείτε.</string>
     <string name="proximity_qr_use_nfc">Σύνδεση μέσω NFC</string>
     <string name="proximity_qr_hold_near_reader">Κρατήστε το τηλέφωνό σας κοντά στη συσκευή ανάγνωσης.</string>
     <!--endregion-->
@@ -515,7 +515,7 @@
     <!-- region Issuance Document Offer -->
     <string name="issuance_document_offer_screen_title">Αίτημα έκδοσης</string>
     <string name="issuance_document_offer_accept_button_text">Αποδοχή</string>
-    <string name="issuance_document_offer_deferred_success_description">Τα έγγραφά σας από τον εκδότη %1$s ζητήθηκαν. Θα ειδοποιηθείτε όταν εκδοθούν στο πορτοφόλι σας.</string>
+    <string name="issuance_document_offer_deferred_success_description">Ζητήσατε τα έγγραφά σας από τον εκδότη %1$s. Θα ειδοποιηθείτε όταν εκδοθούν στο πορτοφόλι σας.</string>
     <string name="issuance_document_offer_error_missing_pid_text">Πρώτα πρέπει να ενεργοποιήσετε το πορτοφόλι με την εθνική σας ταυτότητα</string>
     <plurals name="issuance_document_offer_error_invalid_txcode_format">
         <item quantity="one">Μη έγκυρη μορφή κωδικού συναλλαγής. Ο κωδικός πρέπει να έχει από %1$d έως %2$d ψηφίο και μόνο αριθμούς.</item>
@@ -582,10 +582,10 @@
     <string name="privacy_history_retry">Νέα φόρτωση προηγούμενων προσπαθειών</string>
     <string name="privacy_history_deletion_title">Προηγούμενα αιτήματα διαγραφής δεδομένων για %1$s</string>
     <string name="privacy_history_report_title">Προηγούμενες αναφορές συναλλαγής για %1$s</string>
-    <string name="privacy_history_relying_party_default_name">Φορέας</string>
+    <string name="privacy_history_relying_party_default_name">Υπηρεσία</string>
     <string name="privacy_history_deletion_disclaimer">Τα αιτήματα διαγραφής δεδομένων ολοκληρώνονται εκτός πορτοφολιού, οπότε η τελική τους έκβαση δεν μπορεί να παρακολουθηθεί.</string>
     <string name="privacy_history_report_disclaimer">Οι αναφορές συναλλαγών ολοκληρώνονται εκτός πορτοφολιού, οπότε η τελική τους έκβαση δεν μπορεί να παρακολουθηθεί.</string>
-    <string name="privacy_history_deletion_intro">Έχετε ήδη προσπαθήσει να υποβάλετε αίτημα διαγραφής δεδομένων σε αυτόν τον φορέα με τους εξής τρόπους:</string>
+    <string name="privacy_history_deletion_intro">Έχετε ήδη προσπαθήσει να υποβάλετε αίτημα διαγραφής δεδομένων σε αυτή την υπηρεσία με τους εξής τρόπους:</string>
     <string name="privacy_history_report_intro">Έχετε ήδη προσπαθήσει να υποβάλετε αναφορά συναλλαγής στην αρμόδια αρχή προστασίας δεδομένων με τους εξής τρόπους:</string>
     <string name="privacy_history_deletion_empty">Δεν υπάρχουν προηγούμενες προσπάθειες αιτήματος διαγραφής για αυτή τη συναλλαγή.</string>
     <string name="privacy_history_report_empty">Δεν υπάρχουν προηγούμενες προσπάθειες αναφοράς για αυτή τη συναλλαγή.</string>

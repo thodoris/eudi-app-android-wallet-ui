@@ -116,14 +116,25 @@ class OurSourcesTest {
         write(
             wrong,
             "values-el/texts.xml",
-            "<resources>" + plurals("p", "one" to "%d λεπτό", "other" to "λεπτά") + plurals("q", "other" to "Q") +
+            "<resources>" + plurals("p", "one" to "%d λεπτό", "few" to "λεπτά", "other" to "λεπτά") +
+                plurals("q", "other" to "Q") +
                 string("a", "Γεια %2\$s") + string("c", "C") + "</resources>",
         )
         val greek = File(wrong, "values-el")
 
+        // A folder whose English is only upstream's still needs every language our others have.
+        val untranslated = temporary.newFolder("untranslated")
+
         assertEquals(
             emptyList<String>(),
             ResourceMistakes.inTranslations(listOf(good), mapOf(good to upstream)),
+        )
+        assertEquals(
+            listOf("$untranslated: texts not translated to [el]"),
+            ResourceMistakes.inTranslations(
+                listOf(good, untranslated),
+                mapOf(good to upstream, untranslated to upstream),
+            ),
         )
         assertEquals(
             listOf(
@@ -132,6 +143,8 @@ class OurSourcesTest {
                 "$greek: plurals not translated: [r]",
                 "$greek: plurals not in English: [q]",
                 "$greek: a has the placeholders [%2\$s], English has [%1\$s]",
+                // English has no "few": the item is held to English's "other".
+                "$greek: p (few) has the placeholders [], English has [%d]",
                 "$greek: p (other) has the placeholders [], English has [%d]",
             ),
             ResourceMistakes.inTranslations(listOf(wrong), mapOf(wrong to upstream)),
@@ -169,6 +182,24 @@ class OurSourcesTest {
     }
 
     @Test
+    fun upstreamsTextsChangedSinceTheTranslationAreNamed() {
+        val translatedFrom = Texts(
+            strings = mapOf("a" to "Hello", "b" to "@string/a", "c" to "C", "same" to "S"),
+            plurals = mapOf("p" to mapOf("other" to "%d minutes"), "kept" to mapOf("other" to "K")),
+        )
+        val upstream = Texts(
+            strings = mapOf("a" to "Hello!", "b" to "B", "d" to "D", "same" to "S"),
+            plurals = mapOf("p" to mapOf("other" to "%d mins"), "kept" to mapOf("other" to "K")),
+        )
+
+        assertEquals(emptyList<String>(), ResourceMistakes.changedSince(upstream, upstream))
+        assertEquals(
+            listOf("texts: [a, b, c, d]", "plurals: [p]"),
+            ResourceMistakes.changedSince(translatedFrom, upstream),
+        )
+    }
+
+    @Test
     fun resourcesOfOursWithoutOurPrefixAreFound() {
         val module = temporary.newFolder("module")
         write(module, "drawable/grnetlab_fine.xml", "<vector/>")
@@ -178,14 +209,21 @@ class OurSourcesTest {
         val flavour = temporary.newFolder("flavour")
         write(flavour, "drawable/ic_logo_icon.xml", "<vector/>")
         write(flavour, "values/grnetlab_colors.xml", "<resources><color name=\"colorPrimary\">#000</color></resources>")
-        // Our flavour's translations carry upstream's names: inTranslations checks them, not this.
-        write(flavour, "values-el/grnetlab_upstream_texts.xml", strings("generic_cancel" to "Ακύρωση"))
+        // Our flavour's texts in a translation carry upstream's names (inTranslations checks
+        // them); any other resource there is held to our prefix.
+        write(
+            flavour,
+            "values-el/grnetlab_upstream_texts.xml",
+            "<resources>" + string("generic_cancel", "Ακύρωση") + plurals("p", "other" to "Π") +
+                """<color name="colorPrimary">#000</color></resources>""",
+        )
 
         assertEquals(
             listOf(
                 "${File(module, "drawable/ic_clash.xml")}: a file of ours whose name does not start with grnetlab_",
                 "${File(module, "values-el/strings.xml")}: generic_error does not start with grnetlab_",
                 "${File(module, "values/strings.xml")}: generic_error does not start with grnetlab_",
+                "${File(flavour, "values-el/grnetlab_upstream_texts.xml")}: colorPrimary does not start with grnetlab_",
                 "${File(flavour, "values/grnetlab_colors.xml")}: colorPrimary does not start with grnetlab_",
             ),
             ResourceMistakes.unprefixed(listOf(module), flavour),

@@ -25,7 +25,7 @@ module's English.
 | --- | --- | --- |
 | EUDI Wallet, as a name | EUDI Wallet | |
 | a wallet, the thing | (ψηφιακό) πορτοφόλι | ευρωπαϊκό πορτοφόλι ψηφιακής ταυτότητας (42) |
-| relying party; interacting party | υπηρεσία; in data protection texts and emails: φορέας | βασιζόμενο μέρος (6) |
+| relying party; interacting party | υπηρεσία; on the data deletion and report screens and in their emails: φορέας | βασιζόμενο μέρος (6) |
 | PID, Digital ID | στοιχεία ταυτότητας (PID); ψηφιακή ταυτότητα | δεδομένα ταυτοποίησης προσώπου (3) |
 | attribute, claim | στοιχείο | χαρακτηριστικό (43) |
 | attestation | ψηφιακή βεβαίωση | ηλεκτρονική βεβαίωση χαρακτηριστικών (44) |
@@ -49,16 +49,18 @@ module's English.
 | transaction (signing, history) | συναλλαγή | |
 | History (menu) | Ιστορικό | |
 | credential (signing) | διαπιστευτήριο | |
-| instances (of a document in a batch) | χρήσεις; in counts: αντίτυπα | |
+| instances (of a document in a batch) | αντίτυπα | |
 | in person, online | δια ζώσης, διαδικτυακά | |
 | offline | εκτός διαδικτύου | λειτουργία εκτός διαδικτύου (57) |
 | personal data | προσωπικά δεδομένα | δεδομένα προσωπικού χαρακτήρα (54) |
 | GDPR | ΓΚΠΔ (Γενικός Κανονισμός για την Προστασία Δεδομένων) | |
 
-## A new upstream text
-After a port, `IdentitySourcesTest` names each upstream text or plural that has no Greek one, and
-each Greek one upstream no longer has. Read where the screen uses it (the text's name, then
-`git grep R.string.<name>`), translate it in its region of the file with the terms above, and
-keep its placeholders (`%1$s`, `%d`) and its `\n`. A text that only points to another
-(`@string/...`) needs nothing. Text written in upstream's Kotlin, not in its resources, stays
-English.
+## A new or changed upstream text
+After a port, `IdentitySourcesTest` names each upstream text or plural that has no Greek one, each
+Greek one upstream no longer has, and each text upstream has reworded since the Greek was made.
+For each: read where the screen uses it (the text's name, then `git grep R.string.<name>`),
+translate it in its region of the file with the terms above, and keep its placeholders (`%1$s`,
+`%d`) and its `\n`. A text that only points to another (`@string/...`) needs nothing. Then copy
+upstream's `resources-logic/src/main/res/values/strings.xml` unchanged into
+`app/src/testGrnetlab/upstream-english/`. Text written in upstream's Kotlin, not in its
+resources, stays English.

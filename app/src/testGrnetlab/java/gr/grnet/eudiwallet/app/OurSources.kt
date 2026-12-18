@@ -33,6 +33,12 @@ internal val UPSTREAM_RES = listOf("resources-logic/src/main/res", "resources-lo
 /** Upstream's texts, which our flavour translates (ADR-0011), from the repository's root. */
 internal const val UPSTREAM_TEXTS = "resources-logic/src/main/res/values"
 
+/**
+ * An unchanged copy of upstream's `strings.xml` as it was when our translations were last made
+ * from it (ADR-0011), from the repository's root.
+ */
+internal const val TRANSLATED_FROM = "app/src/testGrnetlab/upstream-english"
+
 /** Areas of our modules and their depth below `grnetlab/<area>`, as the settings script has them. */
 private val MODULE_AREAS = listOf("platform" to 1, "pilots" to 2, "derived" to 2, "lab" to 2)
 private val LANGUAGE_FOLDER = Regex("""values-([a-z]{2})(?:-r([A-Z]{2}))?""")
@@ -118,11 +124,15 @@ internal object OurSources {
         return Texts(stringsIn(folder), plurals)
     }
 
-    /** The names of the resources a values file declares (the children of its `<resources>`). */
-    fun namesIn(file: File): List<String> {
+    /**
+     * The names of the resources a values file declares (the children of its `<resources>`), but
+     * those of the kinds in [except] (element names such as `string`).
+     */
+    fun namesIn(file: File, except: Set<String> = emptySet()): List<String> {
         val children = parse(file).documentElement.childNodes
         return (0 until children.length).map { children.item(it) }
             .filterIsInstance<Element>()
+            .filter { it.tagName !in except }
             .map { it.getAttribute("name") }
             .filter { it.isNotEmpty() }
     }

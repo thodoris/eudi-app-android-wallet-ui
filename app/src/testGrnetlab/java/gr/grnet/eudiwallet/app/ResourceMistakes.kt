@@ -20,6 +20,9 @@ import java.io.File
 
 private val PLACEHOLDER = Regex("""%(\d+\$)?[sd]""")
 
+/** The resource kinds a translation holds: [ResourceMistakes.inTranslations] reads them. */
+private val TEXTS = setOf("string", "plurals")
+
 /**
  * Finds mistakes in our resources, from what [OurSources] reads. Each function returns one line
  * per mistake, and none when there is none; `OurSourcesTest` shows each kind of mistake
@@ -51,22 +54,42 @@ internal object ResourceMistakes {
     /**
      * Our resources whose name does not start with [OUR_PREFIX]: every file of our modules, and
      * every name in the values folders of our modules and our flavour. Our flavour's other files
-     * replace upstream's by name; [notInUpstream] checks those. Our flavour's translations
-     * (`values-el`) translate upstream's texts under upstream's names; [inTranslations] checks
-     * that each of their names is one of upstream's or ours.
+     * replace upstream's by name; [notInUpstream] checks those. In our flavour's translation
+     * folders (`values-el`), texts and plurals carry upstream's names on purpose (ADR-0011):
+     * [inTranslations] holds each of them to upstream's or ours, so they are not read here; any
+     * other resource there is.
      */
     fun unprefixed(moduleFolders: List<File>, flavour: File): List<String> {
         val files = moduleFolders.flatMap(OurSources::filesIn)
             .filter { !isValues(it) && !it.name.startsWith(OUR_PREFIX) }
             .map { "${it.path}: a file of ours whose name does not start with $OUR_PREFIX" }
-        val flavourValues = OurSources.filesIn(flavour).filter { OurSources.languageOf(it.parentFile) == null }
-        val names = (moduleFolders.flatMap(OurSources::filesIn) + flavourValues)
-            .filter { isValues(it) && it.extension == "xml" }
-            .flatMap { file ->
-                OurSources.namesIn(file).filterNot { it.startsWith(OUR_PREFIX) }
+        val ours = moduleFolders.flatMap(OurSources::filesIn).map { it to emptySet<String>() }
+        val flavours = OurSources.filesIn(flavour).map { file ->
+            file to if (OurSources.languageOf(file.parentFile) != null) TEXTS else emptySet()
+        }
+        val names = (ours + flavours)
+            .filter { (file, _) -> isValues(file) && file.extension == "xml" }
+            .flatMap { (file, texts) ->
+                OurSources.namesIn(file, except = texts).filterNot { it.startsWith(OUR_PREFIX) }
                     .map { "${file.path}: $it does not start with $OUR_PREFIX" }
             }
         return files + names
+    }
+
+    /**
+     * Upstream's texts and plurals that differ from [translatedFrom], the English our
+     * translations were made from: reworded, added, removed, or turned into a pointer to another
+     * text or back. Names and placeholders alone ([inTranslations]) do not show a rewording.
+     */
+    fun changedSince(translatedFrom: Texts, upstream: Texts): List<String> {
+        val strings = (translatedFrom.strings.keys + upstream.strings.keys)
+            .filter { translatedFrom.strings[it] != upstream.strings[it] }.sorted()
+        val plurals = (translatedFrom.plurals.keys + upstream.plurals.keys)
+            .filter { translatedFrom.plurals[it] != upstream.plurals[it] }.sorted()
+        return listOfNotNull(
+            "texts: $strings".takeIf { strings.isNotEmpty() },
+            "plurals: $plurals".takeIf { plurals.isNotEmpty() },
+        )
     }
 
     /** The resources our flavour replaces by name (type and name): its files not named [OUR_PREFIX]. */

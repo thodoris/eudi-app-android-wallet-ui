@@ -40,8 +40,8 @@ import gr.grnet.eudiwallet.setup.R as SetupR
  * Our identity (ADR-0009, ADR-0011): our flavour replaces upstream's launcher icon and logos by
  * name, and offers Greek for our screens and upstream's. The checks read the merged app as
  * Android resolves it, in light and dark, in English and Greek and at three densities, so a
- * port that moves or renames
- * upstream's art fails here, naming the file Android picks instead of ours. Every check compares
+ * port that moves or renames upstream's art fails here, naming the file Android picks instead
+ * of ours. Every check compares
  * with a value a failed read cannot give: an id, a name or a text of ours, or a list that must
  * hold Greek. The manifest's, Greek's and the locale config's checks compare with such exact
  * values; [eachReadTellsOurFilesFromOthers] shows the other reads giving another answer for
