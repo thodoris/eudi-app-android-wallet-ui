@@ -200,8 +200,8 @@ def files(lettering: list[str]) -> dict[pathlib.Path, str]:
                    for d in lettering)
     return {
         RES / "values/grnetlab_colors.xml": (
-            f"{LICENCE}<!-- Our colours ({GENERATED}); every name starts with grnetlab_, so none\n"
-            "     replaces one of upstream's. -->\n<resources>\n"
+            f"{LICENCE}<!-- Our colours ({GENERATED});\n"
+            "     every name starts with grnetlab_, so none replaces one of upstream's. -->\n<resources>\n"
             f'    <color name="grnetlab_ic_launcher_background">{NAVY}</color>\n</resources>\n'),
         RES / "drawable/grnetlab_ic_launcher_foreground.xml": vector(
             "<!-- Our launcher icon's foreground: a wallet holding a lab flask, with network nodes,\n"
