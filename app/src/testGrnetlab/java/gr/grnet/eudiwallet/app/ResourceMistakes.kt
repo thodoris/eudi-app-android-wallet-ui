@@ -31,17 +31,18 @@ internal object ResourceMistakes {
      * Mistakes in our translations: a folder with English texts that lacks a language another
      * folder has; a translation without English texts beside it; a translation whose names
      * differ from English, or whose text has other placeholders than the English one (a wrong
-     * one crashes the screen that formats it).
+     * one crashes the screen that formats it). A folder's English is its `values` folder's, plus
+     * the texts [alsoTranslated] gives for it: upstream's, which our flavour translates.
      */
-    fun inTranslations(resourceFolders: List<File>): List<String> {
+    fun inTranslations(resourceFolders: List<File>, alsoTranslated: Map<File, Texts> = emptyMap()): List<String> {
+        fun englishOf(res: File): Texts = OurSources.textsIn(File(res, "values")) + (alsoTranslated[res] ?: Texts.NONE)
         val languages = OurSources.languagesIn(resourceFolders)
         val untranslated = resourceFolders.mapNotNull { res ->
             val lacking = languages - OurSources.translationsIn(res).mapNotNull(OurSources::languageOf).toSet()
-            "$res: texts not translated to $lacking"
-                .takeIf { lacking.isNotEmpty() && OurSources.stringsIn(File(res, "values")).isNotEmpty() }
+            "$res: texts not translated to $lacking".takeIf { lacking.isNotEmpty() && !englishOf(res).isEmpty() }
         }
         val wrong = resourceFolders.flatMap { res ->
-            val english = OurSources.stringsIn(File(res, "values"))
+            val english = englishOf(res)
             OurSources.translationsIn(res).flatMap { folder -> inTranslation(english, folder) }
         }
         return untranslated + wrong
@@ -50,13 +51,16 @@ internal object ResourceMistakes {
     /**
      * Our resources whose name does not start with [OUR_PREFIX]: every file of our modules, and
      * every name in the values folders of our modules and our flavour. Our flavour's other files
-     * replace upstream's by name; [notInUpstream] checks those.
+     * replace upstream's by name; [notInUpstream] checks those. Our flavour's translations
+     * (`values-el`) translate upstream's texts under upstream's names; [inTranslations] checks
+     * that each of their names is one of upstream's or ours.
      */
     fun unprefixed(moduleFolders: List<File>, flavour: File): List<String> {
         val files = moduleFolders.flatMap(OurSources::filesIn)
             .filter { !isValues(it) && !it.name.startsWith(OUR_PREFIX) }
             .map { "${it.path}: a file of ours whose name does not start with $OUR_PREFIX" }
-        val names = (moduleFolders + flavour).flatMap(OurSources::filesIn)
+        val flavourValues = OurSources.filesIn(flavour).filter { OurSources.languageOf(it.parentFile) == null }
+        val names = (moduleFolders.flatMap(OurSources::filesIn) + flavourValues)
             .filter { isValues(it) && it.extension == "xml" }
             .flatMap { file ->
                 OurSources.namesIn(file).filterNot { it.startsWith(OUR_PREFIX) }
@@ -77,22 +81,46 @@ internal object ResourceMistakes {
         return replaced(flavour).filter { it !in upstream }.map { (type, name) -> "$type/$name" }.sorted()
     }
 
-    private fun inTranslation(english: Map<String, String>, folder: File): List<String> {
+    private fun inTranslation(english: Texts, folder: File): List<String> {
         if (english.isEmpty()) return listOf("$folder: a translation without English texts beside it")
-        val translated = OurSources.stringsIn(folder)
-        val missing = english.keys - translated.keys
-        val extra = translated.keys - english.keys
+        val translated = OurSources.textsIn(folder)
+        val missing = english.stringsToTranslate - translated.strings.keys
+        val extra = translated.strings.keys - english.strings.keys
+        val missingPlurals = english.plurals.keys - translated.plurals.keys
+        val extraPlurals = translated.plurals.keys - english.plurals.keys
         val names = listOfNotNull(
             "$folder: not translated: $missing".takeIf { missing.isNotEmpty() },
             "$folder: not in English: $extra".takeIf { extra.isNotEmpty() },
+            "$folder: plurals not translated: $missingPlurals".takeIf { missingPlurals.isNotEmpty() },
+            "$folder: plurals not in English: $extraPlurals".takeIf { extraPlurals.isNotEmpty() },
         )
-        val placeholders = (english.keys intersect translated.keys).sorted().mapNotNull { name ->
-            val expected = placeholdersIn(english.getValue(name))
-            val found = placeholdersIn(translated.getValue(name))
+        val placeholders = (english.strings.keys intersect translated.strings.keys).sorted().mapNotNull { name ->
+            val expected = placeholdersIn(english.strings.getValue(name))
+            val found = placeholdersIn(translated.strings.getValue(name))
             "$folder: $name has the placeholders $found, English has $expected".takeIf { found != expected }
         }
-        return names + placeholders
+        return names + placeholders + inPlurals(english.plurals, translated.plurals, folder)
     }
+
+    /**
+     * Plural items whose placeholders differ from English: each item is compared with English's
+     * item of the same quantity, or with English's `other` where English has no such quantity
+     * (a language with more quantities than English).
+     */
+    private fun inPlurals(
+        english: Map<String, Map<String, String>>,
+        translated: Map<String, Map<String, String>>,
+        folder: File,
+    ): List<String> =
+        (english.keys intersect translated.keys).sorted().flatMap { name ->
+            val englishItems = english.getValue(name)
+            translated.getValue(name).toSortedMap().mapNotNull { (quantity, text) ->
+                val expected = placeholdersIn(englishItems[quantity] ?: englishItems["other"].orEmpty())
+                val found = placeholdersIn(text)
+                "$folder: $name ($quantity) has the placeholders $found, English has $expected"
+                    .takeIf { found != expected }
+            }
+        }
 
     private fun placeholdersIn(text: String): List<String> =
         PLACEHOLDER.findAll(text).map { it.value }.sorted().toList()
