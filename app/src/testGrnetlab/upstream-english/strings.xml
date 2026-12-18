@@ -23,10 +23,10 @@
     <string name="generic_network_error_message">You are not connected to the internet</string>
     <string name="generic_error_retry">Please try again</string>
     <string name="generic_cancel">Cancel</string>
-    <string name="generic_cancel_capitalized" tools:ignore="ButtonCase">CANCEL</string>
+    <string name="generic_cancel_capitalized">CANCEL</string>
     <string name="generic_continue">Continue</string>
-    <string name="generic_continue_capitalized" tools:ignore="ButtonCase">CONTINUE</string>
-    <string name="generic_enable_capitalized" tools:ignore="ButtonCase">ENABLE</string>
+    <string name="generic_continue_capitalized">CONTINUE</string>
+    <string name="generic_enable_capitalized">ENABLE</string>
     <string name="generic_success">Success</string>
     <string name="generic_close">Close</string>
     <string name="generic_ok">OK</string>
