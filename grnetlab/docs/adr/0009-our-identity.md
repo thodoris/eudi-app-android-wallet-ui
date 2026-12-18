@@ -1,6 +1,6 @@
 # 0009. Our identity: art replaced by name, Greek for our screens, upstream's Trust Mark kept
 
-- Status: accepted
+- Status: accepted; "upstream's screens stay English" superseded by [0011](0011-greek-for-upstreams-screens.md)
 - Date: 2026-12-13
 
 ## Context

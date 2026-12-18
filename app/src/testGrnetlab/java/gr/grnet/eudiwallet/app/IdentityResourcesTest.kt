@@ -37,9 +37,10 @@ import eu.europa.ec.resourceslogic.R as UpstreamR
 import gr.grnet.eudiwallet.setup.R as SetupR
 
 /**
- * Our identity (ADR-0009): our flavour replaces upstream's launcher icon and logos by name, and
- * offers Greek for our screens. The checks read the merged app as Android resolves it, in light
- * and dark, in English and Greek and at three densities, so a port that moves or renames
+ * Our identity (ADR-0009, ADR-0011): our flavour replaces upstream's launcher icon and logos by
+ * name, and offers Greek for our screens and upstream's. The checks read the merged app as
+ * Android resolves it, in light and dark, in English and Greek and at three densities, so a
+ * port that moves or renames
  * upstream's art fails here, naming the file Android picks instead of ours. Every check compares
  * with a value a failed read cannot give: an id, a name or a text of ours, or a list that must
  * hold Greek. The manifest's, Greek's and the locale config's checks compare with such exact
@@ -150,6 +151,20 @@ class IdentityResourcesTest {
     }
 
     @Test
+    fun greekShowsUpstreamsScreensInGreek() {
+        // A text, a text that points to another (@string/generic_cancel), and a plural's two forms.
+        assertEquals("Settings", textIn("en", UpstreamR.string.settings_screen_title))
+        assertEquals("Ρυθμίσεις", textIn("el", UpstreamR.string.settings_screen_title))
+        assertEquals("Ακύρωση", textIn("el", UpstreamR.string.settings_bottom_sheet_reset_wallet_secondary_button_text))
+        val minutesAgo = UpstreamR.plurals.transactions_screen_some_minutes_ago_message
+        RuntimeEnvironment.setQualifiers("el")
+        val resources = RuntimeEnvironment.getApplication().resources
+
+        assertEquals("πριν από 1 λεπτό", resources.getQuantityString(minutesAgo, 1, 1))
+        assertEquals("πριν από $SEVERAL λεπτά", resources.getQuantityString(minutesAgo, SEVERAL, SEVERAL))
+    }
+
+    @Test
     fun theLocaleConfigOffersEnglishAndEveryLanguageWeTranslate() {
         val folders = OurSources.resourceFolders()
         val translated = OurSources.languagesIn(folders)
@@ -188,6 +203,9 @@ class IdentityResourcesTest {
         const val FOREGROUND = "foreground"
         const val MONOCHROME = "monochrome"
         const val DEFAULT_DENSITY = "mdpi"
+
+        /** A count that takes a plural's `other` form in English and Greek. */
+        const val SEVERAL = 5
 
         /** Light and dark, English and Greek, and three densities: Robolectric's default is mdpi. */
         val CONFIGURATIONS = listOf("en-notnight", "en-night-xxhdpi", "el-notnight-xxxhdpi", "el-night")

@@ -22,10 +22,11 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Our identity's sources (ADR-0009): every translation matches English, every resource of ours
- * is named ours unless it replaces one of upstream's, and upstream still has each one we replace.
- * Each scan first checks that it found something; `OurSourcesTest` shows each check finding the
- * mistakes it is there for. What the scans do not read: [OurSources].
+ * Our identity's sources (ADR-0009, ADR-0011): every translation matches English, our flavour's
+ * translating upstream's texts too, every resource of ours is named ours unless it replaces one
+ * of upstream's, and upstream still has each one we replace. Each scan first checks that it found
+ * something; `OurSourcesTest` shows each check finding the mistakes it is there for. What the
+ * scans do not read: [OurSources].
  */
 class IdentitySourcesTest {
 
@@ -36,8 +37,19 @@ class IdentitySourcesTest {
             "no translation found in our modules; the scan looked in $folders",
             OurSources.languagesIn(folders).isNotEmpty(),
         )
+        val upstream = OurSources.textsIn(File(OurSources.repository, UPSTREAM_TEXTS))
+        assertTrue(
+            "no upstream texts or plurals found in $UPSTREAM_TEXTS: if upstream moved them, change UPSTREAM_TEXTS",
+            upstream.strings.isNotEmpty() && upstream.plurals.isNotEmpty(),
+        )
+        val flavour = File(OurSources.repository, OUR_FLAVOUR_RES)
 
-        assertEquals("mistakes in our translations", emptyList<String>(), ResourceMistakes.inTranslations(folders))
+        assertEquals(
+            "mistakes in our translations; for upstream's texts, $OUR_FLAVOUR_RES/values-<lang> must have " +
+                "every text and plural of $UPSTREAM_TEXTS (a new one after a port: translate it) and no other",
+            emptyList<String>(),
+            ResourceMistakes.inTranslations(folders, mapOf(flavour to upstream)),
+        )
     }
 
     @Test

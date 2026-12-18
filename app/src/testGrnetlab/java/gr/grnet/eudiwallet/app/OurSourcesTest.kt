@@ -82,6 +82,63 @@ class OurSourcesTest {
     }
 
     @Test
+    fun pluralsAreReadWithTheirQuantities() {
+        val values = temporary.newFolder("values")
+        write(
+            values,
+            "strings.xml",
+            "<resources>" + plurals("p", "one" to "%d minute", "other" to "%d minutes") +
+                """<plurals name="x" translatable="false"><item quantity="other">X</item></plurals>""" +
+                string("s", "S") + "</resources>",
+        )
+
+        val texts = OurSources.textsIn(values)
+
+        assertEquals(mapOf("p" to mapOf("one" to "%d minute", "other" to "%d minutes")), texts.plurals)
+        assertEquals(mapOf("s" to "S"), texts.strings)
+    }
+
+    @Test
+    fun translationsOfUpstreamsTextsAreCheckedAgainstUpstream() {
+        val upstream = Texts(
+            strings = mapOf("a" to "Hello %1\$s", "b" to "B", "alias" to "@string/a"),
+            plurals = mapOf("p" to mapOf("one" to "%d minute", "other" to "%d minutes"), "r" to mapOf("other" to "R")),
+        )
+        val good = temporary.newFolder("good")
+        write(good, "values/grnetlab_colors.xml", "<resources><color name=\"grnetlab_c\">#000</color></resources>")
+        write(
+            good,
+            "values-el/texts.xml",
+            "<resources>" + plurals("p", "one" to "%d λεπτό", "other" to "%d λεπτά") + plurals("r", "other" to "Ρ") +
+                string("a", "Γεια %1\$s") + string("b", "Β") + "</resources>",
+        )
+        val wrong = temporary.newFolder("wrong")
+        write(
+            wrong,
+            "values-el/texts.xml",
+            "<resources>" + plurals("p", "one" to "%d λεπτό", "other" to "λεπτά") + plurals("q", "other" to "Q") +
+                string("a", "Γεια %2\$s") + string("c", "C") + "</resources>",
+        )
+        val greek = File(wrong, "values-el")
+
+        assertEquals(
+            emptyList<String>(),
+            ResourceMistakes.inTranslations(listOf(good), mapOf(good to upstream)),
+        )
+        assertEquals(
+            listOf(
+                "$greek: not translated: [b]",
+                "$greek: not in English: [c]",
+                "$greek: plurals not translated: [r]",
+                "$greek: plurals not in English: [q]",
+                "$greek: a has the placeholders [%2\$s], English has [%1\$s]",
+                "$greek: p (other) has the placeholders [], English has [%d]",
+            ),
+            ResourceMistakes.inTranslations(listOf(wrong), mapOf(wrong to upstream)),
+        )
+    }
+
+    @Test
     fun translationsWithEachKindOfMistakeAreFound() {
         val good = temporary.newFolder("good")
         write(good, "values/texts.xml", strings("a" to "Hello %1\$s"))
@@ -117,13 +174,17 @@ class OurSourcesTest {
         write(module, "drawable/grnetlab_fine.xml", "<vector/>")
         write(module, "drawable/ic_clash.xml", "<vector/>")
         write(module, "values/strings.xml", strings("grnetlab_fine" to "A", "generic_error" to "B"))
+        write(module, "values-el/strings.xml", strings("grnetlab_fine" to "Α", "generic_error" to "Β"))
         val flavour = temporary.newFolder("flavour")
         write(flavour, "drawable/ic_logo_icon.xml", "<vector/>")
         write(flavour, "values/grnetlab_colors.xml", "<resources><color name=\"colorPrimary\">#000</color></resources>")
+        // Our flavour's translations carry upstream's names: inTranslations checks them, not this.
+        write(flavour, "values-el/grnetlab_upstream_texts.xml", strings("generic_cancel" to "Ακύρωση"))
 
         assertEquals(
             listOf(
                 "${File(module, "drawable/ic_clash.xml")}: a file of ours whose name does not start with grnetlab_",
+                "${File(module, "values-el/strings.xml")}: generic_error does not start with grnetlab_",
                 "${File(module, "values/strings.xml")}: generic_error does not start with grnetlab_",
                 "${File(flavour, "values/grnetlab_colors.xml")}: colorPrimary does not start with grnetlab_",
             ),
@@ -143,15 +204,20 @@ class OurSourcesTest {
 
         assertEquals(listOf("mipmap/ic_launcher"), ResourceMistakes.notInUpstream(flavour, listOf(upstream)))
     }
-
-    private fun write(folder: File, path: String, text: String) {
-        val file = File(folder, path)
-        file.parentFile?.mkdirs()
-        file.writeText(text)
-    }
-
-    private fun strings(vararg texts: Pair<String, String>): String =
-        texts.joinToString("", "<resources>", "</resources>") { (name, text) ->
-            """<string name="$name">$text</string>"""
-        }
 }
+
+private fun write(folder: File, path: String, text: String) {
+    val file = File(folder, path)
+    file.parentFile?.mkdirs()
+    file.writeText(text)
+}
+
+private fun strings(vararg texts: Pair<String, String>): String =
+    texts.joinToString("", "<resources>", "</resources>") { (name, text) -> string(name, text) }
+
+private fun string(name: String, text: String): String = """<string name="$name">$text</string>"""
+
+private fun plurals(name: String, vararg items: Pair<String, String>): String =
+    items.joinToString("", """<plurals name="$name">""", "</plurals>") { (quantity, text) ->
+        """<item quantity="$quantity">$text</item>"""
+    }
