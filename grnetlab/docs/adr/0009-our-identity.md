@@ -81,3 +81,13 @@ Read at upstream's tag 44 (`267e08b`), wallet-core 1.0.0 and ARF v3.0.0.
 - The Trust Mark: honest texts with a Trust Mark resource of ours (about eight upstream texts
   replaced and watched at each port, and a public host that is not a personal account), or no
   Trust Mark view in our flavour (two wrappers behind upstream's interfaces). Not chosen.
+
+## Update 2026-12-18
+The real art replaces the neutral one (I4). The maintainer's design: a wallet holding a lab flask,
+with network nodes, in his palette (navy `#0A2E5C`, blue `#0D5EAF`, cyan `#1B8CE5`); the five
+EU-like stars of his draft are left out (his decision: at icon size they vanish, and they read as
+the EU's emblem). The name stays "GRNET Wallet Lab", in the header's existing Roboto lettering,
+and the splash shows the symbol alone, as before. `grnetlab/art/make_logo.py` writes the four
+vector drawables from one set of shapes and, with `--preview`, an HTML page of the same paths;
+the files are edited there, not by hand. The resource tests are unchanged: they check which files
+Android picks, not the art, which the phone check sees.

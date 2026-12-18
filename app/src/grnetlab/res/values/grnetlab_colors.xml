@@ -17,5 +17,5 @@
 
 <!-- Our colours; every name starts with grnetlab_, so none replaces one of upstream's. -->
 <resources>
-    <color name="grnetlab_ic_launcher_background">#1F3A5F</color>
+    <color name="grnetlab_ic_launcher_background">#0A2E5C</color>
 </resources>
