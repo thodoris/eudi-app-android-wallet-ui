@@ -65,7 +65,8 @@ internal object ResourceMistakes {
             .map { "${it.path}: a file of ours whose name does not start with $OUR_PREFIX" }
         val ours = moduleFolders.flatMap(OurSources::filesIn).map { it to emptySet<String>() }
         val flavours = OurSources.filesIn(flavour).map { file ->
-            file to if (OurSources.languageOf(file.parentFile) != null) TEXTS else emptySet()
+            val translation = file.parentFile?.let(OurSources::languageOf) != null
+            file to if (translation) TEXTS else emptySet()
         }
         val names = (ours + flavours)
             .filter { (file, _) -> isValues(file) && file.extension == "xml" }
