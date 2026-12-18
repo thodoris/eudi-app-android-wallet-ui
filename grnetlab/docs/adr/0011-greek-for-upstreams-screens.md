@@ -31,7 +31,8 @@ Read at upstream's tag 44 (`267e08b`).
      other name. It first checks that it found upstream's texts and plurals, so a file upstream
      moves fails here instead of passing empty.
    - `IdentitySourcesTest` also compares upstream's texts with `app/src/testGrnetlab/upstream-english/`,
-     an unchanged copy of upstream's `strings.xml` as it was when the Greek was made from it,
+     a copy of upstream's `strings.xml` as it was when the Greek was made from it (without its
+     `tools:ignore` attributes, which the guard's G3 would read as ours; the test reads texts only),
      and names every text upstream has reworded, added, removed or turned into a pointer (or
      back) since. Names and placeholders alone do not show a rewording.
    - The prefix check skips the texts and plurals in our flavour's translation folders: their

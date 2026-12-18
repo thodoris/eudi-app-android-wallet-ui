@@ -34,8 +34,10 @@ internal val UPSTREAM_RES = listOf("resources-logic/src/main/res", "resources-lo
 internal const val UPSTREAM_TEXTS = "resources-logic/src/main/res/values"
 
 /**
- * An unchanged copy of upstream's `strings.xml` as it was when our translations were last made
- * from it (ADR-0011), from the repository's root.
+ * A copy of upstream's `strings.xml` as it was when our translations were last made from it
+ * (ADR-0011), without its lint attributes (the guard's G3 would read them as ours; see
+ * grnetlab/docs/greek.md),
+ * from the repository's root.
  */
 internal const val TRANSLATED_FROM = "app/src/testGrnetlab/upstream-english"
 

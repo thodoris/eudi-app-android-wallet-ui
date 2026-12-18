@@ -61,6 +61,9 @@ Greek one upstream no longer has, and each text upstream has reworded since the 
 For each: read where the screen uses it (the text's name, then `git grep R.string.<name>`),
 translate it in its region of the file with the terms above, and keep its placeholders (`%1$s`,
 `%d`) and its `\n`. A text that only points to another (`@string/...`) needs nothing. Then copy
-upstream's `resources-logic/src/main/res/values/strings.xml` unchanged into
-`app/src/testGrnetlab/upstream-english/`. Text written in upstream's Kotlin, not in its
-resources, stays English.
+upstream's texts as the test's new reference, without the `tools:ignore` attributes that the
+guard's G3 would read as ours (from the repository's root):
+
+    sed 's/ tools:ignore="[^"]*"//' resources-logic/src/main/res/values/strings.xml > app/src/testGrnetlab/upstream-english/strings.xml
+
+Text written in upstream's Kotlin, not in its resources, stays English.
