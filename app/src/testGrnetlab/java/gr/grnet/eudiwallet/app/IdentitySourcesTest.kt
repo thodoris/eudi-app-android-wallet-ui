@@ -53,6 +53,20 @@ class IdentitySourcesTest {
     }
 
     @Test
+    fun upstreamsEnglishIsTheOneOurTranslationsWereMadeFrom() {
+        val translatedFrom = OurSources.textsIn(File(OurSources.repository, TRANSLATED_FROM))
+        assertTrue("no copy of upstream's texts found in $TRANSLATED_FROM", !translatedFrom.isEmpty())
+        val upstream = OurSources.textsIn(File(OurSources.repository, UPSTREAM_TEXTS))
+
+        assertEquals(
+            "upstream changed these texts since our translations were made from $TRANSLATED_FROM: " +
+                "check the Greek of each one, then copy $UPSTREAM_TEXTS/strings.xml there (grnetlab/docs/greek.md)",
+            emptyList<String>(),
+            ResourceMistakes.changedSince(translatedFrom, upstream),
+        )
+    }
+
+    @Test
     fun everyResourceOfOursIsNamedOursUnlessItReplacesOneOfUpstreams() {
         val modules = OurSources.moduleResourceFolders()
         assertTrue("no module of ours with resources found", modules.isNotEmpty())

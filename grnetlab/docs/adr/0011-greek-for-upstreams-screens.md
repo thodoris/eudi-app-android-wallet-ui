@@ -30,21 +30,34 @@ Read at upstream's tag 44 (`267e08b`).
      (each plural item against English's item of the same quantity), and the Greek file has no
      other name. It first checks that it found upstream's texts and plurals, so a file upstream
      moves fails here instead of passing empty.
-   - The prefix check skips our flavour's translation folders: their names are upstream's, and
-     the check above holds them to upstream's or ours.
+   - `IdentitySourcesTest` also compares upstream's texts with `app/src/testGrnetlab/upstream-english/`,
+     an unchanged copy of upstream's `strings.xml` as it was when the Greek was made from it,
+     and names every text upstream has reworded, added, removed or turned into a pointer (or
+     back) since. Names and placeholders alone do not show a rewording.
+   - The prefix check skips the texts and plurals in our flavour's translation folders: their
+     names are upstream's, and the checks above hold them to upstream's or ours. Every other
+     resource in those folders is still held to our prefix.
    - `IdentityResourcesTest` reads the merged app: a text, a pointer and a plural's two forms
      of upstream's show in Greek, with exact values of ours.
    - `OurSourcesTest` shows each new check finding the mistake it is there for.
 
 ## Consequences
-- A port that adds, renames or removes an upstream text fails `IdentitySourcesTest`, naming each
-  one; translating it is a fix during the port (PORT-ROUTINE, "Fixes during a port").
+- A port that adds, renames, removes or rewords an upstream text fails `IdentitySourcesTest`,
+  naming each one; translating it and copying upstream's file into `upstream-english/` again
+  is a fix during the port (PORT-ROUTINE, "Fixes during a port"). Upstream's `strings.xml` is not
+  on the port's watch list (`upstream-paths.toml`, a check file): the test is what tells.
+- A new language in any of our modules (for example `values-de`) now needs all of upstream's
+  texts in that language too: our flavour's English includes upstream's, so the check names
+  the flavour as not translated until it is.
 - Still English in Greek: text written in upstream's Kotlin (for example a duration or an
   error's own message), document names and fields from issuers (they come with the document),
   and the profiles' names. Not seen by the tests: whether a translation fits its screen (length,
   wrapping); the phone check sees it.
-- Not verified: a release build's lint. CI builds the debug variant, which runs no lint; lint's
-  translation checks (`MissingTranslation`, `ExtraTranslation`) have not been run on this file.
+- Not verified: a release build's lint. CI builds the debug variant, which runs no lint.
+  Upstream's lint convention checks dependencies (`checkDependencies = true`,
+  `AndroidLintConventionPlugin.kt`), so `ExtraTranslation` (fatal in `lintVital`) should find
+  upstream's English in `resources-logic`; whether `MissingTranslation` reports the 49 pointer
+  texts the Greek file leaves out is not known (not run, not read in lint's source).
 - Supersedes ADR-0009's "upstream's screens stay English" only; the rest of ADR-0009 stands.
 
 ## Alternatives

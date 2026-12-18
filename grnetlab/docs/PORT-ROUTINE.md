@@ -174,9 +174,9 @@ the change it fixes; the next port folds it in. `check` and `publish` find the p
 its `Ported-From:` line, prove the series up to it and the port commit itself, and list the
 commits after it: CI builds and tests them, the proofs do not.
 
-A new, renamed or removed upstream text fails `IdentitySourcesTest`, which names each one:
-translate it in our flavour's Greek file as `grnetlab/docs/greek.md`, "A new upstream text",
-says (Patch id `greek-upstream`).
+A new, renamed, removed or reworded upstream text fails `IdentitySourcesTest`, which names each
+one: translate it in our flavour's Greek file and copy upstream's texts again, as
+`grnetlab/docs/greek.md`, "A new or changed upstream text", says (Patch id `greek-upstream`).
 
 ## Publish
 `publish` (by the copy, like every command from the move on) runs the proofs again, checks
