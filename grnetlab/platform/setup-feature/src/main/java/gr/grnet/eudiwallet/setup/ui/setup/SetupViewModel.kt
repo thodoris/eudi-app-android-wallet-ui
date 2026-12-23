@@ -26,11 +26,13 @@ import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchPartialState
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
 import gr.grnet.eudiwallet.setup.ui.setup.model.AboutWalletUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
+import gr.grnet.eudiwallet.setup.ui.setup.model.SetupTool
 import kotlinx.coroutines.launch
 
 data class State(
     val isLoading: Boolean = false,
     val profiles: List<ProfileUi> = emptyList(),
+    val tools: List<SetupTool> = emptyList(),
     val about: AboutWalletUi? = null,
     val isCheckingKeys: Boolean = false,
     val error: String? = null,
@@ -45,17 +47,19 @@ sealed class Event : ViewEvent {
     data object Pop : Event()
     data class ProfileSelected(val profile: ProfileUi) : Event()
     data object SwitchErrorClosed : Event()
+    data class ToolSelected(val tool: SetupTool) : Event()
 }
 
 sealed class Effect : ViewSideEffect {
     sealed class Navigation : Effect() {
         data object Pop : Navigation()
+        data class SwitchScreen(val screenRoute: String) : Navigation()
     }
 }
 
 /**
- * The setup screen: the profiles of this build and the card "About this wallet", with "Check
- * again" for the StrongBox check. Selecting another profile switches to it at once: a switch
+ * The setup screen: the profiles and the tools of this build, and the card "About this wallet",
+ * with "Check again" for the StrongBox check. Selecting another profile switches to it at once: a switch
  * deletes nothing, and the app starts again locked. When it fails, closing the error ends the app.
  */
 class SetupViewModel(
@@ -71,6 +75,7 @@ class SetupViewModel(
             Event.Pop -> if (!viewState.value.isSwitching) setEffect { Effect.Navigation.Pop }
             is Event.ProfileSelected -> if (!event.profile.isActive) switchTo(event.profile)
             Event.SwitchErrorClosed -> interactor.endProcess()
+            is Event.ToolSelected -> setEffect { Effect.Navigation.SwitchScreen(event.tool.route) }
         }
     }
 
@@ -88,7 +93,14 @@ class SetupViewModel(
 
     private fun load() {
         if (viewState.value.isLoading) return
-        setState { copy(isLoading = true, error = null, profiles = interactor.getProfiles()) }
+        setState {
+            copy(
+                isLoading = true,
+                error = null,
+                profiles = interactor.getProfiles(),
+                tools = interactor.getTools(),
+            )
+        }
         viewModelScope.launch {
             val result = interactor.getAboutWallet()
             setState { copy(isLoading = false).showing(result) }
