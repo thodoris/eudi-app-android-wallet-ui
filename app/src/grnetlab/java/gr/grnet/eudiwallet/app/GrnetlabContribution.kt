@@ -31,12 +31,14 @@ import org.koin.core.module.Module
  * The fork's one wiring point (grnetlab/docs/ARCHITECTURE.md, "One wiring point"). Hook H3
  * finds it through META-INF/services in this flavour only and loads [modules] after upstream's,
  * in this order; hook H4 adds [graphs] after upstream's navigation graphs. Our Koin modules and
- * graphs are listed here and nowhere else, and this build's profiles in BuildProfiles.kt beside it.
+ * graphs are listed here and nowhere else, and this build's profiles and tools beside it, in
+ * BuildProfiles.kt and BuildTools.kt.
  */
 @Keep
 class GrnetlabContribution : AppContribution {
     override val modules: List<Module> = listOf(
         buildProfilesModule,
+        buildToolsModule,
         upstreamAdapterModule,
         profileWalletAdapterModule,
         keyProtectionAdapterModule,

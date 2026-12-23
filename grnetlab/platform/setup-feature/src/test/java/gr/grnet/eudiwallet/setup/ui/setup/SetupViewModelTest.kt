@@ -23,6 +23,7 @@ import eu.europa.ec.testlogic.rule.CoroutineTestRule
 import gr.grnet.eudiwallet.setup.interactor.AboutWalletPartialState
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchPartialState
 import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.PROFILES
+import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.TOOL
 import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.card
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,10 +59,11 @@ class SetupViewModelTest {
     }
 
     @Test
-    fun `Init lists the profiles and then shows the card`() {
+    fun `Init lists the profiles and the tools and then shows the card`() {
         viewModel.handleEvents(Event.Init)
         assertTrue(viewModel.viewState.value.isLoading)
         assertEquals(PROFILES, viewModel.viewState.value.profiles)
+        assertEquals(listOf(TOOL), viewModel.viewState.value.tools)
 
         coroutineRule.testScope.runCurrent()
 
@@ -143,6 +145,15 @@ class SetupViewModelTest {
             viewModel.handleEvents(Event.Pop)
 
             assertEquals(Effect.Navigation.Pop, awaitItem())
+        }
+    }
+
+    @Test
+    fun `selecting a tool opens its screen`() = coroutineRule.runTest {
+        viewModel.effect.runFlowTest {
+            viewModel.handleEvents(Event.ToolSelected(TOOL))
+
+            assertEquals(Effect.Navigation.SwitchScreen("TOOL_ROUTE"), awaitItem())
         }
     }
 

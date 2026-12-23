@@ -30,6 +30,7 @@ import eu.europa.ec.uilogic.component.AppIcons
 import gr.grnet.eudiwallet.setup.R
 import gr.grnet.eudiwallet.setup.interactor.AboutWalletPartialState
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchPartialState
+import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.TOOL
 import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.card
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -102,6 +103,25 @@ class SetupScreenTest {
         showScreen()
 
         composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_profile_active)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun `tapping a tool opens its screen`() {
+        showScreen()
+
+        composeRule.onNodeWithText(context.getString(TOOL.text)).performClick()
+        composeRule.waitForIdle()
+
+        verify(navController).navigate("TOOL_ROUTE")
+    }
+
+    @Test
+    fun `a build without tools has no tools section`() {
+        interactor.toolList = emptyList()
+        showScreen()
+        composeRule.onNodeWithText("https://issuer.example").assertExists()
+
+        composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_tools)).assertDoesNotExist()
     }
 
     /** No sheet and no PIN: nothing is deleted, and the app starts again locked. */

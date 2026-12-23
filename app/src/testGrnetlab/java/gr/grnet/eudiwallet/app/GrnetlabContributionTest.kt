@@ -40,6 +40,7 @@ class GrnetlabContributionTest {
         assertEquals(
             listOf(
                 buildProfilesModule,
+                buildToolsModule,
                 upstreamAdapterModule,
                 profileWalletAdapterModule,
                 keyProtectionAdapterModule,
