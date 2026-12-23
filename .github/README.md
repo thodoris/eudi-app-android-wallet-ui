@@ -44,12 +44,20 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   the next start of the app; the result and its reason go to the app's log (Settings, "Retrieve
   logs", in builds that keep a log). Logs exported from our flavour keep upstream's name, "EUDI
   Wallet DEMO-...".
-- **Greek** (our flavour only): Android 13 and later offers English and Greek for the app
-  (Android Settings, Apps, the wallet, Language). Greek covers our screens ("Wallet setup", the
-  profile switch, "This app cannot open this wallet") and upstream's. Text written in upstream's
-  code (not in its resources), an error's own message, the names and fields that issuers send
-  with a document, and the profiles' names stay English. On Android 10 to 12, Greek shows only
-  when the phone's language is Greek ([ADR-0009](../grnetlab/docs/adr/0009-our-identity.md),
+- **"What they know about me"** (our flavour only; "Wallet setup", Tools) lists the organisations
+  that received data from the open profile's wallet: which data, when last, why they asked, and
+  whether they could recognise you again. Each sharing opens upstream's own details; the deletion
+  request and the report there need the organisation's registration certificate, and so does why
+  it asked: upstream reads it only with Settings, "Check Registration Certificates", which is off
+  by default. A name that comes from a registration the wallet did not verify is marked. It is
+  computed from upstream's history, so an entry you delete there no longer counts, and nothing new
+  is stored ([ADR-0013](../grnetlab/docs/adr/0013-what-each-organisation-received.md)).
+- **Greek** (our flavour only): Android 13 and later offers English and Greek for the app (Android
+  Settings, Apps, the wallet, Language). Greek covers our screens ("Wallet setup", "What they know
+  about me", "This app cannot open this wallet") and upstream's. Text written in upstream's code
+  (not in its resources), an error's own message, the names and fields that issuers send with a
+  document, and the profiles' names stay English. On Android 10 to 12, Greek shows only when the
+  phone's language is Greek ([ADR-0009](../grnetlab/docs/adr/0009-our-identity.md),
   [ADR-0011](../grnetlab/docs/adr/0011-greek-for-upstreams-screens.md); terms:
   [greek.md](../grnetlab/docs/greek.md)).
 - **The Trust Mark** on the first start and under "About EUDI Wallet" is upstream's demo content,

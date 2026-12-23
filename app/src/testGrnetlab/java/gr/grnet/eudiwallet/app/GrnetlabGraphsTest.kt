@@ -20,6 +20,7 @@ import android.app.Application
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.createGraph
+import gr.grnet.eudiwallet.knowndata.navigation.KnownDataScreens
 import gr.grnet.eudiwallet.setup.navigation.GRNETLAB_SETUP_GRAPH
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
 import org.junit.Assert.assertEquals
@@ -32,7 +33,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Hook H4: MainActivity adds each contribution's graphs to upstream's. Settings navigates to the
- * setup screen and the splash to the blocking screen; a route missing from the graph ours adds
+ * setup screen, that one to each tool, and the splash to the blocking screen; a route missing from the graph ours adds
  * crashes the app there, under an unknown profile at every start.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -53,6 +54,24 @@ class GrnetlabGraphsTest {
         navController.navigate(GrnetlabScreens.Setup.screenRoute)
 
         assertEquals(GrnetlabScreens.Setup.screenRoute, navController.currentDestination?.route)
+    }
+
+    @Test
+    fun everyToolsRouteLeadsToAScreen() {
+        assertEquals(listOf(KnownDataScreens.Parties.screenRoute), buildTools.all.map { it.route })
+
+        buildTools.all.forEach { tool ->
+            navController.navigate(tool.route)
+
+            assertEquals(tool.route, navController.currentDestination?.route)
+        }
+    }
+
+    @Test
+    fun aPartysRouteLeadsToItsScreen() {
+        navController.navigate("GRNETLAB_KNOWN_DATA_PARTY?sharingId=one")
+
+        assertEquals(KnownDataScreens.Party.screenRoute, navController.currentDestination?.route)
     }
 
     @Test

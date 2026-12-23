@@ -16,15 +16,26 @@
 
 package gr.grnet.eudiwallet.app
 
+import gr.grnet.eudiwallet.knowndata.navigation.KnownDataScreens
+import gr.grnet.eudiwallet.setup.ui.setup.model.SetupTool
 import gr.grnet.eudiwallet.setup.ui.setup.model.SetupTools
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import gr.grnet.eudiwallet.knowndata.R as KnownDataR
 
 /**
  * The tools of this build, in the order the setup screen shows them. A tool joins here, with one
- * line, because the setup screen may not name other screen modules (grnetlab/docs/adr/0013-*).
+ * entry, because the setup screen may not name other screen modules (grnetlab/docs/adr/0013-*).
  */
-internal val buildTools = SetupTools(all = emptyList())
+internal val buildTools = SetupTools(
+    all = listOf(
+        SetupTool(
+            title = KnownDataR.string.grnetlab_known_data_title,
+            text = KnownDataR.string.grnetlab_known_data_tool,
+            route = KnownDataScreens.Parties.screenRoute,
+        ),
+    ),
+)
 
 /** Binds [buildTools], which the setup screen reads. */
 internal val buildToolsModule: Module = module { single { buildTools } }
