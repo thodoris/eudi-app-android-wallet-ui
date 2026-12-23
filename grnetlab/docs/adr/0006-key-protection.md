@@ -1,6 +1,6 @@
 # 0006. Keys go to the TEE when the phone's StrongBox fails a check
 
-- Status: accepted
+- Status: accepted; updated 2026-12-12 and 2026-12-23 (at the end)
 - Date: 2026-12-09
 
 ## Context
@@ -114,3 +114,26 @@ phone, its record, wallet-core's settings, the Koin module).
 - Key protection acts only where upstream asks for StrongBox with `IfSupported` and gives an
   issuer wallet-core's default DPoP; `UpstreamKeySettingsTest` (app) now checks upstream's
   configuration of this build for both, so a port that changes them fails.
+
+## Update 2026-12-23: a check that did not pass runs again
+The Decision's "once per OS build" made one bad moment final: a phone with no attestation keys left
+for StrongBox while it is offline (Android calls this error temporary, `KeyStoreException`
+`ERROR_ATTESTATION_KEYS_UNAVAILABLE`), or a TEE control that failed once, decided until the next OS
+update or "Check again".
+
+- Only a pass is final for its OS build. After FAILED or INCONCLUSIVE the check runs again at a
+  later start: the second check at least an hour after the start of the first, the third at least a
+  day after the second, then no more. A check that never finished counts too. While no check has
+  given this OS build a result, every start tries without a wait, three times at most, as before.
+  "Check again" counts from one again.
+- The last result applies until the new check finishes, as after an OS update, so no start waits
+  for a retry and keys move only on a result.
+- A phone whose StrongBox never works pays two more checks in the background (about 36 s each on
+  the phone of the Context), then none. A phone that stored FAILED or INCONCLUSIVE before this
+  change pays three: one at its next start, then these two.
+- A StrongBox that works only now and then may pass a retry and be used, where one FAILED kept such
+  a phone on the TEE before. No simple rule tells it from a fault that is over. "Check again" moves
+  it back only if that check fails, and its retries may pass again.
+- Not chosen: retrying only what Android marks as temporary (`KeyStoreException.isTransientFailure`).
+  It exists from Android 13, the app supports 10, and it would not cover an inconclusive check.
+- Not seen on a phone: the rules are tested in the core module.
