@@ -24,6 +24,7 @@ import eu.europa.ec.businesslogic.controller.storage.PrefsController
 import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.controller.WalletCoreDocumentsController
 import eu.europa.ec.corelogic.controller.WalletCoreLogController
+import eu.europa.ec.corelogic.controller.WalletCoreResetController
 import eu.europa.ec.corelogic.worker.ReIssuanceWorkManager
 import eu.europa.ec.corelogic.worker.RevocationWorkManager
 import eu.europa.ec.dashboardfeature.interactor.SettingsInteractor
@@ -35,6 +36,7 @@ import eu.europa.ec.storagelogic.dao.StatusRefreshFailureDao
 import eu.europa.ec.uilogic.config.ConfigUILogic
 import gr.grnet.eudiwallet.keyprotection.adapter.config.KeyProtectionWalletCoreConfig
 import gr.grnet.eudiwallet.profile.ProfileCatalog
+import gr.grnet.eudiwallet.profile.wallet.AllWalletsResetController
 import gr.grnet.eudiwallet.setup.config.VariantConfigUILogic
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
 import gr.grnet.eudiwallet.setup.interactor.VariantSettingsInteractor
@@ -115,6 +117,7 @@ class CompositionTest {
         assertTrue(config is KeyProtectionWalletCoreConfig)
         assertTrue((config as KeyProtectionWalletCoreConfig).inner is ProfileWalletCoreConfig)
         assertTrue(koin.get<WalletCoreLogController>() is CauseLoggingWalletCoreLogController)
+        assertTrue(koin.get<WalletCoreResetController>() is AllWalletsResetController)
         assertTrue(koin.get<SplashInteractor>() is StartGateSplashInteractor)
         assertTrue(koin.get<SettingsInteractor>() is VariantSettingsInteractor)
         assertTrue(koin.get<ConfigUILogic>() is VariantConfigUILogic)
@@ -132,7 +135,8 @@ class CompositionTest {
 
     @Test
     fun everyDefinitionOfOursResolves() {
-        definitions(ourModules()).filter { it.primaryType != ListenableWorker::class }.forEach { definition ->
+        val elsewhere = setOf(ListenableWorker::class, UPSTREAM_DATABASE)
+        definitions(ourModules()).filter { it.primaryType !in elsewhere }.forEach { definition ->
             val instance = koin.get<Any>(definition.primaryType, definition.qualifier)
             assertTrue(
                 "${definition.primaryType} resolves to a wrong type",
@@ -179,11 +183,20 @@ class CompositionTest {
     private companion object {
         val assembly: Class<*> = Class.forName("eu.europa.ec.assemblylogic.di.AssemblyModuleKt")
 
+        /**
+         * By name, as Room, its supertype's library, is not on this module's compile classpath.
+         * Opening it needs SQLCipher's native library: ProfileDatabaseContextTest checks its file.
+         */
+        val UPSTREAM_DATABASE: KClass<*> =
+            Class.forName("eu.europa.ec.storagelogic.service.DatabaseService").kotlin
+
         /** The upstream bindings our modules replace on purpose (grnetlab/docs/ARCHITECTURE.md, A5). */
         val ALLOWED_REPLACEMENTS: Set<Pair<KClass<*>, Qualifier?>> = setOf(
             WalletCoreConfig::class to null,
             ConfigLogic::class to null,
             WalletCoreLogController::class to null,
+            WalletCoreResetController::class to null,
+            UPSTREAM_DATABASE to null,
             SplashInteractor::class to null,
             SettingsInteractor::class to null,
             ConfigUILogic::class to null,

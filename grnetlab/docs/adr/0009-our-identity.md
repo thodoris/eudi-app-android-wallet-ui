@@ -93,3 +93,6 @@ Android's 66 dp safe circle, and with `--preview` writes an HTML page of the sam
 files are changed there, not by hand, and `--check` names any file that differs from what the
 shapes give (run by hand: no CI job runs it). The resource tests are unchanged: they check which
 files Android picks, not the art, which the phone check sees.
+
+## Update 2026-12-23
+The switch no longer opens upstream's PIN screen (ADR-0012), so its English line there is gone.

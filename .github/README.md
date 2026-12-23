@@ -27,29 +27,23 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   instead of StrongBox; the first start waits for that check up to 5 s
   ([ADR-0006](../grnetlab/docs/adr/0006-key-protection.md)). Upstream's `demo` and `dev` flavours
   are unchanged.
-- **Settings, "Wallet setup"** (our flavour only, just before "Reset wallet") lists the profiles and
-  switches between them: tap another profile, confirm, and enter the PIN; the wallet's documents,
-  PIN and settings are deleted (upstream's reset) and the app starts again with the new profile
-  ([ADR-0008](../grnetlab/docs/adr/0008-profile-switch.md)). If the app was sent to the background
-  or the screen turned off meanwhile, it closes without coming back and starts with the new profile
-  the next time it is shown (opened, from Recents, or at unlock); the app's log (Settings, "Retrieve
-  logs", in builds that keep a log) starts at the switch, since the reset deletes it, and says which
-  way the app restarted. If the app is stopped during the switch, its next start finishes it. If the
-  switch fails, its screen says what was left and offers "Try again" where that can help; closing it
-  (the X, or back) either opens the wallet again (nothing changed, or the reset failed and the old
-  profile stays, possibly with part of the wallet deleted, as after a failed "Reset wallet") or
-  closes the app, whose next start goes on from what was saved (and finishes the switch if it is
-  still due). A switch that cannot start (the phone cannot read whether the wallet has a PIN) says so
-  on the screen it was asked from; closing that returns there, with nothing changed. A switch that
-  fails at every start ends only by clearing the app's storage (Android Settings, Apps, the wallet,
-  Storage), which also deletes the wallet. The screen also shows what the wallet uses: the active
-  profile, the issuers, the wallet provider and where new keys are made (StrongBox or the TEE, and
-  why). On a phone that declares StrongBox, "Check again" repeats the StrongBox check. A check that
-  did not pass is also repeated by itself at later starts of the app, once after an hour and once
-  more after a day. A new result applies to the issuers' DPoP keys from the next document issued
-  and to the documents' keys from the next start of the app; the result and its reason go to the
-  app's log (Settings, "Retrieve logs", in builds that keep a log). Logs exported from our flavour
-  keep upstream's name, "EUDI Wallet DEMO-...".
+- **Settings, "Wallet setup"** (our flavour only, just before "Reset wallet") names the open
+  profile and lists them all. Tap another one to switch: the app starts again with it (a few
+  seconds later if a document is being renewed) and you unlock it as usual. Nothing is deleted:
+  each profile keeps its own documents and history on the phone, and going back shows them again
+  ([ADR-0012](../grnetlab/docs/adr/0012-a-wallet-for-each-profile.md)). A profile is empty the
+  first time it is opened. The PIN and the settings are shared. "Reset wallet" deletes the
+  documents of every profile. A closed profile's documents are not renewed or checked until it is
+  opened. If the app is sent to the background during the switch, it closes and opens with the new
+  profile the next time it is shown. If a switch fails, the screen says so and closing it closes
+  the app. The screen also shows what the wallet uses: the active profile, the issuers, the wallet
+  provider and where new keys are made (StrongBox or the TEE, and why). On a phone that declares
+  StrongBox, "Check again" repeats the StrongBox check. A check that did not pass is also repeated
+  by itself at later starts of the app, once after an hour and once more after a day. A new result
+  applies to the issuers' DPoP keys from the next document issued and to the documents' keys from
+  the next start of the app; the result and its reason go to the app's log (Settings, "Retrieve
+  logs", in builds that keep a log). Logs exported from our flavour keep upstream's name, "EUDI
+  Wallet DEMO-...".
 - **Greek** (our flavour only): Android 13 and later offers English and Greek for the app
   (Android Settings, Apps, the wallet, Language). Greek covers our screens ("Wallet setup", the
   profile switch, "This app cannot open this wallet") and upstream's. Text written in upstream's
@@ -67,7 +61,7 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   documents are used with another profile's settings
   ([ADR-0007](../grnetlab/docs/adr/0007-unknown-profile-stops-the-wallet.md)). The ways out:
   install a build that has the profile, and the wallet stays as it was; or switch there to a
-  profile of this build, which deletes the wallet's documents, PIN and settings.
+  profile of this build, which deletes nothing.
 - The safeguards come first (2026-12): every change arrives by pull request with checks; see
   "How changes get in" below.
 - **The profile "WE BUILD"** (our flavour only): the pilot's test issuers (its Interoperability Test
