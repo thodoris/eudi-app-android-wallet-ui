@@ -20,3 +20,4 @@ that keeps the decision (a budget set, a consequence seen in practice) is a date
 | [0010](0010-a-profile-states-its-whole-trust.md) | A profile that changes trust states all of it, as our own types | accepted |
 | [0011](0011-greek-for-upstreams-screens.md) | Greek for upstream's screens, from our flavour | accepted |
 | [0012](0012-a-wallet-for-each-profile.md) | Each profile keeps its own wallet on the phone, and a switch deletes nothing | accepted |
+| [0013](0013-what-each-organisation-received.md) | What each organisation received is computed from upstream's history; the setup screen lists this build's tools | accepted |
