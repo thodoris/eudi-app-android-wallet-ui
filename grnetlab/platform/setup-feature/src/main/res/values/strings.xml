@@ -24,6 +24,8 @@
     <string name="grnetlab_setup_profiles_note">Tap a profile to switch to it: the app starts again and you unlock it. Each profile keeps its own documents and history; the PIN and the settings are shared. \"Reset wallet\" deletes the documents of every profile.</string>
     <string name="grnetlab_setup_profile_active">Active</string>
 
+    <string name="grnetlab_setup_tools">Tools</string>
+
     <string name="grnetlab_setup_about">About this wallet</string>
     <string name="grnetlab_setup_about_profile">Profile</string>
     <string name="grnetlab_setup_about_issuers">Issuers</string>

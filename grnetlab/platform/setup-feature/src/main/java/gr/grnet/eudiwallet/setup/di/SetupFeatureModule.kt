@@ -42,7 +42,7 @@ import org.koin.dsl.module
  * our Settings entry and our UI configuration replace upstream's SplashInteractor,
  * SettingsInteractor and ConfigUILogic bindings (the composition test lists them); each wraps
  * upstream's own, made as upstream's module makes it. The active profile and the profile switch
- * come from upstreamAdapterModule.
+ * come from upstreamAdapterModule, this build's profiles and tools from the app's wiring.
  */
 val setupFeatureModule = module {
     factory<SplashInteractor> {
@@ -58,6 +58,7 @@ val setupFeatureModule = module {
         SetupInteractorImpl(
             active = get(),
             profiles = get<ProfileCatalog>().profiles,
+            tools = get(),
             walletCoreConfig = get(),
             strongBoxCheck = get(),
             resourceProvider = get(),
