@@ -50,8 +50,9 @@ val SECOND = WE_BUILD.copy(
 ```
 
 The tests that list the profiles' ids (`WeBuildProfilesTest`, `BuildProfilesTest`) then name it too.
-The user moves between the two in "Wallet setup", which resets the wallet. An id never changes
-afterwards: phones keep it, and a wallet whose profile is missing stops (ADR-0007).
+The user moves between the two in "Wallet setup"; each keeps its own documents (ADR-0012). An id never
+changes afterwards: phones keep it, it names the profile's files, and a wallet whose profile is missing
+stops (ADR-0007).
 
 **The wallet provider's certificate** has to be on WE BUILD's list of wallet providers,
 `https://tl-api.dev.idunion.info/api/v1/8djrdSZa/etsi/tl.xml`: by its public code, the test bed in trust

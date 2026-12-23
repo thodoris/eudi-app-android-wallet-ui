@@ -18,151 +18,170 @@ package gr.grnet.eudiwallet.profile
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ProfileStoreTest {
-    private class FakeStorage(var stored: String?, var pending: String? = null) : ProfileStorage {
+    private class FakeStorage(
+        var home: String?,
+        var open: String? = null,
+        var unfinished: String? = null,
+    ) : ProfileStorage {
         val written = mutableListOf<String>()
-        var writeFails = false
+        var writesFail = false
 
-        override fun read(): String? = stored
-
-        override fun write(id: String) {
-            written += id
-            check(!writeFails) { "disk full" }
-            stored = id
+        private fun write(event: String, change: () -> Unit) {
+            written += event
+            check(!writesFail) { "disk full" }
+            change()
         }
 
-        override fun readPendingSwitch(): String? = pending
+        override fun readHome(): String? = home
 
-        override fun writePendingSwitch(id: String) {
-            pending = id
+        override fun writeHome(id: String) = write("home $id") { home = id }
+
+        override fun readOpen(): String? = open
+
+        override fun open(id: String) = write("open $id") {
+            open = id
+            unfinished = null
         }
 
-        override fun completeSwitch(id: String) {
-            stored = id
-            pending = null
-        }
+        override fun readUnfinishedSwitch(): String? = unfinished
 
-        var clearFails = false
-
-        override fun clearPendingSwitch() {
-            pending = null
-            check(!clearFails) { "disk full" }
-        }
+        override fun clearUnfinishedSwitch() = write("forget") { unfinished = null }
     }
 
+    private val demo = BuiltInProfiles.UPSTREAM_DEMO
     private val other = Profile(id = ProfileId("other"), name = "Other")
-    private val profiles = ProfileCatalog(listOf(BuiltInProfiles.UPSTREAM_DEMO, other), BuiltInProfiles.UPSTREAM_DEMO)
+    private val catalog = ProfileCatalog(listOf(demo, other), demo)
+
+    private fun store(storage: ProfileStorage) = ProfileStore(storage, catalog)
+
+    /** The open profile and its place, as one start reads them. */
+    private fun start(storage: ProfileStorage): Pair<ActiveProfile, WalletPlace> =
+        store(storage).let { store -> store.active().let { it to store.placeOf(it) } }
 
     @Test
-    fun `a first start writes the default and runs with it`() {
-        val storage = FakeStorage(stored = null)
+    fun `a first start makes the default the home profile, in upstream's files`() {
+        val storage = FakeStorage(home = null)
 
-        val active = ProfileStore(storage, profiles).active()
-
-        assertEquals(ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO), active)
-        assertEquals(listOf("upstream-demo"), storage.written)
+        assertEquals(ActiveProfile.Known(demo) to WalletPlace.Upstream, start(storage))
+        assertEquals(listOf("home upstream-demo"), storage.written)
     }
 
     @Test
     fun `a first start whose write fails still runs with the default, and the next start writes it again`() {
-        val storage = FakeStorage(stored = null).apply { writeFails = true }
+        val storage = FakeStorage(home = null).apply { writesFail = true }
         val failures = mutableListOf<Throwable>()
 
-        val store = ProfileStore(storage, profiles, bestEffortFailed = { failures += it })
-        assertEquals(ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO), store.active())
+        val store = ProfileStore(storage, catalog, bestEffortFailed = { failures += it })
+        assertEquals(ActiveProfile.Known(demo), store.active())
+        assertEquals(WalletPlace.Upstream, store.placeOf(ActiveProfile.Known(demo)))
         assertEquals(listOf("disk full"), failures.map { it.message })
-        storage.writeFails = false
-        assertEquals(ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO), ProfileStore(storage, profiles).active())
-        assertEquals(listOf("upstream-demo", "upstream-demo"), storage.written)
-        assertEquals("upstream-demo", storage.stored)
+
+        storage.writesFail = false
+        assertEquals(ActiveProfile.Known(demo) to WalletPlace.Upstream, start(storage))
+        assertEquals("upstream-demo", storage.home)
     }
 
     @Test
     fun `a report of a failed best-effort write that fails itself does not stop the start`() {
-        val storage = FakeStorage(stored = null, pending = "gone").apply {
-            writeFails = true
-            clearFails = true
+        val storage = FakeStorage(home = null, unfinished = "gone").apply { writesFail = true }
+
+        val store = ProfileStore(storage, catalog, bestEffortFailed = { error("log full") })
+
+        assertEquals(ActiveProfile.Known(demo), store.active())
+    }
+
+    /** The phone of an earlier build holds only this id: its wallet is in upstream's files. */
+    @Test
+    fun `a wallet of an earlier build opens where it is, whatever its profile, and nothing is written`() {
+        listOf("upstream-demo" to ActiveProfile.Known(demo), "other" to ActiveProfile.Known(other)).forEach {
+            val storage = FakeStorage(home = it.first)
+
+            assertEquals(it.second to WalletPlace.Upstream, start(storage))
+            assertEquals(emptyList(), storage.written)
         }
-        val store = ProfileStore(storage, profiles, bestEffortFailed = { error("log full") })
-
-        assertEquals(ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO), store.active())
-        assertNull(store.pendingSwitch())
     }
 
     @Test
-    fun `a stored id selects its profile and writes nothing`() {
-        val storage = FakeStorage(stored = "other")
+    fun `a switch opens the other profile in files of its own, and going back opens the home wallet again`() {
+        val storage = FakeStorage(home = "upstream-demo")
 
-        val active = ProfileStore(storage, profiles).active()
+        store(storage).open(other)
+        assertEquals(ActiveProfile.Known(other) to WalletPlace.Own(ProfileId("other")), start(storage))
 
-        assertEquals(ActiveProfile.Known(other), active)
-        assertEquals(emptyList(), storage.written)
+        store(storage).open(demo)
+        assertEquals(ActiveProfile.Known(demo) to WalletPlace.Upstream, start(storage))
+        assertEquals(listOf("open other", "open upstream-demo"), storage.written)
+    }
+
+    /** Else the other profile would open the home profile's documents. */
+    @Test
+    fun `a profile opened while home was never saved still has files of its own`() {
+        val storage = FakeStorage(home = null, open = "other").apply { writesFail = true }
+
+        assertEquals(ActiveProfile.Known(other) to WalletPlace.Own(ProfileId("other")), start(storage))
     }
 
     @Test
-    fun `an unknown stored id stays unknown and is kept`() {
-        val storage = FakeStorage(stored = "gone")
+    fun `an unknown profile stays unknown, home or not, and keeps its place`() {
+        val gone = ActiveProfile.Unknown(ProfileId("gone"))
 
-        val active = ProfileStore(storage, profiles).active()
+        val home = FakeStorage(home = "gone")
+        assertEquals(gone to WalletPlace.Upstream, start(home))
+        val open = FakeStorage(home = "upstream-demo", open = "gone")
+        assertEquals(gone to WalletPlace.Own(ProfileId("gone")), start(open))
+        assertEquals(emptyList(), home.written + open.written)
+    }
 
-        assertEquals(ActiveProfile.Unknown(ProfileId("gone")), active)
-        assertEquals("gone", storage.stored)
-        assertEquals(emptyList(), storage.written)
+    @Test
+    fun `once switched, a phone stays one that has switched, back home too`() {
+        val store = store(FakeStorage(home = "upstream-demo"))
+        assertFalse(store.hasSwitched())
+
+        store.open(other)
+        assertTrue(store.hasSwitched())
+
+        store.open(demo)
+        assertTrue(store.hasSwitched())
+    }
+
+    @Test
+    fun `a switch an earlier build left unfinished opens its target, and only once`() {
+        val storage = FakeStorage(home = "upstream-demo", unfinished = "other")
+
+        repeat(2) {
+            assertEquals(ActiveProfile.Known(other) to WalletPlace.Own(ProfileId("other")), start(storage))
+        }
+
+        assertEquals(listOf("open other"), storage.written)
+        assertEquals("upstream-demo", storage.home)
+        assertNull(storage.unfinished)
+    }
+
+    @Test
+    fun `an unfinished switch opens its target even when that cannot be saved`() {
+        val storage = FakeStorage(home = "upstream-demo", unfinished = "other").apply { writesFail = true }
+
+        assertEquals(ActiveProfile.Known(other) to WalletPlace.Own(ProfileId("other")), start(storage))
+        assertEquals("other", storage.unfinished)
+    }
+
+    @Test
+    fun `an unfinished switch to a profile this build does not have is forgotten`() {
+        val storage = FakeStorage(home = "upstream-demo", unfinished = "gone")
+
+        assertEquals(ActiveProfile.Known(demo) to WalletPlace.Upstream, start(storage))
+        assertEquals(listOf("forget"), storage.written)
     }
 
     @Test
     fun `the active profile's id is the stored one, known or not`() {
         assertEquals(ProfileId("other"), ActiveProfile.Known(other).id)
         assertEquals(ProfileId("gone"), ActiveProfile.Unknown(ProfileId("gone")).id)
-    }
-
-    @Test
-    fun `no mark, no pending switch`() {
-        assertNull(ProfileStore(FakeStorage(stored = "upstream-demo"), profiles).pendingSwitch())
-    }
-
-    @Test
-    fun `a marked switch to a profile of this build is pending, and stays marked`() {
-        val storage = FakeStorage(stored = "upstream-demo", pending = "other")
-
-        assertEquals(other, ProfileStore(storage, profiles).pendingSwitch())
-        assertEquals("other", storage.pending)
-        assertEquals("upstream-demo", storage.stored)
-    }
-
-    @Test
-    fun `a marked switch to a profile this build does not have is forgotten, the stored profile kept`() {
-        val storage = FakeStorage(stored = "upstream-demo", pending = "gone")
-
-        assertNull(ProfileStore(storage, profiles).pendingSwitch())
-        assertNull(storage.pending)
-        assertEquals("upstream-demo", storage.stored)
-    }
-
-    @Test
-    fun `forgetting that target is best effort, a failed write does not stop the start`() {
-        val storage = FakeStorage(stored = "upstream-demo", pending = "gone").apply { clearFails = true }
-        val failures = mutableListOf<Throwable>()
-
-        assertNull(ProfileStore(storage, profiles, bestEffortFailed = { failures += it }).pendingSwitch())
-        assertEquals(listOf("disk full"), failures.map { it.message })
-    }
-
-    @Test
-    fun `a switch is marked, then completed in one write, or its mark cleared`() {
-        val storage = FakeStorage(stored = "upstream-demo")
-        val store = ProfileStore(storage, profiles)
-
-        store.markSwitch(other)
-        assertEquals("other", storage.pending)
-        store.completeSwitch(other)
-        assertEquals("other" to null, storage.stored to storage.pending)
-
-        store.markSwitch(BuiltInProfiles.UPSTREAM_DEMO)
-        store.clearSwitchMark()
-        assertEquals("other" to null, storage.stored to storage.pending)
     }
 
     @Test

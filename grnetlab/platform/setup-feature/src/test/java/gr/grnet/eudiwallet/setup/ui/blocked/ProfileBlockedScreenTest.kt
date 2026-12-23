@@ -24,17 +24,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelStore
-import androidx.navigation.NavController
 import androidx.test.core.app.ApplicationProvider
 import eu.europa.ec.uilogic.component.AppIcons
-import gr.grnet.eudiwallet.setup.R
-import gr.grnet.eudiwallet.setup.interactor.SwitchRoutePartialState
+import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchPartialState
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.verifyNoInteractions
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -46,27 +43,22 @@ class ProfileBlockedScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val interactor = FakeProfileBlockedInteractor()
-    private val navController = mock<NavController>()
     private val store = ViewModelStore()
 
     @After
     fun after() = store.clear()
 
-    /** The switch is the only way out inside the app, so its failure must not end the screen. */
     @Test
-    fun `closing the error of a switch that could not start keeps the screen`() {
-        interactor.switchFailure = SwitchRoutePartialState.Failure("no PIN store")
+    fun `tapping a profile switches to it, and closing its error ends the app`() {
+        interactor.switch.result = ProfileSwitchPartialState.Failure("disk full")
         val viewModel = ProfileBlockedViewModel(interactor).also { store.put("blocked", it) }
-        composeRule.setContent { ProfileBlockedScreen(navController, viewModel) }
+        composeRule.setContent { ProfileBlockedScreen(viewModel) }
 
         composeRule.onNodeWithText("Upstream dev").performScrollTo().performClick()
-        composeRule.onNodeWithText(context.getString(R.string.grnetlab_switch_sheet_confirm)).performClick()
-        composeRule.onNodeWithText("no PIN store", substring = true).assertIsDisplayed()
-
+        composeRule.onNodeWithText("disk full", substring = true).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(context.getString(AppIcons.Close.contentDescriptionId)).performClick()
+        composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("no PIN store", substring = true).assertDoesNotExist()
-        composeRule.onNodeWithText(context.getString(R.string.grnetlab_profile_blocked_title)).assertExists()
-        verifyNoInteractions(navController)
+        assertEquals(listOf("switchTo upstream-dev", "endProcess"), interactor.switch.calls)
     }
 }

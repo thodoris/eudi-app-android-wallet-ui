@@ -18,7 +18,7 @@ package gr.grnet.eudiwallet.profile
 
 /** Whether the wallet may switch to a profile, and to which. */
 sealed interface SwitchCheck {
-    /** A profile of this build that is not the active one: the switch resets the wallet. */
+    /** A profile of this build that is not the active one. */
     data class Allowed(val target: Profile) : SwitchCheck
 
     /** No profile of this build has the id. */

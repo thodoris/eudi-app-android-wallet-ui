@@ -50,7 +50,6 @@ import eu.europa.ec.uilogic.component.wrap.ButtonType
 import eu.europa.ec.uilogic.component.wrap.WrapButton
 import eu.europa.ec.uilogic.component.wrap.WrapCard
 import gr.grnet.eudiwallet.setup.R
-import gr.grnet.eudiwallet.setup.ui.profileswitch.ProfileSwitchSheet
 import gr.grnet.eudiwallet.setup.ui.setup.model.AboutWalletUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
 
@@ -63,7 +62,7 @@ fun SetupScreen(
     val state: State by viewModel.viewState.collectAsStateWithLifecycle()
 
     ContentScreen(
-        isLoading = state.isLoading,
+        isLoading = state.isLoading || state.isSwitching,
         navigatableAction = ScreenNavigateAction.BACKABLE,
         onBack = { viewModel.setEvent(Event.Pop) },
         contentErrorConfig = state.contentError(viewModel::setEvent),
@@ -81,17 +80,8 @@ fun SetupScreen(
         viewModel.effect.collect { effect ->
             when (effect) {
                 Effect.Navigation.Pop -> navController.popBackStack()
-                is Effect.Navigation.SwitchScreen -> navController.navigate(effect.route)
             }
         }
-    }
-
-    state.switchTarget?.let { target ->
-        ProfileSwitchSheet(
-            profileName = target.name,
-            onConfirm = { viewModel.setEvent(Event.SwitchConfirmed) },
-            onDismiss = { viewModel.setEvent(Event.SwitchDismissed) },
-        )
     }
 
     OncePerViewModelEffect(viewModel) {
@@ -99,7 +89,7 @@ fun SetupScreen(
     }
 }
 
-/** A switch that could not start, whose error closes back to the screen, before a card that cannot be read. */
+/** A switch that failed, whose error closes the app, before a card that cannot be read. */
 private fun State.contentError(onEventSend: (Event) -> Unit): ContentErrorConfig? = when {
     switchError != null -> ContentErrorConfig(
         errorSubTitle = switchError,
@@ -139,6 +129,11 @@ private fun Content(
                 ProfileRow(profile, onSelect = { onEventSend(Event.ProfileSelected(profile)) })
             }
         }
+        Text(
+            text = stringResource(R.string.grnetlab_setup_profiles_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         state.about?.let { about ->
             SectionTitle(
                 modifier = Modifier.fillMaxWidth(),
@@ -153,7 +148,7 @@ private fun Content(
     }
 }
 
-/** A profile of this build; selecting another than the active one asks to switch to it. */
+/** A profile of this build; selecting another than the active one switches to it. */
 @Composable
 internal fun ProfileRow(profile: ProfileUi, onSelect: () -> Unit) {
     Row(

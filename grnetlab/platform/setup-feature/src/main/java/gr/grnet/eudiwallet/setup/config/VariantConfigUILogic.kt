@@ -21,20 +21,13 @@ import eu.europa.ec.uilogic.navigation.Screen
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
 
 /**
- * Upstream's UI configuration [base], with two of our screens among those a locked wallet may
- * show: the blocking screen of an unknown profile, and the switch step, which finishes a pending
- * switch at a start while the wallet is locked. The lock checks then leave a locked wallet on
- * them, as on upstream's login, instead of sending it back to the splash, which would route it
- * there again. The switcher, not the navigation, checks the session before a switch. The switch
- * step is also a protected flow, as upstream's reset screen: a background lock waits longer
- * while it runs.
+ * Upstream's UI configuration [base], with our blocking screen among those a locked wallet may
+ * show. The lock checks then leave a locked wallet on it, as on upstream's login, instead of
+ * sending it back to the splash, which would route it there again.
  */
 class VariantConfigUILogic(
     val base: ConfigUILogic,
 ) : ConfigUILogic by base {
     override val loginScreens: List<Screen>
-        get() = base.loginScreens + GrnetlabScreens.ProfileBlocked + GrnetlabScreens.ProfileSwitch
-
-    override val protectedFlowScreens: List<Screen>
-        get() = base.protectedFlowScreens + GrnetlabScreens.ProfileSwitch
+        get() = base.loginScreens + GrnetlabScreens.ProfileBlocked
 }

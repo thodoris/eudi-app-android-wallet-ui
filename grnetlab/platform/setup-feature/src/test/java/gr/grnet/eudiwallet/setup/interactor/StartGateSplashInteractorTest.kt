@@ -24,8 +24,8 @@ import gr.grnet.eudiwallet.keyprotection.adapter.check.StrongBoxCheck
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.profile.ProfileId
-import gr.grnet.eudiwallet.setup.FakeProfileSwitcher
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
+import gr.grnet.eudiwallet.upstream.profileswitch.BrowserListRefill
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -61,29 +61,24 @@ class StartGateSplashInteractorTest {
         }
     }
 
+    /** Counts how often the browsers' list is asked for. */
+    private class FakeRefill : BrowserListRefill {
+        var starts = 0
+
+        override fun start() {
+            starts++
+        }
+    }
+
+    private val refill = FakeRefill()
+
     private val firstStart = KeyProtectionState(strongBoxDeclared = true, latestResult = null)
 
     private fun TestScope.gate(
         inner: SplashInteractor,
         check: StrongBoxCheck,
         active: ActiveProfile = ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO),
-        switcher: FakeProfileSwitcher = FakeProfileSwitcher(),
-    ) = StartGateSplashInteractor(inner, check, active, switcher, dispatcher = StandardTestDispatcher(testScheduler))
-
-    @Test
-    fun `a switch left unfinished goes to the switch step, before the blocking screen, upstream and the check`() =
-        runTest {
-            val check = FakeCheck(firstStart, Job())
-            val upstream = FakeSplash(this)
-            val switcher = FakeProfileSwitcher(pending = BuiltInProfiles.UPSTREAM_DEV.id)
-
-            val route = gate(upstream, check, ActiveProfile.Unknown(ProfileId("gone")), switcher).getAfterSplashRoute()
-
-            assertEquals(SplashRoutePartialState.Success(route = "GRNETLAB_PROFILE_SWITCH"), route)
-            assertEquals(emptyList<Long>(), upstream.calledAt)
-            assertEquals(0, check.starts)
-            assertEquals(emptyList<String>(), switcher.calls)
-        }
+    ) = StartGateSplashInteractor(inner, check, active, refill, dispatcher = StandardTestDispatcher(testScheduler))
 
     @Test
     fun `a stored profile this build does not have goes to the blocking screen, before upstream and the check`() =
@@ -96,6 +91,7 @@ class StartGateSplashInteractorTest {
             assertEquals(SplashRoutePartialState.Success(route = GrnetlabScreens.ProfileBlocked.screenRoute), route)
             assertEquals(emptyList<Long>(), upstream.calledAt)
             assertEquals(0, check.starts)
+            assertEquals(0, refill.starts)
         }
 
     @Test
@@ -149,6 +145,24 @@ class StartGateSplashInteractorTest {
 
         assertEquals(listOf(0L), upstream.calledAt)
         running.cancel()
+    }
+
+    /** Filling it opens the wallet, which must wait for the StrongBox check as upstream does. */
+    @Test
+    fun `the browsers' list is asked for once upstream has given its route`() = runTest {
+        val done = Job().apply { complete() }
+        var askedBefore = -1
+        val upstream = object : SplashInteractor {
+            override suspend fun getAfterSplashRoute(): SplashRoutePartialState {
+                askedBefore = refill.starts
+                return SplashRoutePartialState.Success(route = "TRUST_MARK")
+            }
+        }
+
+        gate(upstream, FakeCheck(firstStart, done)).getAfterSplashRoute()
+
+        assertEquals(0, askedBefore)
+        assertEquals(1, refill.starts)
     }
 
     @Test

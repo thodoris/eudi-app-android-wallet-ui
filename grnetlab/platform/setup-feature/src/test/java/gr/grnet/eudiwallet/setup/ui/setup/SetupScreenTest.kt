@@ -29,9 +29,10 @@ import androidx.test.core.app.ApplicationProvider
 import eu.europa.ec.uilogic.component.AppIcons
 import gr.grnet.eudiwallet.setup.R
 import gr.grnet.eudiwallet.setup.interactor.AboutWalletPartialState
-import gr.grnet.eudiwallet.setup.interactor.SwitchRoutePartialState
+import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchPartialState
 import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.card
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -95,33 +96,6 @@ class SetupScreenTest {
         composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_keys_check_again)).assertDoesNotExist()
     }
 
-    /** Another profile than the active one opens the sheet that says what is deleted; confirming goes on. */
-    @Test
-    fun `tapping another profile asks to confirm, and confirming goes to the switch`() {
-        showScreen()
-
-        composeRule.onNodeWithText("Second").performClick()
-        val title = context.getString(R.string.grnetlab_switch_sheet_title, "Second")
-        composeRule.onNodeWithText(title).assertExists()
-        composeRule.onNodeWithText(context.getString(R.string.grnetlab_switch_sheet_confirm)).performClick()
-        composeRule.waitForIdle()
-
-        verify(navController).navigate("switch route to second")
-    }
-
-    @Test
-    fun `cancelling the sheet switches nothing`() {
-        showScreen()
-
-        composeRule.onNodeWithText("Second").performClick()
-        composeRule.onNodeWithText(context.getString(R.string.grnetlab_switch_sheet_cancel)).performClick()
-        composeRule.waitForIdle()
-
-        val title = context.getString(R.string.grnetlab_switch_sheet_title, "Second")
-        composeRule.onNodeWithText(title).assertDoesNotExist()
-        verifyNoInteractions(navController)
-    }
-
     /** The active profile's row carries the "Active" label and cannot be selected. */
     @Test
     fun `the active profile cannot be selected`() {
@@ -130,19 +104,30 @@ class SetupScreenTest {
         composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_profile_active)).assertIsNotEnabled()
     }
 
-    /** Unlike the card's error, a switch that could not start changed nothing: the screen stays. */
+    /** No sheet and no PIN: nothing is deleted, and the app starts again locked. */
     @Test
-    fun `closing the error of a switch that could not start keeps the screen`() {
-        interactor.switchFailure = SwitchRoutePartialState.Failure("no PIN store")
+    fun `tapping another profile switches to it`() {
+        showScreen()
+
+        composeRule.onNodeWithText("Second").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf("switchTo second"), interactor.switch.calls)
+        verifyNoInteractions(navController)
+    }
+
+    /** Unlike the card's error, which only leaves the screen. */
+    @Test
+    fun `closing the error of a switch that failed ends the app`() {
+        interactor.switch.result = ProfileSwitchPartialState.Failure("disk full")
         showScreen()
         composeRule.onNodeWithText("Second").performClick()
-        composeRule.onNodeWithText(context.getString(R.string.grnetlab_switch_sheet_confirm)).performClick()
-        composeRule.onNodeWithText("no PIN store", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("disk full", substring = true).assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription(context.getString(AppIcons.Close.contentDescriptionId)).performClick()
+        composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("no PIN store", substring = true).assertDoesNotExist()
-        composeRule.onNodeWithText("Second").assertExists()
+        assertEquals("endProcess", interactor.switch.calls.last())
         verifyNoInteractions(navController)
     }
 }

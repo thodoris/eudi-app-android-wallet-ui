@@ -21,7 +21,7 @@ import eu.europa.ec.testlogic.extension.runFlowTest
 import eu.europa.ec.testlogic.extension.runTest
 import eu.europa.ec.testlogic.rule.CoroutineTestRule
 import gr.grnet.eudiwallet.setup.interactor.AboutWalletPartialState
-import gr.grnet.eudiwallet.setup.interactor.SwitchRoutePartialState
+import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchPartialState
 import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.PROFILES
 import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.card
 import kotlinx.coroutines.CompletableDeferred
@@ -147,56 +147,45 @@ class SetupViewModelTest {
     }
 
     @Test
-    fun `selecting another profile asks to confirm its switch, the active one does not`() {
-        viewModel.handleEvents(Event.ProfileSelected(PROFILES[0]))
-        assertNull(viewModel.viewState.value.switchTarget)
-
-        viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
-        assertEquals(PROFILES[1], viewModel.viewState.value.switchTarget)
-
-        viewModel.handleEvents(Event.SwitchDismissed)
-        assertNull(viewModel.viewState.value.switchTarget)
-    }
-
-    @Test
-    fun `a confirmed switch closes the sheet and leads into the switch`() = coroutineRule.runTest {
-        viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
-
-        viewModel.effect.runFlowTest {
-            viewModel.handleEvents(Event.SwitchConfirmed)
-
-            assertEquals(Effect.Navigation.SwitchScreen("switch route to second"), awaitItem())
-        }
-        assertNull(viewModel.viewState.value.switchTarget)
-    }
-
-    @Test
-    fun `a switch that cannot start shows its error, and closing it returns to the screen`() {
-        interactor.switchFailure = SwitchRoutePartialState.Failure("no PIN store")
-        viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
-        viewModel.handleEvents(Event.SwitchConfirmed)
+    fun `selecting another profile switches to it, once, and the screen waits for the restart`() {
+        repeat(2) { viewModel.handleEvents(Event.ProfileSelected(PROFILES[1])) }
         coroutineRule.testScope.runCurrent()
 
-        assertEquals("no PIN store", viewModel.viewState.value.switchError)
-        assertNull(viewModel.viewState.value.switchTarget)
+        assertEquals(listOf("switchTo second"), interactor.switch.calls)
+        assertTrue(viewModel.viewState.value.isSwitching)
+        assertNull(viewModel.viewState.value.switchError)
+    }
+
+    @Test
+    fun `back does nothing while a switch runs`() = coroutineRule.runTest {
+        viewModel.effect.runFlowTest {
+            viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
+            viewModel.handleEvents(Event.Pop)
+            coroutineRule.testScope.runCurrent()
+
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `selecting the active profile does nothing`() {
+        viewModel.handleEvents(Event.ProfileSelected(PROFILES[0]))
+        coroutineRule.testScope.runCurrent()
+
+        assertEquals(emptyList<String>(), interactor.switch.calls)
+        assertFalse(viewModel.viewState.value.isSwitching)
+    }
+
+    @Test
+    fun `a switch that fails shows its error, and closing it ends the app`() {
+        interactor.switch.result = ProfileSwitchPartialState.Failure("disk full")
+        viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
+        coroutineRule.testScope.runCurrent()
+
+        assertFalse(viewModel.viewState.value.isSwitching)
+        assertEquals("disk full", viewModel.viewState.value.switchError)
 
         viewModel.handleEvents(Event.SwitchErrorClosed)
-        assertNull(viewModel.viewState.value.switchError)
-    }
-
-    @Test
-    fun `an earlier switch's error does not come back behind the next one`() {
-        interactor.switchFailure = SwitchRoutePartialState.Failure("no PIN store")
-        viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
-        viewModel.handleEvents(Event.SwitchConfirmed)
-        coroutineRule.testScope.runCurrent()
-        assertEquals("no PIN store", viewModel.viewState.value.switchError)
-
-        interactor.switchFailure = null
-        viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
-        viewModel.handleEvents(Event.SwitchConfirmed)
-        coroutineRule.testScope.runCurrent()
-
-        assertNull(viewModel.viewState.value.switchError)
+        assertEquals(listOf("switchTo second", "endProcess"), interactor.switch.calls)
     }
 }

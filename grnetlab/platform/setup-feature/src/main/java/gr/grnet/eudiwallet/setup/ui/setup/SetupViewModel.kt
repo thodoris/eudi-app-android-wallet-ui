@@ -22,8 +22,8 @@ import eu.europa.ec.uilogic.mvi.ViewEvent
 import eu.europa.ec.uilogic.mvi.ViewSideEffect
 import eu.europa.ec.uilogic.mvi.ViewState
 import gr.grnet.eudiwallet.setup.interactor.AboutWalletPartialState
+import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchPartialState
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
-import gr.grnet.eudiwallet.setup.interactor.SwitchRoutePartialState
 import gr.grnet.eudiwallet.setup.ui.setup.model.AboutWalletUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
 import kotlinx.coroutines.launch
@@ -34,9 +34,7 @@ data class State(
     val about: AboutWalletUi? = null,
     val isCheckingKeys: Boolean = false,
     val error: String? = null,
-    /** The profile whose switch the sheet asks to confirm; no sheet while null. */
-    val switchTarget: ProfileUi? = null,
-    /** Why a confirmed switch could not start; closing it returns to this screen. */
+    val isSwitching: Boolean = false,
     val switchError: String? = null,
 ) : ViewState
 
@@ -46,22 +44,19 @@ sealed class Event : ViewEvent {
     data object CheckKeysAgain : Event()
     data object Pop : Event()
     data class ProfileSelected(val profile: ProfileUi) : Event()
-    data object SwitchConfirmed : Event()
-    data object SwitchDismissed : Event()
     data object SwitchErrorClosed : Event()
 }
 
 sealed class Effect : ViewSideEffect {
     sealed class Navigation : Effect() {
         data object Pop : Navigation()
-        data class SwitchScreen(val route: String) : Navigation()
     }
 }
 
 /**
  * The setup screen: the profiles of this build and the card "About this wallet", with "Check
- * again" for the StrongBox check. Selecting another profile asks to confirm its switch, then
- * leads into it (the PIN check, then the switch step).
+ * again" for the StrongBox check. Selecting another profile switches to it at once: a switch
+ * deletes nothing, and the app starts again locked. When it fails, closing the error ends the app.
  */
 class SetupViewModel(
     private val interactor: SetupInteractor,
@@ -72,21 +67,21 @@ class SetupViewModel(
         when (event) {
             Event.Init, Event.Retry -> load()
             Event.CheckKeysAgain -> checkKeysAgain()
-            Event.Pop -> setEffect { Effect.Navigation.Pop }
-            is Event.ProfileSelected -> if (!event.profile.isActive) setState { copy(switchTarget = event.profile) }
-            Event.SwitchConfirmed -> confirmSwitch()
-            Event.SwitchDismissed -> setState { copy(switchTarget = null) }
-            Event.SwitchErrorClosed -> setState { copy(switchError = null) }
+            // Leaving during a switch would hide its failure, after which the app must end.
+            Event.Pop -> if (!viewState.value.isSwitching) setEffect { Effect.Navigation.Pop }
+            is Event.ProfileSelected -> if (!event.profile.isActive) switchTo(event.profile)
+            Event.SwitchErrorClosed -> interactor.endProcess()
         }
     }
 
-    private fun confirmSwitch() {
-        val target = viewState.value.switchTarget ?: return
-        setState { copy(switchTarget = null, switchError = null) }
+    private fun switchTo(profile: ProfileUi) {
+        if (viewState.value.isSwitching) return
+        setState { copy(isSwitching = true) }
         viewModelScope.launch {
-            when (val result = interactor.getSwitchRoute(target.id)) {
-                is SwitchRoutePartialState.Success -> setEffect { Effect.Navigation.SwitchScreen(result.route) }
-                is SwitchRoutePartialState.Failure -> setState { copy(switchError = result.error) }
+            when (val result = interactor.switchTo(profile.id)) {
+                ProfileSwitchPartialState.Restarting -> Unit
+                is ProfileSwitchPartialState.Failure ->
+                    setState { copy(isSwitching = false, switchError = result.error) }
             }
         }
     }

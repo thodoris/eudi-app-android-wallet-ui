@@ -31,13 +31,9 @@ import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
-import gr.grnet.eudiwallet.setup.interactor.SwitchRoutes
-import gr.grnet.eudiwallet.setup.interactor.SwitchRoutesImpl
 import gr.grnet.eudiwallet.setup.interactor.VariantSettingsInteractor
 import gr.grnet.eudiwallet.setup.ui.blocked.ProfileBlockedViewModel
-import gr.grnet.eudiwallet.setup.ui.profileswitch.ProfileSwitchViewModel
 import gr.grnet.eudiwallet.setup.ui.setup.SetupViewModel
-import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
@@ -54,7 +50,7 @@ val setupFeatureModule = module {
             inner = provideSplashInteractor(get(), get(), get(), get(), get(), get()),
             check = get(),
             active = get(),
-            switcher = get(),
+            browserListRefill = get(),
         )
     }
     single<ConfigUILogic> { VariantConfigUILogic(base = provideConfigUILogic()) }
@@ -66,28 +62,20 @@ val setupFeatureModule = module {
             strongBoxCheck = get(),
             resourceProvider = get(),
             logController = get(),
-            switchRoutes = get(),
+            switch = get(),
         )
     }
     factory<SettingsInteractor> {
         VariantSettingsInteractor(
             base = provideSettingsInteractor(get(), get(), get(), get(), get(), get(), get()),
+            active = get(),
             resourceProvider = get(),
-        )
-    }
-    factory<SwitchRoutes> {
-        SwitchRoutesImpl(
-            pinStorageController = get(),
-            uiSerializer = get(),
-            resourceProvider = get(),
-            logController = get(),
         )
     }
     factory<ProfileBlockedInteractor> {
-        ProfileBlockedInteractorImpl(active = get(), profiles = get<ProfileCatalog>().profiles, switchRoutes = get())
+        ProfileBlockedInteractorImpl(active = get(), profiles = get<ProfileCatalog>().profiles, switch = get())
     }
     factory<ProfileSwitchInteractor> { ProfileSwitchInteractorImpl(switcher = get(), resourceProvider = get()) }
     viewModelOf(::SetupViewModel)
     viewModelOf(::ProfileBlockedViewModel)
-    viewModel { params -> ProfileSwitchViewModel(interactor = get(), profileId = params.getOrNull()) }
 }

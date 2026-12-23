@@ -5,14 +5,16 @@ own architecture is described in its [README](../../README.md) and [wiki](../../
 covers only what this fork adds. Decisions are in [adr/](adr/); commit and PR rules in
 [COMMITS.md](COMMITS.md).
 
-**State (2026-12-18):** the flavour `grnetlab`, its icon and logos, Greek for our screens and
+**State (2026-12-23):** the flavour `grnetlab`, its icon and logos, Greek for our screens and
 upstream's (ADR-0011), our build rules, hooks H1 to H5, the wiring point, the first platform
-modules, key protection (ADR-0006), the setup screen with its Settings entry, the stop for a stored
-profile this build does not have (ADR-0007), the profile switch with "Upstream dev" (ADR-0008), the
-trust modules and the choices of a profile that is a context of its own (ADR-0010), the first
-pilot's profile, "WE BUILD", which uses them, and the port routine exist; the default profile,
-"Upstream demo", changes nothing. This file describes the structure every change must follow from
-the first module on. "Planned" marks what is not built.
+modules, key protection (ADR-0006), the setup screen with its Settings entry, the stop for a
+stored profile this build does not have (ADR-0007), a wallet for each profile and the switch
+between them (ADR-0012), "Upstream dev" (ADR-0008), the trust modules and the choices of a profile
+that is a context of its own (ADR-0010), the first pilot's profile, "WE BUILD", which uses them,
+and the port routine exist; the default profile, "Upstream demo", changes nothing of upstream's
+configuration but the place of its files, and that only on a phone where an earlier build switched
+to another profile (ADR-0012). This file describes the structure every change must follow from the
+first module on. "Planned" marks what is not built.
 
 ## Principles
 1. **Upstream stays upstream.** Upstream's code and its `demo` configuration compile unchanged.
@@ -108,23 +110,29 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
 - `:grnetlab-profile-core`: profile model (closed types, stable ids), built-in profiles, the
   store's rules behind the interface `ProfileStorage`, the switch rules. Built: the model with
   "Upstream demo" and "Upstream dev" (addresses moved with `AddressMoves`), `ProfileCatalog`, the
-  store's rules with a switch's pending mark, `ProfileSwitchRule` (ADR-0008), and the choices of a
-  profile that is a context of its own: its trust, its issuers, reusable PIDs (ADR-0010).
+  store's rules (which profile is open, and where its wallet is: `WalletPlace`, ADR-0012),
+  `ProfileSwitchRule`, and the choices of a profile that is a context of its own: its trust, its
+  issuers, reusable PIDs (ADR-0010).
 - `:grnetlab-trust-core` (ADR-0010): whom a wallet trusts, as our own types: CA certificates for
   each purpose, a rule for each attestation type. It knows nothing about profiles.
 - `:grnetlab-trust-adapter` (ADR-0010): `trustOnly`, which replaces every trust source of
   wallet-core's configuration with those settings, and `TrustedCas`, the source it gives.
+- `:grnetlab-profile-wallet-adapter` (ADR-0012): the files of each profile's wallet
+  (`WalletFolder`), upstream's database opened from them (`ProfileDatabaseContext`), wallet-core's
+  configuration pointed at them (`keepWalletIn`), and "Reset wallet" for every profile
+  (`WalletEraser`, `AllWalletsResetController`). `profileWalletAdapterModule` replaces upstream's
+  `DatabaseService` and `WalletCoreResetController` bindings.
 - `:grnetlab-upstream-adapter`: our `WalletCoreConfig` wrapper (delegation), our `ConfigLogic`
   wrapper, the profile store on the phone, the restart, the profile switcher, our Koin modules.
   Built: `ProfileStorageImpl` (SharedPreferences, `commit()`), `ProfileWalletCoreConfig`,
   `ProfileConfigLogic` (the signing services), `CauseLoggingWalletCoreLogController` (Wallet
   Core's errors logged with their causes, ADR-0005), the profile switch (`ProfileSwitcherImpl`,
-  `SwitchSteps`, `AndroidAppRestarter`, ADR-0008) and `upstreamAdapterModule`, which binds the
-  active profile and the switcher and replaces upstream's `WalletCoreConfig` (upstream's under
-  the active profile, under key protection), `ConfigLogic`, `WalletCoreLogController`, and the
-  binding through which WorkManager makes each of upstream's
-  workers: upstream's own worker under a known profile, `UnknownProfileWorker` (does nothing)
-  under an unknown one (ADR-0007).
+  `AndroidAppRestarter`, and `BrowserListRefill` for the documents Android offers to websites,
+  ADR-0012) and `upstreamAdapterModule`, which binds the active profile, the place of its wallet
+  and the switcher and replaces upstream's `WalletCoreConfig` (upstream's under the active
+  profile, under key protection), `ConfigLogic`, `WalletCoreLogController`, and the binding
+  through which WorkManager makes each of upstream's workers: upstream's own worker under a known
+  profile, `UnknownProfileWorker` (does nothing) under an unknown one (ADR-0007).
 - `:grnetlab-key-protection-core` (ADR-0006): where wallet-core makes its keys (the rule), the
   StrongBox check's results and the rules of its stored record, the start gate's wait rule.
 - `:grnetlab-key-protection-adapter` (ADR-0006): the StrongBox check (`StrongBoxCheckImpl`, on
@@ -135,14 +143,12 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
   `UpstreamKeySettingsTest` in `app/src/testGrnetlab/` fails at a port that changes them.
 - `:grnetlab-setup-feature`: our platform screens. Built: the start gate
   (`StartGateSplashInteractor`, which replaces upstream's `SplashInteractor` binding: key
-  protection's first-start wait, ADR-0006, and the stop for an unknown stored profile,
-  ADR-0007); the setup screen `GRNETLAB_SETUP` (the profiles and the card "About this wallet",
-  with "Check again"); its Settings entry (`VariantSettingsInteractor`, hook H5, which replaces
-  upstream's `SettingsInteractor` binding); the blocking screen `GRNETLAB_PROFILE_BLOCKED`; the
-  switch step `GRNETLAB_PROFILE_SWITCH`, its confirmation sheet and `SwitchRoutes` (upstream's
-  PIN screen first, ADR-0008); and `VariantConfigUILogic`, which replaces upstream's
-  `ConfigUILogic` binding so that a locked wallet stays on the blocking screen and the switch
-  step, and makes the step a protected flow.
+  protection's first-start wait, ADR-0006, and the stop for an unknown stored profile, ADR-0007);
+  the setup screen `GRNETLAB_SETUP` (the profiles, where tapping one switches to it, and the card
+  "About this wallet", with "Check again"); its Settings entry (`VariantSettingsInteractor`, hook
+  H5, which replaces upstream's `SettingsInteractor` binding); the blocking screen
+  `GRNETLAB_PROFILE_BLOCKED`; and `VariantConfigUILogic`, which replaces upstream's
+  `ConfigUILogic` binding so that a locked wallet stays on the blocking screen.
 
 Pilots, derived features and lab follow the same rule: a core part and, only if they touch
 upstream or wallet-core, an adapter part. Built:
@@ -177,8 +183,8 @@ listed beside it, in `BuildProfiles.kt`: the platform's, then each pilot's. Cont
 `GRNETLAB_`. The composition test (A5, `CompositionTest` in `app/src/testGrnetlab/`) starts the
 graph through upstream's `setupKoin` with H3, checks that our modules are loaded and resolve, and
 lists the exact upstream bindings we replace (now `WalletCoreConfig`, `ConfigLogic`,
-`WalletCoreLogController`, `SplashInteractor`, `SettingsInteractor`, `ConfigUILogic` and each
-worker's `ListenableWorker`);
+`WalletCoreLogController`, `WalletCoreResetController`, `DatabaseService`, `SplashInteractor`,
+`SettingsInteractor`, `ConfigUILogic` and each worker's `ListenableWorker`);
 any other fails it, and so does an upstream worker that no binding of ours covers. Where our
 wrappers reach upstream's database (SQLCipher, which cannot load there) or its encrypted
 preferences, it uses inert stand-ins: the documents controller, the workers' DAOs,

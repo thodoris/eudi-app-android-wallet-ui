@@ -19,28 +19,18 @@ package gr.grnet.eudiwallet.setup.interactor
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.profile.ProfileId
-import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
+import gr.grnet.eudiwallet.setup.FakeSwitchInteractor
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.mockito.kotlin.any
-import org.mockito.kotlin.doAnswer
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.verifyBlocking
 
 class ProfileBlockedInteractorImplTest {
-    private val routes = mock<SwitchRoutes> {
-        on {
-            routeTo(any(), any(), any())
-        } doAnswer {
-            SwitchRoutePartialState.Success("route to ${it.arguments[0]}, locked start ${it.arguments[1]}")
-        }
-    }
+    private val switch = FakeSwitchInteractor()
     private val interactor = ProfileBlockedInteractorImpl(
         active = ActiveProfile.Unknown(ProfileId("we-build")),
         profiles = BuiltInProfiles.ALL,
-        switchRoutes = routes,
+        switch = switch,
     )
 
     @Test
@@ -55,11 +45,8 @@ class ProfileBlockedInteractorImplTest {
     }
 
     @Test
-    fun `the switch's PIN check also unlocks the wallet, and back returns here`() = runTest {
-        assertEquals(
-            SwitchRoutePartialState.Success("route to upstream-dev, locked start true"),
-            interactor.getSwitchRoute("upstream-dev"),
-        )
-        verifyBlocking(routes) { routeTo("upstream-dev", lockedStart = true, back = GrnetlabScreens.ProfileBlocked) }
+    fun `the switch is the one every screen uses`() = runTest {
+        assertEquals(ProfileSwitchPartialState.Restarting, interactor.switchTo("upstream-dev"))
+        assertEquals(listOf("switchTo upstream-dev"), switch.calls)
     }
 }

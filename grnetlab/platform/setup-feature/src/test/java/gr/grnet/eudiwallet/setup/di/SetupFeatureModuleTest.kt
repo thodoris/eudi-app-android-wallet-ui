@@ -16,7 +16,6 @@
 
 package gr.grnet.eudiwallet.setup.di
 
-import eu.europa.ec.authenticationlogic.controller.storage.PinStorageController
 import eu.europa.ec.businesslogic.config.ConfigLogic
 import eu.europa.ec.businesslogic.controller.log.LogController
 import eu.europa.ec.businesslogic.controller.storage.PrefKeys
@@ -52,6 +51,7 @@ import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
 import gr.grnet.eudiwallet.setup.interactor.VariantSettingsInteractor
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
+import gr.grnet.eudiwallet.upstream.profileswitch.BrowserListRefill
 import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcher
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -84,7 +84,7 @@ class SetupFeatureModuleTest {
                 single<ActiveProfile> { ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO) }
                 single { catalog }
                 single<ProfileSwitcher> { FakeProfileSwitcher() }
-                factory<PinStorageController> { mock() }
+                single<BrowserListRefill> { mock() }
                 single<WalletCoreConfig> { mock() }
                 factory<BiometricInteractor> { mock() }
                 factory<LogController> { mock() }
@@ -129,7 +129,7 @@ class SetupFeatureModuleTest {
     }
 
     @Test
-    fun `the switch step's interactor uses the app's switcher`() {
+    fun `the screens' switch uses the app's switcher`() {
         val interactor = app.koin.get<ProfileSwitchInteractor>()
 
         interactor.endProcess()

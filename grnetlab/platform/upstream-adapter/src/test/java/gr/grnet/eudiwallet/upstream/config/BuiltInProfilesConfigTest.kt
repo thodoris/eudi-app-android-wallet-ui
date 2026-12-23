@@ -86,6 +86,15 @@ class BuiltInProfilesConfigTest {
         assertEquals(1, upstream.issuersConfig.map { it.config }.distinct().size)
     }
 
+    /** WalletFolder names the home wallet's files by wallet-core's defaults. */
+    @Test
+    fun `upstream names no files for the documents and the issuance records`() {
+        assertNull(upstream.config.documentsStoragePath)
+        assertEquals(EudiWalletConfig.DEFAULT_DOCUMENT_MANAGER_IDENTIFIER, upstream.config.documentManagerIdentifier)
+        assertNull(upstream.config.openId4VciConfig)
+        assertEquals(emptyList<Any>(), upstream.issuersConfig.mapNotNull { it.config.issuanceMetadataStorage })
+    }
+
     /**
      * wallet-core takes no empty list of these CAs, so a profile that trusts no provider of
      * registration certificates cannot clear one that upstream names (trustOnly). It keeps them to

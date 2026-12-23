@@ -24,26 +24,42 @@ import eu.europa.ec.uilogic.component.AppIcons
 import eu.europa.ec.uilogic.component.ListItemDataUi
 import eu.europa.ec.uilogic.component.ListItemLeadingContentDataUi
 import eu.europa.ec.uilogic.component.ListItemMainContentDataUi
+import eu.europa.ec.uilogic.component.ListItemSupportingContentDataUi
 import eu.europa.ec.uilogic.component.ListItemTrailingContentDataUi
+import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.setup.R
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
 
 /**
  * Upstream's Settings with our entry (hook H5): the item "Wallet setup" just before "Reset
- * wallet" (at the end if upstream ever drops that item), opening our setup screen. Everything
- * else is upstream's [base].
+ * wallet" (at the end if upstream ever drops that item), opening our setup screen and naming the
+ * open profile. "Reset wallet" says that it is for every profile (ADR-0012), which upstream's own
+ * question does not. Everything else is upstream's [base].
  */
 class VariantSettingsInteractor(
     val base: SettingsInteractor,
+    private val active: ActiveProfile,
     private val resourceProvider: ResourceProvider,
 ) : SettingsInteractor by base {
     override fun getVariantSetupRoute(): String = GrnetlabScreens.Setup.screenRoute
 
     override suspend fun getSettingsItemsUi(changelogUrl: String?): List<SettingsItemUi> {
-        val items = base.getSettingsItemsUi(changelogUrl)
-        val reset = items.indexOfFirst { it.type == SettingsMenuItemType.RESET_WALLET }
+        val items = base.getSettingsItemsUi(changelogUrl).map { if (it.type.isReset) it.forEveryProfile() else it }
+        val reset = items.indexOfFirst { it.type.isReset }
         return items.toMutableList().apply { add(if (reset >= 0) reset else size, setupItem()) }
     }
+
+    private val SettingsMenuItemType.isReset: Boolean get() = this == SettingsMenuItemType.RESET_WALLET
+
+    private fun SettingsItemUi.forEveryProfile() =
+        copy(
+            data = data.copy(
+                supportingContentData = ListItemSupportingContentDataUi.Text(
+                    text = resourceProvider.getString(R.string.grnetlab_settings_reset_note),
+                    maxLines = 2,
+                ),
+            ),
+        )
 
     private fun setupItem() = SettingsItemUi(
         type = SettingsMenuItemType.VARIANT_SETUP,
@@ -51,6 +67,9 @@ class VariantSettingsInteractor(
             itemId = SettingsMenuItemType.VARIANT_SETUP.itemId,
             mainContentData = ListItemMainContentDataUi.Text(
                 text = resourceProvider.getString(R.string.grnetlab_setup_title),
+            ),
+            supportingContentData = ListItemSupportingContentDataUi.Text(
+                text = (active as? ActiveProfile.Known)?.profile?.name ?: active.id.value,
             ),
             leadingContentData = ListItemLeadingContentDataUi.Icon(iconData = AppIcons.Settings),
             trailingContentData = ListItemTrailingContentDataUi.Icon(iconData = AppIcons.KeyboardArrowRight),

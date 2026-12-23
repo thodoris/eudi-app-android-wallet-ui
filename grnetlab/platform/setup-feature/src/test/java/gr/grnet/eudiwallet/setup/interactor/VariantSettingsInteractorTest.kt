@@ -22,6 +22,9 @@ import eu.europa.ec.dashboardfeature.ui.settings.model.SettingsMenuItemType
 import eu.europa.ec.resourceslogic.provider.ResourceProvider
 import eu.europa.ec.uilogic.component.ListItemDataUi
 import eu.europa.ec.uilogic.component.ListItemMainContentDataUi
+import eu.europa.ec.uilogic.component.ListItemSupportingContentDataUi
+import gr.grnet.eudiwallet.profile.ActiveProfile
+import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.setup.R
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
 import kotlinx.coroutines.test.runTest
@@ -33,7 +36,9 @@ import org.mockito.kotlin.mock
 class VariantSettingsInteractorTest {
     private val resources = mock<ResourceProvider> {
         on { getString(R.string.grnetlab_setup_title) } doReturn "Wallet setup"
+        on { getString(R.string.grnetlab_settings_reset_note) } doReturn "every profile"
     }
+    private val active = ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEV)
 
     private fun item(type: SettingsMenuItemType) = SettingsItemUi(
         type = type,
@@ -56,6 +61,7 @@ class VariantSettingsInteractorTest {
                 SettingsMenuItemType.RETRIEVE_LOGS,
                 SettingsMenuItemType.RESET_WALLET,
             ),
+            active,
             resources,
         )
 
@@ -72,7 +78,7 @@ class VariantSettingsInteractorTest {
 
     @Test
     fun `without Reset wallet our entry comes last`() = runTest {
-        val interactor = VariantSettingsInteractor(upstream(SettingsMenuItemType.RETRIEVE_LOGS), resources)
+        val interactor = VariantSettingsInteractor(upstream(SettingsMenuItemType.RETRIEVE_LOGS), active, resources)
 
         assertEquals(
             listOf(SettingsMenuItemType.RETRIEVE_LOGS, SettingsMenuItemType.VARIANT_SETUP),
@@ -82,7 +88,7 @@ class VariantSettingsInteractorTest {
 
     @Test
     fun `our entry is named Wallet setup and opens the setup screen`() = runTest {
-        val interactor = VariantSettingsInteractor(upstream(SettingsMenuItemType.RESET_WALLET), resources)
+        val interactor = VariantSettingsInteractor(upstream(SettingsMenuItemType.RESET_WALLET), active, resources)
 
         val entry = interactor.getSettingsItemsUi("https://changelog.example").single {
             it.type == SettingsMenuItemType.VARIANT_SETUP
@@ -94,8 +100,30 @@ class VariantSettingsInteractorTest {
     }
 
     @Test
+    fun `our entry names the open profile, and Reset wallet says it is for every one`() = runTest {
+        val interactor = VariantSettingsInteractor(
+            upstream(SettingsMenuItemType.RETRIEVE_LOGS, SettingsMenuItemType.RESET_WALLET),
+            active,
+            resources,
+        )
+
+        val notes = interactor.getSettingsItemsUi("https://changelog.example").associate { item ->
+            item.type to (item.data.supportingContentData as? ListItemSupportingContentDataUi.Text)?.text
+        }
+
+        assertEquals(
+            mapOf(
+                SettingsMenuItemType.RETRIEVE_LOGS to null,
+                SettingsMenuItemType.VARIANT_SETUP to "Upstream dev",
+                SettingsMenuItemType.RESET_WALLET to "every profile",
+            ),
+            notes,
+        )
+    }
+
+    @Test
     fun `everything else is upstream's`() {
-        val interactor = VariantSettingsInteractor(upstream(), resources)
+        val interactor = VariantSettingsInteractor(upstream(), active, resources)
 
         assertEquals("2026.12.44", interactor.getAppVersion())
     }

@@ -70,3 +70,8 @@ reset stops the background work and deletes the documents, the database, its pre
 log files and the cache, and contacts no server (`WalletCoreResetController`), so the first
 consequence above still holds for what reaches a server. The NFC point above stays open: the
 switch does not change what a reader's tap reaches while the screen shows.
+
+## Update 2026-12-23
+Switching away from the blocking screen no longer resets the wallet (ADR-0012): the unknown
+profile's wallet stays on the phone for a build that has it, and the switch needs no PIN, since it
+shows and deletes nothing. The NFC point above stays open.

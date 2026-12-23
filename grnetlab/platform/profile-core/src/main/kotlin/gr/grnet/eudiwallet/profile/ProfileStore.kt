@@ -34,30 +34,34 @@ sealed interface ActiveProfile {
 }
 
 /**
- * Where the active profile's id is kept on the phone, with the mark of a switch under way. Each
- * write returns once it is on disk, or fails.
+ * Which profile is open and which is home, kept on the phone. Each write returns once it is on
+ * disk, or fails.
  */
 interface ProfileStorage {
-    fun read(): String?
+    /**
+     * The home profile, whose wallet is in upstream's own files: the default one on a first start,
+     * or the one an earlier build had last switched to.
+     */
+    fun readHome(): String?
 
-    fun write(id: String)
+    fun writeHome(id: String)
 
-    /** The target of a switch whose reset has started and whose save has not happened. */
-    fun readPendingSwitch(): String?
+    /** The open profile; null while no switch has left home. */
+    fun readOpen(): String?
 
-    fun writePendingSwitch(id: String)
+    /** Opens [id] from the next start on; an earlier build's unfinished switch goes, in the same write. */
+    fun open(id: String)
 
-    /** Saves [id] as the active profile and removes the pending mark, in one write. */
-    fun completeSwitch(id: String)
+    /** The target of a switch that an earlier build, whose switch reset the wallet, did not finish. */
+    fun readUnfinishedSwitch(): String?
 
-    fun clearPendingSwitch()
+    fun clearUnfinishedSwitch()
 }
 
 /**
- * The rules of the profile store: a first start writes the default; an unknown id stays
- * unknown; a switch is marked before its reset starts and completed by one write. The writes a
- * start makes are best effort, so that no write stops a start; [bestEffortFailed] hears of each
- * that failed.
+ * The rules of the profile store. A first start makes the default the home profile; a switch
+ * changes only which profile is open; an unknown id stays unknown. The writes a start makes are
+ * best effort, so that no write stops a start; [bestEffortFailed] hears of each that failed.
  */
 class ProfileStore(
     private val storage: ProfileStorage,
@@ -65,46 +69,43 @@ class ProfileStore(
     private val bestEffortFailed: (Throwable) -> Unit = {},
 ) {
     /**
-     * The stored profile; on a first start the catalogue's default, which is then written. That
-     * write is best effort, as the read runs before the wallet starts and a failure there would
-     * stop every start: the process runs with the default either way, and the next start writes
-     * it again.
+     * The open profile: home until a switch opens another. On a first start the catalogue's
+     * default becomes home; if that write fails, the process runs with the default all the same
+     * and the next start writes it again.
      */
     fun active(): ActiveProfile {
-        val stored = storage.read()
-        if (stored == null) {
-            runCatching { storage.write(catalog.default.id.value) }.onFailure(::reportBestEffortFailure)
-            return ActiveProfile.Known(catalog.default)
-        }
-        val profile = catalog.find(stored)
-        return if (profile != null) ActiveProfile.Known(profile) else ActiveProfile.Unknown(ProfileId(stored))
+        if (storage.readHome() == null) bestEffort { storage.writeHome(catalog.default.id.value) }
+        val id = finishEarlierSwitch() ?: storage.readOpen() ?: home()
+        val profile = catalog.find(id)
+        return if (profile != null) ActiveProfile.Known(profile) else ActiveProfile.Unknown(ProfileId(id))
     }
+
+    /** Where the wallet of [active] is. */
+    fun placeOf(active: ActiveProfile): WalletPlace =
+        if (active.id.value == home()) WalletPlace.Upstream else WalletPlace.Own(active.id)
+
+    /** [target] is the open profile from the next start on. */
+    fun open(target: Profile) = storage.open(target.id.value)
+
+    /** This phone has switched profiles, now or before: what is kept outside a wallet may be another's. */
+    fun hasSwitched(): Boolean = storage.readOpen() != null
+
+    private fun home(): String = storage.readHome() ?: catalog.default.id.value
 
     /**
-     * The profile a switch was going to when its process ended after the reset started: the next
-     * start finishes it without asking again, since the PIN was given before. A target this build
-     * does not have (only after another build is installed) is forgotten, and the stored profile
-     * stays. Forgetting it is best effort: a failed write leaves it on the disk, and the next start
-     * forgets it again, so it never stops a start.
+     * An earlier build's switch that did not finish opens its target, which the user had
+     * confirmed. What its reset had not deleted stays in the home profile. A target this build
+     * does not have is forgotten.
      */
-    fun pendingSwitch(): Profile? {
-        val stored = storage.readPendingSwitch() ?: return null
-        val profile = catalog.find(stored)
-        if (profile == null) runCatching { storage.clearPendingSwitch() }.onFailure(::reportBestEffortFailure)
-        return profile
+    private fun finishEarlierSwitch(): String? {
+        val target = storage.readUnfinishedSwitch() ?: return null
+        val known = catalog.find(target) != null
+        bestEffort { if (known) storage.open(target) else storage.clearUnfinishedSwitch() }
+        return target.takeIf { known }
     }
 
-    /** Before the reset: a process that ends from here on finishes the switch at its next start. */
-    fun markSwitch(target: Profile) = storage.writePendingSwitch(target.id.value)
-
-    /** After a successful reset: [target] becomes the stored profile and the mark goes, at once. */
-    fun completeSwitch(target: Profile) = storage.completeSwitch(target.id.value)
-
-    /** After a failed reset: the stored profile stays, and so does the wallet's state. */
-    fun clearSwitchMark() = storage.clearPendingSwitch()
-
     /** The report is best effort too: a callback that fails does not stop the start either. */
-    private fun reportBestEffortFailure(error: Throwable) {
-        runCatching { bestEffortFailed(error) }
+    private fun bestEffort(write: () -> Unit) {
+        runCatching(write).onFailure { error -> runCatching { bestEffortFailed(error) } }
     }
 }

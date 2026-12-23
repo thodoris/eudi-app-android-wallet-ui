@@ -20,13 +20,14 @@ import androidx.lifecycle.ViewModelStore
 import eu.europa.ec.testlogic.extension.runFlowTest
 import eu.europa.ec.testlogic.extension.runTest
 import eu.europa.ec.testlogic.rule.CoroutineTestRule
-import gr.grnet.eudiwallet.setup.interactor.SwitchRoutePartialState
+import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchPartialState
 import gr.grnet.eudiwallet.setup.ui.blocked.FakeProfileBlockedInteractor.Companion.PROFILES
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -72,53 +73,35 @@ class ProfileBlockedViewModelTest {
     }
 
     @Test
-    fun `a selected profile asks to confirm its switch, which leads into it`() = coroutineRule.runTest {
-        viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
-        assertEquals(PROFILES[1], viewModel.viewState.value.switchTarget)
-
-        viewModel.effect.runFlowTest {
-            viewModel.handleEvents(Event.SwitchConfirmed)
-
-            assertEquals(Effect.Navigation.SwitchScreen("switch route to upstream-dev"), awaitItem())
-        }
-        assertNull(viewModel.viewState.value.switchTarget)
-    }
-
-    @Test
-    fun `a dismissed sheet switches nothing`() {
-        viewModel.handleEvents(Event.ProfileSelected(PROFILES[0]))
-        viewModel.handleEvents(Event.SwitchDismissed)
-
-        assertNull(viewModel.viewState.value.switchTarget)
-    }
-
-    @Test
-    fun `a switch that cannot start shows its error, and closing it returns to the screen`() {
-        interactor.switchFailure = SwitchRoutePartialState.Failure("no PIN store")
-        viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
-        viewModel.handleEvents(Event.SwitchConfirmed)
+    fun `a selected profile is switched to, once, and the screen waits for the restart`() {
+        repeat(2) { viewModel.handleEvents(Event.ProfileSelected(PROFILES[1])) }
         coroutineRule.testScope.runCurrent()
 
-        assertEquals("no PIN store", viewModel.viewState.value.switchError)
-        assertNull(viewModel.viewState.value.switchTarget)
+        assertEquals(listOf("switchTo upstream-dev"), interactor.switch.calls)
+        assertTrue(viewModel.viewState.value.isSwitching)
+    }
+
+    @Test
+    fun `Close does nothing while a switch runs`() = coroutineRule.runTest {
+        viewModel.effect.runFlowTest {
+            viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
+            viewModel.handleEvents(Event.Close)
+            coroutineRule.testScope.runCurrent()
+
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `a switch that fails shows its error, and closing it ends the app`() {
+        interactor.switch.result = ProfileSwitchPartialState.Failure("disk full")
+        viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
+        coroutineRule.testScope.runCurrent()
+
+        assertFalse(viewModel.viewState.value.isSwitching)
+        assertEquals("disk full", viewModel.viewState.value.switchError)
 
         viewModel.handleEvents(Event.SwitchErrorClosed)
-        assertNull(viewModel.viewState.value.switchError)
-    }
-
-    @Test
-    fun `an earlier switch's error does not come back behind the next one`() {
-        interactor.switchFailure = SwitchRoutePartialState.Failure("no PIN store")
-        viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
-        viewModel.handleEvents(Event.SwitchConfirmed)
-        coroutineRule.testScope.runCurrent()
-        assertEquals("no PIN store", viewModel.viewState.value.switchError)
-
-        interactor.switchFailure = null
-        viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
-        viewModel.handleEvents(Event.SwitchConfirmed)
-        coroutineRule.testScope.runCurrent()
-
-        assertNull(viewModel.viewState.value.switchError)
+        assertEquals("endProcess", interactor.switch.calls.last())
     }
 }
