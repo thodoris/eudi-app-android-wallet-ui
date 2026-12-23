@@ -27,6 +27,8 @@ import gr.grnet.eudiwallet.profile.IssuersChoice
 import gr.grnet.eudiwallet.profile.PidUseChoice
 import gr.grnet.eudiwallet.profile.TrustChoice
 import gr.grnet.eudiwallet.profile.WalletProviderHostChoice
+import gr.grnet.eudiwallet.profile.wallet.WalletFiles
+import gr.grnet.eudiwallet.profile.wallet.keepWalletIn
 import gr.grnet.eudiwallet.trust.adapter.trustOnly
 import java.security.cert.CertificateException
 
@@ -40,21 +42,24 @@ import java.security.cert.CertificateException
  * Moved issuers keep every other field of upstream's; a move that does not match upstream's
  * issuers fails when the issuers are read (AddressMoves), which each profile's test does.
  *
+ * @param ownFiles where the profile's wallet is, or null for upstream's own files
  * @param onUnreadableCa told of each CA certificate of the profile that is left out because it
  *   cannot be read
  */
 class ProfileWalletCoreConfig(
     private val base: WalletCoreConfig,
     active: ActiveProfile,
+    private val ownFiles: WalletFiles? = null,
     private val onUnreadableCa: (CertificateException) -> Unit,
 ) : WalletCoreConfig by base {
     private val profile = (active as? ActiveProfile.Known)?.profile
 
     /**
-     * Upstream's one shared instance. A profile with its own trust writes it there once, before this
-     * gives the instance to anyone; a process has one profile, so nobody needs upstream's back.
+     * Upstream's one shared instance. A profile with files or trust of its own writes them there once,
+     * before this gives the instance to anyone; a process has one profile, so nobody needs upstream's back.
      */
     override val config: EudiWalletConfig by lazy {
+        ownFiles?.let { base.config.keepWalletIn(it, issuance = base.issuersConfig.first().config) }
         when (val choice = profile?.trust) {
             TrustChoice.Inherit, null -> base.config
             is TrustChoice.Replace -> base.config.trustOnly(choice.settings, upstream = base, onUnreadableCa)

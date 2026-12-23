@@ -34,6 +34,7 @@ import gr.grnet.eudiwallet.profile.Profile
 import gr.grnet.eudiwallet.profile.ProfileId
 import gr.grnet.eudiwallet.profile.TrustChoice
 import gr.grnet.eudiwallet.profile.WalletProviderHostChoice
+import gr.grnet.eudiwallet.profile.wallet.WalletFiles
 import gr.grnet.eudiwallet.trust.CaCertificate
 import gr.grnet.eudiwallet.trust.TrustSettings
 import gr.grnet.eudiwallet.trust.UntrustedIssuer
@@ -49,6 +50,8 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.spy
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
+import org.multipaz.storage.android.AndroidStorage
+import java.io.File
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
@@ -160,6 +163,30 @@ class ProfileWalletCoreConfigTest {
         verify(shared).configureEtsiTrust(any())
         verify(shared).configureIssuerTrust(any())
         verify(shared).configureReaderAuthentication(any())
+    }
+
+    @Test
+    fun `a wallet with files of its own keeps documents and issuance records there, once, on upstream's instance`() {
+        val files = WalletFiles(File("/own/documents"), File("/own/issuance"), File("/own/database"))
+        val issuance = OpenId4VciManager.Config(
+            clientAuthenticationType = OpenId4VciManager.ClientAuthenticationType.None("client"),
+            authFlowRedirectionURI = "app://return",
+        )
+        val shared = spy(EudiWalletConfig())
+        val upstream = mock<WalletCoreConfig> {
+            on { config } doReturn shared
+            on { issuersConfig } doReturn listOf(VciConfig("https://a", issuance, order = 0))
+        }
+        val config = ProfileWalletCoreConfig(upstream, profileWith(), ownFiles = files) { throw it }
+
+        repeat(2) { assertSame(shared, config.config) }
+
+        assertEquals("/own/documents", shared.documentsStoragePath)
+        assertEquals(EudiWalletConfig.DEFAULT_DOCUMENT_MANAGER_IDENTIFIER, shared.documentManagerIdentifier)
+        val kept = checkNotNull(shared.openId4VciConfig)
+        assertTrue(kept.issuanceMetadataStorage is AndroidStorage)
+        assertEquals(issuance, kept.copy(issuanceMetadataStorage = null))
+        verify(shared).configureDocumentManager("/own/documents")
     }
 
     @Test

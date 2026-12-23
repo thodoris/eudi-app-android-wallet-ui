@@ -22,7 +22,7 @@ import eu.europa.ec.uilogic.mvi.ViewEvent
 import eu.europa.ec.uilogic.mvi.ViewSideEffect
 import eu.europa.ec.uilogic.mvi.ViewState
 import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractor
-import gr.grnet.eudiwallet.setup.interactor.SwitchRoutePartialState
+import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchPartialState
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
 import kotlinx.coroutines.launch
 
@@ -31,9 +31,7 @@ data class State(
     val storedProfileId: String,
     /** The profiles of this build, any of which the wallet may switch to. */
     val profiles: List<ProfileUi>,
-    /** The profile whose switch the sheet asks to confirm; no sheet while null. */
-    val switchTarget: ProfileUi? = null,
-    /** Why a confirmed switch could not start; closing it returns to this screen. */
+    val isSwitching: Boolean = false,
     val switchError: String? = null,
 ) : ViewState
 
@@ -41,22 +39,19 @@ sealed class Event : ViewEvent {
     /** "Close" or back: the app closes. */
     data object Close : Event()
     data class ProfileSelected(val profile: ProfileUi) : Event()
-    data object SwitchConfirmed : Event()
-    data object SwitchDismissed : Event()
     data object SwitchErrorClosed : Event()
 }
 
 sealed class Effect : ViewSideEffect {
     sealed class Navigation : Effect() {
         data object Finish : Navigation()
-        data class SwitchScreen(val route: String) : Navigation()
     }
 }
 
 /**
  * The blocking screen of a wallet set up with a profile this build does not have. It names the
- * stored profile and closes the app, or switches to a profile of this build, which resets the
- * wallet: confirmed, then the PIN check, which also unlocks the wallet, then the switch step.
+ * stored profile and closes the app, or switches to a profile of this build; the stored one's
+ * wallet stays for a build that has it.
  */
 class ProfileBlockedViewModel(
     private val interactor: ProfileBlockedInteractor,
@@ -66,21 +61,21 @@ class ProfileBlockedViewModel(
 
     override fun handleEvents(event: Event) {
         when (event) {
-            Event.Close -> setEffect { Effect.Navigation.Finish }
-            is Event.ProfileSelected -> setState { copy(switchTarget = event.profile) }
-            Event.SwitchConfirmed -> confirmSwitch()
-            Event.SwitchDismissed -> setState { copy(switchTarget = null) }
-            Event.SwitchErrorClosed -> setState { copy(switchError = null) }
+            // Leaving during a switch would hide its failure, after which the app must end.
+            Event.Close -> if (!viewState.value.isSwitching) setEffect { Effect.Navigation.Finish }
+            is Event.ProfileSelected -> switchTo(event.profile)
+            Event.SwitchErrorClosed -> interactor.endProcess()
         }
     }
 
-    private fun confirmSwitch() {
-        val target = viewState.value.switchTarget ?: return
-        setState { copy(switchTarget = null, switchError = null) }
+    private fun switchTo(profile: ProfileUi) {
+        if (viewState.value.isSwitching) return
+        setState { copy(isSwitching = true) }
         viewModelScope.launch {
-            when (val result = interactor.getSwitchRoute(target.id)) {
-                is SwitchRoutePartialState.Success -> setEffect { Effect.Navigation.SwitchScreen(result.route) }
-                is SwitchRoutePartialState.Failure -> setState { copy(switchError = result.error) }
+            when (val result = interactor.switchTo(profile.id)) {
+                ProfileSwitchPartialState.Restarting -> Unit
+                is ProfileSwitchPartialState.Failure ->
+                    setState { copy(isSwitching = false, switchError = result.error) }
             }
         }
     }

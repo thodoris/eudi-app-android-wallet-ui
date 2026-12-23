@@ -20,24 +20,28 @@ import android.content.SharedPreferences
 import gr.grnet.eudiwallet.profile.ProfileStorage
 
 /**
- * The active profile's id and a switch's pending mark in their own SharedPreferences file, read
- * without a coroutine before the wallet starts. Upstream's reset clears only upstream's own
- * preferences, so both survive it. Every write uses commit(), not apply(), and fails if it did
- * not reach the disk.
+ * The home and the open profile in our own SharedPreferences file, read without a coroutine
+ * before the wallet starts. Upstream's reset clears only upstream's own preferences, so both
+ * survive it. Every write uses commit(), not apply(), and fails if it did not reach the disk.
+ *
+ * Earlier builds kept one id under [HOME_KEY], the profile of the wallet in upstream's files:
+ * it is the home profile's here, so an earlier build installed again opens that wallet.
  */
 class ProfileStorageImpl(private val preferences: SharedPreferences) : ProfileStorage {
-    override fun read(): String? = preferences.getString(KEY, null)
+    override fun readHome(): String? = preferences.getString(HOME_KEY, null)
 
-    override fun write(id: String) = commit("the profile id $id") { putString(KEY, id) }
+    override fun writeHome(id: String) = commit("the home profile $id") { putString(HOME_KEY, id) }
 
-    override fun readPendingSwitch(): String? = preferences.getString(PENDING_KEY, null)
+    override fun readOpen(): String? = preferences.getString(OPEN_KEY, null)
 
-    override fun writePendingSwitch(id: String) = commit("the mark of the switch to $id") { putString(PENDING_KEY, id) }
+    override fun open(id: String) = commit("the open profile $id") {
+        putString(OPEN_KEY, id).remove(UNFINISHED_SWITCH_KEY)
+    }
 
-    override fun completeSwitch(id: String) =
-        commit("the profile id $id, after the switch") { putString(KEY, id).remove(PENDING_KEY) }
+    override fun readUnfinishedSwitch(): String? = preferences.getString(UNFINISHED_SWITCH_KEY, null)
 
-    override fun clearPendingSwitch() = commit("the removal of the switch's mark") { remove(PENDING_KEY) }
+    override fun clearUnfinishedSwitch() =
+        commit("the removal of an unfinished switch") { remove(UNFINISHED_SWITCH_KEY) }
 
     private fun commit(what: String, change: SharedPreferences.Editor.() -> SharedPreferences.Editor) {
         check(preferences.edit().change().commit()) { "grnetlab: $what was not saved" }
@@ -45,7 +49,10 @@ class ProfileStorageImpl(private val preferences: SharedPreferences) : ProfileSt
 
     companion object {
         const val FILE = "grnetlab_profile"
-        const val KEY = "active_profile"
-        const val PENDING_KEY = "pending_switch"
+        const val HOME_KEY = "active_profile"
+        const val OPEN_KEY = "open_profile"
+
+        /** Written by earlier builds only. */
+        const val UNFINISHED_SWITCH_KEY = "pending_switch"
     }
 }

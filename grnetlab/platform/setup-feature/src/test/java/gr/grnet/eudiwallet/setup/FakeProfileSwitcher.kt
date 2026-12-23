@@ -17,26 +17,34 @@
 package gr.grnet.eudiwallet.setup
 
 import gr.grnet.eudiwallet.profile.ProfileId
+import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractor
+import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchPartialState
 import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcher
 import gr.grnet.eudiwallet.upstream.profileswitch.SwitchOutcome
 
-/** The app's profile switch, for our screens' tests: answers [outcome] and notes each call. */
-class FakeProfileSwitcher(
-    var pending: ProfileId? = null,
-    var outcome: SwitchOutcome = SwitchOutcome.Restarting,
-) : ProfileSwitcher {
+/** The app's profile switch, for our tests: answers [outcome] and notes each call. */
+class FakeProfileSwitcher(var outcome: SwitchOutcome = SwitchOutcome.Restarting) : ProfileSwitcher {
     val calls = mutableListOf<String>()
-
-    override suspend fun pendingSwitch(): ProfileId? = pending
 
     override suspend fun switchTo(target: ProfileId): SwitchOutcome {
         calls += "switchTo ${target.value}"
         return outcome
     }
 
-    override suspend fun finishPendingSwitch(): SwitchOutcome {
-        calls += "finishPendingSwitch"
-        return outcome
+    override fun endProcess() {
+        calls += "endProcess"
+    }
+}
+
+/** The screens' side of the switch: answers [result] and notes each call. */
+class FakeSwitchInteractor(
+    var result: ProfileSwitchPartialState = ProfileSwitchPartialState.Restarting,
+) : ProfileSwitchInteractor {
+    val calls = mutableListOf<String>()
+
+    override suspend fun switchTo(profileId: String): ProfileSwitchPartialState {
+        calls += "switchTo $profileId"
+        return result
     }
 
     override fun endProcess() {
