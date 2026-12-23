@@ -58,7 +58,7 @@ class SetupInteractorImplTest {
         on {
             routeTo(any(), any(), any())
         } doAnswer {
-            "route to ${it.arguments[0]}, locked start ${it.arguments[1]}"
+            SwitchRoutePartialState.Success("route to ${it.arguments[0]}, locked start ${it.arguments[1]}")
         }
     }
 
@@ -219,7 +219,10 @@ class SetupInteractorImplTest {
 
     @Test
     fun `the switch's PIN check runs on an unlocked wallet, and back returns to the setup screen`() = runTest {
-        assertEquals("route to second, locked start false", interactor().getSwitchRoute("second"))
+        assertEquals(
+            SwitchRoutePartialState.Success("route to second, locked start false"),
+            interactor().getSwitchRoute("second"),
+        )
         verifyBlocking(routes) { routeTo("second", lockedStart = false, back = GrnetlabScreens.Setup) }
     }
 }

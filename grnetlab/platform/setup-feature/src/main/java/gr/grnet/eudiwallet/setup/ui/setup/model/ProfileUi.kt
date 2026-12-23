@@ -16,9 +16,17 @@
 
 package gr.grnet.eudiwallet.setup.ui.setup.model
 
-/** One profile of this build, as the setup screen lists it. */
+import gr.grnet.eudiwallet.profile.ActiveProfile
+import gr.grnet.eudiwallet.profile.Profile
+
+/** One profile of this build, as the setup screen and the blocking screen list it. */
 data class ProfileUi(
     val id: String,
     val name: String,
     val isActive: Boolean,
 )
+
+/** The profiles in their order, the [active] one marked; under an unknown one, none is. */
+internal fun List<Profile>.toUi(active: ActiveProfile): List<ProfileUi> = map { profile ->
+    ProfileUi(id = profile.id.value, name = profile.name, isActive = profile.id == active.id)
+}

@@ -29,6 +29,7 @@ import androidx.test.core.app.ApplicationProvider
 import eu.europa.ec.uilogic.component.AppIcons
 import gr.grnet.eudiwallet.setup.R
 import gr.grnet.eudiwallet.setup.interactor.AboutWalletPartialState
+import gr.grnet.eudiwallet.setup.interactor.SwitchRoutePartialState
 import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.card
 import org.junit.After
 import org.junit.Rule
@@ -127,5 +128,21 @@ class SetupScreenTest {
         showScreen()
 
         composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_profile_active)).assertIsNotEnabled()
+    }
+
+    /** Unlike the card's error, a switch that could not start changed nothing: the screen stays. */
+    @Test
+    fun `closing the error of a switch that could not start keeps the screen`() {
+        interactor.switchFailure = SwitchRoutePartialState.Failure("no PIN store")
+        showScreen()
+        composeRule.onNodeWithText("Second").performClick()
+        composeRule.onNodeWithText(context.getString(R.string.grnetlab_switch_sheet_confirm)).performClick()
+        composeRule.onNodeWithText("no PIN store", substring = true).assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription(context.getString(AppIcons.Close.contentDescriptionId)).performClick()
+
+        composeRule.onNodeWithText("no PIN store", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Second").assertExists()
+        verifyNoInteractions(navController)
     }
 }
