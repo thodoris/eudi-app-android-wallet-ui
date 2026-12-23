@@ -16,23 +16,18 @@
 
 package gr.grnet.eudiwallet.setup.ui.blocked
 
+import gr.grnet.eudiwallet.setup.FakeSwitchInteractor
 import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractor
-import gr.grnet.eudiwallet.setup.interactor.SwitchRoutePartialState
+import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractor
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
 
-/**
- * The blocking screen's interactor for its tests, on a wallet whose stored profile is "we-build";
- * the way into a switch fails with [switchFailure] if the test sets one.
- */
-class FakeProfileBlockedInteractor : ProfileBlockedInteractor {
-    var switchFailure: SwitchRoutePartialState.Failure? = null
-
+/** The blocking screen's interactor for its tests, on a wallet whose stored profile is "we-build". */
+class FakeProfileBlockedInteractor(
+    val switch: FakeSwitchInteractor = FakeSwitchInteractor(),
+) : ProfileBlockedInteractor, ProfileSwitchInteractor by switch {
     override fun getStoredProfileId(): String = "we-build"
 
     override fun getProfiles(): List<ProfileUi> = PROFILES
-
-    override suspend fun getSwitchRoute(profileId: String): SwitchRoutePartialState =
-        switchFailure ?: SwitchRoutePartialState.Success("switch route to $profileId")
 
     companion object {
         val PROFILES = listOf(

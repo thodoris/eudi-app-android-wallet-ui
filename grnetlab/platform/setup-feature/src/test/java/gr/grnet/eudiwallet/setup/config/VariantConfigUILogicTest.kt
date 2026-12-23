@@ -26,20 +26,13 @@ class VariantConfigUILogicTest {
     private val variant = VariantConfigUILogic(upstream)
 
     @Test
-    fun `a locked wallet may also show the blocking screen and the switch step, after upstream's login screens`() {
-        assertEquals(
-            upstream.loginScreens + GrnetlabScreens.ProfileBlocked + GrnetlabScreens.ProfileSwitch,
-            variant.loginScreens,
-        )
-    }
-
-    @Test
-    fun `the switch step is a protected flow, after upstream's, as upstream's reset screen is`() {
-        assertEquals(upstream.protectedFlowScreens + GrnetlabScreens.ProfileSwitch, variant.protectedFlowScreens)
+    fun `a locked wallet may also show the blocking screen, after upstream's login screens`() {
+        assertEquals(upstream.loginScreens + GrnetlabScreens.ProfileBlocked, variant.loginScreens)
     }
 
     @Test
     fun `everything else is upstream's`() {
+        assertEquals(upstream.protectedFlowScreens, variant.protectedFlowScreens)
         assertEquals(upstream.dashboardScreenIdentifier, variant.dashboardScreenIdentifier)
         assertEquals(upstream.issuanceScreenIdentifier, variant.issuanceScreenIdentifier)
         assertEquals(upstream.userImageClaimKeys, variant.userImageClaimKeys)

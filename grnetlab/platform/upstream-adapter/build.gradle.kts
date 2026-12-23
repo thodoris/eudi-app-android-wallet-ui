@@ -33,6 +33,8 @@ extensions.configure<LibraryExtension>("android") {
 
 dependencies {
     implementation(project(":grnetlab-profile-core"))
+    // The files of a profile's wallet.
+    implementation(project(":grnetlab-profile-wallet-adapter"))
     // A profile that replaces trust: trustOnly writes its settings on upstream's configuration.
     implementation(project(":grnetlab-trust-adapter"))
     // Key protection is the outer layer of our WalletCoreConfig binding.
@@ -42,7 +44,5 @@ dependencies {
     implementation(project(":resources-logic"))
     // provideWalletCoreLogController's LogController; core-logic does not pass it on either.
     implementation(project(":business-logic"))
-    // The profile switch checks the session and the PIN as upstream's reset does.
-    implementation(project(":authentication-logic"))
     testImplementation(project(":test-logic"))
 }

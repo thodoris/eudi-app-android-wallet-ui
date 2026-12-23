@@ -26,7 +26,6 @@ import gr.grnet.eudiwallet.keyprotection.adapter.check.StrongBoxCheck
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.Profile
 import gr.grnet.eudiwallet.setup.R
-import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
 import gr.grnet.eudiwallet.setup.ui.setup.model.AboutWalletUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.toUi
@@ -40,8 +39,8 @@ sealed interface AboutWalletPartialState {
     data class Failure(val error: String) : AboutWalletPartialState
 }
 
-/** What the setup screen shows. */
-interface SetupInteractor {
+/** What the setup screen shows, and the profile switch. */
+interface SetupInteractor : ProfileSwitchInteractor {
     /** The profiles of this build, in their order, the active one marked. */
     fun getProfiles(): List<ProfileUi>
 
@@ -53,9 +52,6 @@ interface SetupInteractor {
      * Leaving the screen stops only the wait; the check itself finishes in its own scope.
      */
     suspend fun checkKeysAgain(): AboutWalletPartialState
-
-    /** The way into the switch to [profileId], once the user has confirmed it (SwitchRoutes). */
-    suspend fun getSwitchRoute(profileId: String): SwitchRoutePartialState
 }
 
 /**
@@ -72,9 +68,9 @@ class SetupInteractorImpl(
     private val strongBoxCheck: StrongBoxCheck,
     private val resourceProvider: ResourceProvider,
     private val logController: LogController,
-    private val switchRoutes: SwitchRoutes,
+    switch: ProfileSwitchInteractor,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
-) : SetupInteractor {
+) : SetupInteractor, ProfileSwitchInteractor by switch {
     override fun getProfiles(): List<ProfileUi> = profiles.toUi(active)
 
     override suspend fun getAboutWallet(): AboutWalletPartialState = withContext(dispatcher) {
@@ -96,9 +92,6 @@ class SetupInteractorImpl(
         strongBoxCheck.start(again = true).join()
         return getAboutWallet()
     }
-
-    override suspend fun getSwitchRoute(profileId: String): SwitchRoutePartialState =
-        switchRoutes.routeTo(profileId, lockedStart = false, back = GrnetlabScreens.Setup)
 
     private fun readAboutWallet(): AboutWalletUi {
         val keys = strongBoxCheck.state
