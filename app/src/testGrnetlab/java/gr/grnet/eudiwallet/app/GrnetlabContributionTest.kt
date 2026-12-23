@@ -18,6 +18,8 @@ package gr.grnet.eudiwallet.app
 
 import eu.europa.ec.assemblylogic.di.AppContribution
 import gr.grnet.eudiwallet.keyprotection.adapter.di.keyProtectionAdapterModule
+import gr.grnet.eudiwallet.knowndata.adapter.di.knownDataAdapterModule
+import gr.grnet.eudiwallet.knowndata.di.knownDataFeatureModule
 import gr.grnet.eudiwallet.profile.wallet.di.profileWalletAdapterModule
 import gr.grnet.eudiwallet.setup.di.setupFeatureModule
 import gr.grnet.eudiwallet.upstream.di.upstreamAdapterModule
@@ -44,7 +46,9 @@ class GrnetlabContributionTest {
                 upstreamAdapterModule,
                 profileWalletAdapterModule,
                 keyProtectionAdapterModule,
+                knownDataAdapterModule,
                 setupFeatureModule,
+                knownDataFeatureModule,
             ),
             GrnetlabContribution().modules,
         )
