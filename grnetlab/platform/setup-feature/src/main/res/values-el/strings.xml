@@ -21,7 +21,9 @@
      resource test checks both. -->
 <resources>
     <string name="grnetlab_setup_title">Ρύθμιση πορτοφολιού</string>
+    <string name="grnetlab_settings_reset_note">Διαγράφει τα έγγραφα όλων των προφίλ</string>
     <string name="grnetlab_setup_profiles">Προφίλ</string>
+    <string name="grnetlab_setup_profiles_note">Πατήστε ένα προφίλ για να αλλάξετε σε αυτό: η εφαρμογή ξεκινά ξανά και την ξεκλειδώνετε. Κάθε προφίλ κρατά τα δικά του έγγραφα και το δικό του ιστορικό. Το PIN και οι ρυθμίσεις είναι κοινά. Η «Επαναφορά πορτοφολιού» διαγράφει τα έγγραφα όλων των προφίλ.</string>
     <string name="grnetlab_setup_profile_active">Ενεργό</string>
 
     <string name="grnetlab_setup_about">Σχετικά με αυτό το πορτοφόλι</string>
@@ -42,24 +44,8 @@
     <string name="grnetlab_profile_blocked_text">Αυτό το πορτοφόλι ρυθμίστηκε με το προφίλ «%1$s», που δεν υπάρχει σε αυτή την έκδοση της εφαρμογής. Εγκαταστήστε μια έκδοση που το έχει: ως τότε το πορτοφόλι και τα έγγραφά του μένουν όπως είναι.</string>
     <string name="grnetlab_profile_blocked_close">Κλείσιμο</string>
 
-    <string name="grnetlab_profile_blocked_switch">Ή αλλάξτε σε ένα προφίλ αυτής της έκδοσης. Η αλλαγή διαγράφει τα έγγραφα, το PIN και τις ρυθμίσεις του πορτοφολιού.</string>
+    <string name="grnetlab_profile_blocked_switch">Ή ανοίξτε ένα προφίλ αυτής της έκδοσης. Δεν διαγράφεται τίποτα.</string>
 
-    <string name="grnetlab_switch_sheet_title">Αλλαγή στο προφίλ «%1$s»;</string>
-    <string name="grnetlab_switch_sheet_message">Η αλλαγή διαγράφει τα έγγραφα αυτού του πορτοφολιού, το PIN και τις ρυθμίσεις του, και μετά ξεκινά ξανά την εφαρμογή με το προφίλ «%1$s». Στη συνέχεια θα ρυθμίσετε ξανά το πορτοφόλι.</string>
-    <string name="grnetlab_switch_sheet_confirm">Διαγραφή και αλλαγή</string>
-    <string name="grnetlab_switch_sheet_cancel">Ακύρωση</string>
-    <string name="grnetlab_switch_pin_biometrics">Επιβεβαιώστε με τα βιομετρικά σας στοιχεία ή με το PIN σας για να αλλάξετε το προφίλ.</string>
-    <string name="grnetlab_switch_pin">Εισαγάγετε το PIN σας για να αλλάξετε το προφίλ.</string>
-    <string name="grnetlab_switch_title">Αλλαγή προφίλ</string>
-    <string name="grnetlab_switch_subtitle">Το πορτοφόλι επαναφέρεται και ξεκινά ξανά με το νέο προφίλ.</string>
-    <string name="grnetlab_switch_refused_not_allowed">Αυτό το προφίλ δεν μπορεί να επιλεγεί.</string>
-    <string name="grnetlab_switch_refused_locked">Το πορτοφόλι είναι κλειδωμένο. Ανοίξτε το με το PIN σας και δοκιμάστε ξανά.</string>
-    <string name="grnetlab_switch_refused_already_running">Ήδη γίνεται αλλαγή σε άλλο προφίλ.</string>
-    <string name="grnetlab_switch_refused_nothing_pending">Δεν υπάρχει αλλαγή προς ολοκλήρωση.</string>
-    <string name="grnetlab_switch_failed_before_reset">Η αλλαγή δεν μπόρεσε να ξεκινήσει. Δεν άλλαξε τίποτα.</string>
-    <string name="grnetlab_switch_failed_reset">Δεν ήταν δυνατή η επαναφορά του πορτοφολιού, οπότε το προφίλ δεν άλλαξε. Μέρος του πορτοφολιού μπορεί να έχει ήδη διαγραφεί. Μπορείτε να κάνετε ξανά την αλλαγή με ασφάλεια.</string>
-    <string name="grnetlab_switch_failed_reset_mark_kept">Δεν ήταν δυνατή η επαναφορά του πορτοφολιού και η αλλαγή εκκρεμεί ακόμη. Το κλείσιμο αυτής της οθόνης κλείνει την εφαρμογή, η οποία θα προσπαθήσει ξανά την επόμενη φορά που θα ανοίξει.</string>
-    <string name="grnetlab_switch_failed_after_reset">Το πορτοφόλι επαναφέρθηκε, αλλά δεν ήταν δυνατή η αποθήκευση του νέου προφίλ. Κλείστε την εφαρμογή και ανοίξτε την ξανά για να ολοκληρωθεί η αλλαγή.</string>
-    <string name="grnetlab_switch_closes_app">Το κλείσιμο αυτής της οθόνης κλείνει την εφαρμογή. Ανοίξτε την ξανά για να συνεχίσετε.</string>
-    <string name="grnetlab_switch_failed_restart">Το νέο προφίλ αποθηκεύτηκε, αλλά η εφαρμογή δεν μπόρεσε να ξεκινήσει ξανά. Κλείστε την εφαρμογή και ανοίξτε την ξανά.</string>
+    <string name="grnetlab_switch_refused">Αυτό το προφίλ δεν μπορεί να επιλεγεί. Κλείστε την εφαρμογή και ανοίξτε την ξανά.</string>
+    <string name="grnetlab_switch_not_saved">Το προφίλ δεν άλλαξε. Δεν διαγράφηκε τίποτα. Κλείστε την εφαρμογή και ανοίξτε την ξανά.</string>
 </resources>

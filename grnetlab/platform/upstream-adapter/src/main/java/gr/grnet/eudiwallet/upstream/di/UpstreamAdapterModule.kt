@@ -21,24 +21,29 @@ import eu.europa.ec.businesslogic.config.ConfigLogic
 import eu.europa.ec.businesslogic.controller.log.LogController
 import eu.europa.ec.businesslogic.di.provideConfigLogic
 import eu.europa.ec.corelogic.config.WalletCoreConfig
+import eu.europa.ec.corelogic.controller.WalletCoreDCAPIRegistrationController
+import eu.europa.ec.corelogic.controller.WalletCoreDocumentsController
 import eu.europa.ec.corelogic.controller.WalletCoreLogController
-import eu.europa.ec.corelogic.controller.WalletCoreResetController
 import eu.europa.ec.corelogic.di.provideWalletCoreConfig
 import eu.europa.ec.corelogic.di.provideWalletCoreLogController
 import eu.europa.ec.corelogic.worker.ReIssuanceWorkManager
 import eu.europa.ec.corelogic.worker.RevocationWorkManager
+import eu.europa.ec.corelogic.worker.WalletWorkScheduler
 import gr.grnet.eudiwallet.keyprotection.adapter.di.keyProtected
 import gr.grnet.eudiwallet.profile.ProfileStorage
 import gr.grnet.eudiwallet.profile.ProfileStore
 import gr.grnet.eudiwallet.profile.ProfileSwitchRule
+import gr.grnet.eudiwallet.profile.WalletPlace
+import gr.grnet.eudiwallet.profile.wallet.WalletFolder
 import gr.grnet.eudiwallet.upstream.config.ProfileConfigLogic
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
 import gr.grnet.eudiwallet.upstream.profileswitch.AndroidAppRestarter
 import gr.grnet.eudiwallet.upstream.profileswitch.AppRestarter
+import gr.grnet.eudiwallet.upstream.profileswitch.BrowserListRefill
+import gr.grnet.eudiwallet.upstream.profileswitch.BrowserListRefillImpl
 import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcher
 import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcherImpl
-import gr.grnet.eudiwallet.upstream.profileswitch.SwitchSteps
 import gr.grnet.eudiwallet.upstream.storage.ProfileStorageImpl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,9 +58,10 @@ import org.koin.dsl.module
  * WalletCoreConfig is upstream's under the active profile, under key protection
  * (keyProtectionAdapterModule); the ConfigLogic is upstream's under the active profile. This
  * build's profiles are one catalogue, which the app's wiring point binds and the store, the switch
- * rules and the screens read. The active profile is read once, when Koin starts; under one this
- * build does not have, upstream's workers do nothing. The profile switcher is one per app, with a
- * scope of its own, and so is the restarter that ends the process for it.
+ * rules and the screens read. The active profile is read once, when Koin starts, and with it where
+ * its wallet is (WalletPlace); under one this build does not have, upstream's workers do nothing.
+ * The profile switcher is one per app, with a scope of its own, and so is the restarter that ends
+ * the process for it.
  */
 val upstreamAdapterModule = module {
     single<ProfileStorage> {
@@ -68,29 +74,38 @@ val upstreamAdapterModule = module {
         }
     }
     single(createdAtStart = true) { get<ProfileStore>().active() }
+    single<WalletPlace> { get<ProfileStore>().placeOf(active = get()) }
     single<AppRestarter> { AndroidAppRestarter(androidContext(), logController = get()) }
     single<ProfileSwitcher> {
         ProfileSwitcherImpl(
             active = get(),
             store = get(),
             rule = ProfileSwitchRule(catalog = get()),
-            sessionController = get(),
-            pinStorageController = get(),
-            steps = SwitchSteps(
-                store = get(),
-                resetController = { get<WalletCoreResetController>() },
-                restarter = get(),
-                logController = get(),
-            ),
+            stopBackgroundWork = { get<WalletWorkScheduler>().stop() },
+            browserList = { get<WalletCoreDCAPIRegistrationController>() },
             restarter = get(),
-            // The app's lifetime: a switch outlives the screen that started it.
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            logController = get(),
+            scope = appScope(),
+        )
+    }
+    single<BrowserListRefill> {
+        BrowserListRefillImpl(
+            store = get(),
+            openWallet = { get<WalletCoreDocumentsController>().getAllStoredDocuments() },
+            browserList = { get<WalletCoreDCAPIRegistrationController>() },
+            logController = get(),
+            scope = appScope(),
         )
     }
     single<WalletCoreConfig> {
         val logController = get<LogController>()
+        val place = get<WalletPlace>()
         keyProtected(
-            ProfileWalletCoreConfig(base = provideWalletCoreConfig(get(), get()), active = get()) { error ->
+            ProfileWalletCoreConfig(
+                base = provideWalletCoreConfig(get(), get()),
+                active = get(),
+                ownFiles = if (place is WalletPlace.Own) get<WalletFolder>().of(place) else null,
+            ) { error ->
                 logController.w { "grnetlab: a CA certificate of the profile is left out: ${error.message}" }
             }
         )
@@ -104,3 +119,6 @@ val upstreamAdapterModule = module {
     upstreamWorkerOnlyUnderAKnownProfile<RevocationWorkManager>()
     upstreamWorkerOnlyUnderAKnownProfile<ReIssuanceWorkManager>()
 }
+
+/** The app's lifetime: what runs in it outlives the screen that started it. */
+private fun appScope() = CoroutineScope(SupervisorJob() + Dispatchers.IO)

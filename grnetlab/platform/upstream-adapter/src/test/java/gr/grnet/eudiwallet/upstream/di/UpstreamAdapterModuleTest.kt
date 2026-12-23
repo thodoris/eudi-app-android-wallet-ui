@@ -20,8 +20,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
-import eu.europa.ec.authenticationlogic.controller.session.SessionController
-import eu.europa.ec.authenticationlogic.controller.storage.PinStorageController
 import eu.europa.ec.businesslogic.config.ConfigLogic
 import eu.europa.ec.businesslogic.controller.log.LogController
 import eu.europa.ec.corelogic.config.WalletCoreConfig
@@ -42,6 +40,9 @@ import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.profile.Profile
 import gr.grnet.eudiwallet.profile.ProfileCatalog
 import gr.grnet.eudiwallet.profile.ProfileId
+import gr.grnet.eudiwallet.profile.WalletPlace
+import gr.grnet.eudiwallet.profile.wallet.WalletFiles
+import gr.grnet.eudiwallet.profile.wallet.WalletFolder
 import gr.grnet.eudiwallet.upstream.config.ProfileConfigLogic
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
@@ -75,6 +76,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import java.io.File
 
 class UpstreamAdapterModuleTest {
     /** A phone without StrongBox: the rule keeps upstream's settings, and no check runs. */
@@ -98,7 +100,7 @@ class UpstreamAdapterModuleTest {
     private val catalog = ProfileCatalog(BuiltInProfiles.ALL, default = BuiltInProfiles.UPSTREAM_DEMO)
 
     private val editor = mock<SharedPreferences.Editor> {
-        on { putString(eq(ProfileStorageImpl.KEY), any()) } doReturn it
+        on { putString(eq(ProfileStorageImpl.HOME_KEY), any()) } doReturn it
         on { commit() } doReturn true
     }
     private val preferences = mock<SharedPreferences> { on { edit() } doReturn editor }
@@ -131,8 +133,6 @@ class UpstreamAdapterModuleTest {
                 factory<RegistrationCheckProvider> { mock() }
                 factory<ResourceProvider> { mock() }
                 factory<RqesSigningLogger> { mock() }
-                single<SessionController> { mock() }
-                single<PinStorageController> { mock() }
                 // This build's profiles, which the app's wiring point binds.
                 single { catalog }
                 // Key protection's bindings that ours reads (keyProtectionAdapterModule); these
@@ -190,7 +190,7 @@ class UpstreamAdapterModuleTest {
         assertEquals(ActiveProfile.Known(other), koin.get<ActiveProfile>())
         // Upstream dev is a profile of this build, but not of the bound catalogue.
         assertEquals(
-            SwitchOutcome.Refused(SwitchOutcome.Refused.Reason.NOT_ALLOWED),
+            SwitchOutcome.Refused,
             koin.get<ProfileSwitcher>().switchTo(BuiltInProfiles.UPSTREAM_DEV.id),
         )
     }
@@ -236,8 +236,24 @@ class UpstreamAdapterModuleTest {
         val koin = start()
 
         assertEquals(ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO), koin.get<ActiveProfile>())
-        verify(editor, times(1)).putString(ProfileStorageImpl.KEY, "upstream-demo")
+        verify(editor, times(1)).putString(ProfileStorageImpl.HOME_KEY, "upstream-demo")
         verify(editor, times(1)).commit()
+    }
+
+    @Test
+    fun `the home profile's wallet is in upstream's files`() {
+        assertEquals(WalletPlace.Upstream, start().get<WalletPlace>())
+    }
+
+    @Test
+    fun `an opened profile's wallet is in files of its own, which wallet-core's configuration gets`() {
+        whenever(preferences.getString(ProfileStorageImpl.OPEN_KEY, null)) doReturn "upstream-dev"
+        val folder = mock<WalletFolder> { on { of(any()) } doReturn WalletFiles(File("d"), File("i"), File("db")) }
+        val koin = start(module { single { folder } })
+
+        assertEquals(WalletPlace.Own(BuiltInProfiles.UPSTREAM_DEV.id), koin.get<WalletPlace>())
+        koin.get<WalletCoreConfig>()
+        verify(folder).of(WalletPlace.Own(BuiltInProfiles.UPSTREAM_DEV.id))
     }
 
     private val revocationWorker = mock<RevocationWorkManager>()
@@ -259,7 +275,7 @@ class UpstreamAdapterModuleTest {
         verify(logController).w(line.capture())
         assertEquals(
             "grnetlab: a write of the profile file failed; the next start tries again: " +
-                "java.lang.IllegalStateException: grnetlab: the profile id upstream-demo was not saved",
+                "java.lang.IllegalStateException: grnetlab: the home profile upstream-demo was not saved",
             line.firstValue(),
         )
     }
