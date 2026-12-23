@@ -16,24 +16,25 @@
 
 package gr.grnet.eudiwallet.setup.ui.setup
 
+import gr.grnet.eudiwallet.setup.FakeSwitchInteractor
 import gr.grnet.eudiwallet.setup.interactor.AboutWalletPartialState
+import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractor
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
-import gr.grnet.eudiwallet.setup.interactor.SwitchRoutePartialState
 import gr.grnet.eudiwallet.setup.ui.setup.model.AboutWalletUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
 import kotlinx.coroutines.CompletableDeferred
 
 /**
  * The setup screen's interactor for its tests: returns [about] when read, after [readGate] if the
- * test sets one; "Check again" waits until the test completes [checked]; the way into a switch
- * fails with [switchFailure] if the test sets one.
+ * test sets one; "Check again" waits until the test completes [checked]; a switch goes
+ * to [switch].
  */
 class FakeSetupInteractor(
     var about: AboutWalletPartialState = AboutWalletPartialState.Success(card()),
-) : SetupInteractor {
+    val switch: FakeSwitchInteractor = FakeSwitchInteractor(),
+) : SetupInteractor, ProfileSwitchInteractor by switch {
     val checked = CompletableDeferred<AboutWalletPartialState>()
     var readGate: CompletableDeferred<Unit>? = null
-    var switchFailure: SwitchRoutePartialState.Failure? = null
     var reads = 0
         private set
     var checks = 0
@@ -51,9 +52,6 @@ class FakeSetupInteractor(
         checks++
         return checked.await()
     }
-
-    override suspend fun getSwitchRoute(profileId: String): SwitchRoutePartialState =
-        switchFailure ?: SwitchRoutePartialState.Success("switch route to $profileId")
 
     companion object {
         val PROFILES = listOf(

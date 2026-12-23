@@ -34,7 +34,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavController
 import eu.europa.ec.uilogic.component.content.ContentErrorConfig
 import eu.europa.ec.uilogic.component.content.ContentScreen
 import eu.europa.ec.uilogic.component.content.ContentTitle
@@ -46,7 +45,6 @@ import eu.europa.ec.uilogic.component.wrap.WrapButton
 import eu.europa.ec.uilogic.component.wrap.WrapCard
 import eu.europa.ec.uilogic.extension.finish
 import gr.grnet.eudiwallet.setup.R
-import gr.grnet.eudiwallet.setup.ui.profileswitch.ProfileSwitchSheet
 import gr.grnet.eudiwallet.setup.ui.setup.ProfileRow
 
 /**
@@ -55,14 +53,12 @@ import gr.grnet.eudiwallet.setup.ui.setup.ProfileRow
  * opens them. Its ways out: close the app, or switch to a profile of this build.
  */
 @Composable
-fun ProfileBlockedScreen(
-    navController: NavController,
-    viewModel: ProfileBlockedViewModel,
-) {
+fun ProfileBlockedScreen(viewModel: ProfileBlockedViewModel) {
     val state: State by viewModel.viewState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     ContentScreen(
+        isLoading = state.isSwitching,
         navigatableAction = ScreenNavigateAction.NONE,
         onBack = { viewModel.setEvent(Event.Close) },
         contentErrorConfig = state.switchError?.let { error ->
@@ -79,19 +75,10 @@ fun ProfileBlockedScreen(
         )
     }
 
-    state.switchTarget?.let { target ->
-        ProfileSwitchSheet(
-            profileName = target.name,
-            onConfirm = { viewModel.setEvent(Event.SwitchConfirmed) },
-            onDismiss = { viewModel.setEvent(Event.SwitchDismissed) },
-        )
-    }
-
     LaunchedEffect(Unit) {
         viewModel.effect.collect { effect ->
             when (effect) {
                 Effect.Navigation.Finish -> context.finish()
-                is Effect.Navigation.SwitchScreen -> navController.navigate(effect.route)
             }
         }
     }

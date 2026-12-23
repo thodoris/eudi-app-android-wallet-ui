@@ -40,59 +40,62 @@ class ProfileStorageImplTest {
     private val storage = ProfileStorageImpl(preferences)
 
     private val writes: Map<String, (ProfileStorageImpl) -> Unit> = mapOf(
-        "write" to { target: ProfileStorageImpl -> target.write("upstream-demo") },
-        "writePendingSwitch" to { target: ProfileStorageImpl -> target.writePendingSwitch("upstream-dev") },
-        "completeSwitch" to { target: ProfileStorageImpl -> target.completeSwitch("upstream-dev") },
-        "clearPendingSwitch" to { target: ProfileStorageImpl -> target.clearPendingSwitch() },
+        "writeHome" to { target: ProfileStorageImpl -> target.writeHome("upstream-demo") },
+        "open" to { target: ProfileStorageImpl -> target.open("upstream-dev") },
+        "clearUnfinishedSwitch" to { target: ProfileStorageImpl -> target.clearUnfinishedSwitch() },
     )
 
     @Test
-    fun `an empty file has no id and no pending switch`() {
-        assertNull(storage.read())
-        assertNull(storage.readPendingSwitch())
-    }
-
-    @Test
-    fun `the id and the pending mark read back, each from its own key, through a new instance`() {
-        storage.write("upstream-demo")
-        storage.writePendingSwitch("upstream-dev")
-
-        val again = ProfileStorageImpl(preferences)
-        assertEquals("upstream-demo", again.read())
-        assertEquals("upstream-dev", again.readPendingSwitch())
+    fun `an empty file has no profile and no unfinished switch`() {
+        assertNull(storage.readHome())
+        assertNull(storage.readOpen())
+        assertNull(storage.readUnfinishedSwitch())
     }
 
     /** Phones already hold a file with these names: changing one would lose their profile. */
     @Test
-    fun `the file and the keys keep their names`() {
-        storage.write("upstream-demo")
-        storage.writePendingSwitch("upstream-dev")
+    fun `the file and the keys keep their names, and read back through a new instance`() {
+        storage.writeHome("upstream-demo")
+        storage.open("upstream-dev")
 
         val stored = RuntimeEnvironment.getApplication()
             .getSharedPreferences("grnetlab_profile", Context.MODE_PRIVATE)
-        assertEquals(mapOf("active_profile" to "upstream-demo", "pending_switch" to "upstream-dev"), stored.all)
+        assertEquals(mapOf("active_profile" to "upstream-demo", "open_profile" to "upstream-dev"), stored.all)
+        val again = ProfileStorageImpl(preferences)
+        assertEquals("upstream-demo", again.readHome())
+        assertEquals("upstream-dev", again.readOpen())
     }
 
     @Test
-    fun `clearing the mark leaves the id`() {
-        storage.write("upstream-demo")
-        storage.writePendingSwitch("upstream-dev")
+    fun `an earlier build's file gives the home profile and its unfinished switch`() {
+        preferences.edit().putString("active_profile", "upstream-demo").putString("pending_switch", "we-build").commit()
 
-        storage.clearPendingSwitch()
-
-        assertNull(storage.readPendingSwitch())
-        assertEquals("upstream-demo", storage.read())
+        assertEquals("upstream-demo", storage.readHome())
+        assertNull(storage.readOpen())
+        assertEquals("we-build", storage.readUnfinishedSwitch())
     }
 
     @Test
-    fun `completing a switch saves the id and removes the mark`() {
-        storage.write("upstream-demo")
-        storage.writePendingSwitch("upstream-dev")
+    fun `opening a profile leaves home and removes an unfinished switch`() {
+        storage.writeHome("upstream-demo")
+        preferences.edit().putString("pending_switch", "we-build").commit()
 
-        storage.completeSwitch("upstream-dev")
+        storage.open("we-build")
 
-        assertEquals("upstream-dev", storage.read())
-        assertNull(storage.readPendingSwitch())
+        assertEquals("upstream-demo", storage.readHome())
+        assertNull(storage.readUnfinishedSwitch())
+    }
+
+    @Test
+    fun `forgetting an unfinished switch leaves the profiles`() {
+        storage.writeHome("upstream-demo")
+        storage.open("upstream-dev")
+        preferences.edit().putString("pending_switch", "we-build").commit()
+
+        storage.clearUnfinishedSwitch()
+
+        assertNull(storage.readUnfinishedSwitch())
+        assertEquals("upstream-demo" to "upstream-dev", storage.readHome() to storage.readOpen())
     }
 
     @Test
