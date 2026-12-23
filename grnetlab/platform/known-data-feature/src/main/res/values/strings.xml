@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (c) 2026 GRNET
+  ~
+  ~ Licensed under the EUPL, Version 1.2 or - as soon they will be approved by the European
+  ~ Commission - subsequent versions of the EUPL (the "Licence"); You may not use this work
+  ~ except in compliance with the Licence.
+  ~
+  ~ You may obtain a copy of the Licence at:
+  ~ https://joinup.ec.europa.eu/software/page/eupl
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software distributed under
+  ~ the Licence is distributed on an "AS IS" basis, WITHOUT WARRANTIES OR CONDITIONS OF
+  ~ ANY KIND, either express or implied. See the Licence for the specific language
+  ~ governing permissions and limitations under the Licence.
+  -->
+
+<!-- The texts of "What they know about me". Every name starts with grnetlab_, as in setup-feature. -->
+<resources>
+    <string name="grnetlab_known_data_title">What they know about me</string>
+    <string name="grnetlab_known_data_tool">Which organisations received your data, and what they received</string>
+    <string name="grnetlab_known_data_empty">The history shows no shared data.</string>
+    <string name="grnetlab_known_data_note">Read from the history of the open profile, on this phone only. The history keeps which data you shared, not what it said. It also counts sharings that may not have finished. An entry you delete there no longer counts here, but the organisation may still have the data.</string>
+
+    <string name="grnetlab_known_data_unknown">Unknown organisation</string>
+    <string name="grnetlab_known_data_not_verified">Name not verified</string>
+    <string name="grnetlab_known_data_identity_certificate">The name comes from the certificate the organisation identified itself with, which the wallet trusted. The wallet has not confirmed its registration.</string>
+    <string name="grnetlab_known_data_identity_unverified">The wallet did not verify the registration this name comes from. The name may not be the organisation\'s own, and more than one organisation may have used it.</string>
+    <string name="grnetlab_known_data_identity_unknown">The wallet could not tell who asked. More than one organisation may be counted here.</string>
+    <plurals name="grnetlab_known_data_times">
+        <item quantity="one">Shared once, on %2$s</item>
+        <item quantity="other">Shared %1$d times, last on %2$s</item>
+    </plurals>
+    <string name="grnetlab_known_data_received">Data from: %1$s</string>
+    <string name="grnetlab_known_data_recognition">Could it recognise you again?</string>
+    <string name="grnetlab_known_data_recognition_yes">Yes. It received something that belongs to you alone, such as a personal or document number, your e-mail, phone number, photo or signature, or your family name together with your date of birth.</string>
+    <string name="grnetlab_known_data_recognition_possibly">Possibly. What it received may not be enough on its own, but a document can carry the same technical marks each time you show it.</string>
+    <string name="grnetlab_known_data_purposes">Why it asked</string>
+    <string name="grnetlab_known_data_sharings">When you shared</string>
+    <string name="grnetlab_known_data_sharing_open">Details</string>
+
+    <string name="grnetlab_known_data_document_pid">Digital ID (PID)</string>
+    <string name="grnetlab_known_data_document_licence">Driving licence</string>
+
+    <string name="grnetlab_known_data_family_name">Family name</string>
+    <string name="grnetlab_known_data_given_name">Given name</string>
+    <string name="grnetlab_known_data_birth_date">Date of birth</string>
+    <string name="grnetlab_known_data_birth_place">Place of birth</string>
+    <string name="grnetlab_known_data_birth_city">City of birth</string>
+    <string name="grnetlab_known_data_birth_region">Region of birth</string>
+    <string name="grnetlab_known_data_birth_country">Country of birth</string>
+    <string name="grnetlab_known_data_birth_year">Year of birth</string>
+    <string name="grnetlab_known_data_family_name_birth">Family name at birth</string>
+    <string name="grnetlab_known_data_given_name_birth">Given name at birth</string>
+    <string name="grnetlab_known_data_nationality">Nationality</string>
+    <string name="grnetlab_known_data_sex">Sex</string>
+    <string name="grnetlab_known_data_age">Age</string>
+    <string name="grnetlab_known_data_age_over">Whether you are %1$s or older</string>
+    <string name="grnetlab_known_data_address">Address</string>
+    <string name="grnetlab_known_data_address_street">Street</string>
+    <string name="grnetlab_known_data_address_house_number">House number</string>
+    <string name="grnetlab_known_data_address_postal_code">Postal code</string>
+    <string name="grnetlab_known_data_address_city">City of residence</string>
+    <string name="grnetlab_known_data_address_region">Region of residence</string>
+    <string name="grnetlab_known_data_address_country">Country of residence</string>
+    <string name="grnetlab_known_data_email">E-mail address</string>
+    <string name="grnetlab_known_data_phone">Phone number</string>
+    <string name="grnetlab_known_data_photo">Photo</string>
+    <string name="grnetlab_known_data_personal_number">Personal number</string>
+    <string name="grnetlab_known_data_document_number">Document number</string>
+    <string name="grnetlab_known_data_issue_date">Date of issue</string>
+    <string name="grnetlab_known_data_expiry_date">Date of expiry</string>
+    <string name="grnetlab_known_data_issuing_authority">Issuing authority</string>
+    <string name="grnetlab_known_data_issuing_country">Issuing country</string>
+    <string name="grnetlab_known_data_driving_categories">Vehicle categories</string>
+    <string name="grnetlab_known_data_document_itself">The document itself</string>
+    <string name="grnetlab_known_data_administrative_number">Administrative number</string>
+    <string name="grnetlab_known_data_issuing_region">Issuing region</string>
+    <string name="grnetlab_known_data_country_sign">Country sign</string>
+    <string name="grnetlab_known_data_signature">Signature</string>
+    <string name="grnetlab_known_data_photo_date">Date of the photo</string>
+    <string name="grnetlab_known_data_height">Height</string>
+    <string name="grnetlab_known_data_weight">Weight</string>
+    <string name="grnetlab_known_data_eye_colour">Eye colour</string>
+    <string name="grnetlab_known_data_hair_colour">Hair colour</string>
+    <string name="grnetlab_known_data_family_name_national">Family name in national characters</string>
+    <string name="grnetlab_known_data_given_name_national">Given name in national characters</string>
+</resources>
