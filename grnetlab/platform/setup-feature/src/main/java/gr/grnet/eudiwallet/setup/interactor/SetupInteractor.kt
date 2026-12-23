@@ -28,6 +28,8 @@ import gr.grnet.eudiwallet.profile.Profile
 import gr.grnet.eudiwallet.setup.R
 import gr.grnet.eudiwallet.setup.ui.setup.model.AboutWalletUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
+import gr.grnet.eudiwallet.setup.ui.setup.model.SetupTool
+import gr.grnet.eudiwallet.setup.ui.setup.model.SetupTools
 import gr.grnet.eudiwallet.setup.ui.setup.model.toUi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -44,6 +46,9 @@ interface SetupInteractor : ProfileSwitchInteractor {
     /** The profiles of this build, in their order, the active one marked. */
     fun getProfiles(): List<ProfileUi>
 
+    /** The tools of this build, in their order. */
+    fun getTools(): List<SetupTool>
+
     /** The card "About this wallet", read from the configuration the wallet uses. */
     suspend fun getAboutWallet(): AboutWalletPartialState
 
@@ -55,7 +60,7 @@ interface SetupInteractor : ProfileSwitchInteractor {
 }
 
 /**
- * [profiles]: the profiles compiled into the app; [active]: the one this process runs with;
+ * [profiles] and [tools]: those compiled into the app; [active]: the one this process runs with;
  * [walletCoreConfig]: our one binding (key protection around the profile around upstream's), so
  * the card shows what the wallet uses. Reads the check's record off the main thread. A card that
  * cannot be read goes to [logController] with its stack trace (upstream's LogController.e(Throwable)
@@ -64,6 +69,7 @@ interface SetupInteractor : ProfileSwitchInteractor {
 class SetupInteractorImpl(
     private val active: ActiveProfile,
     private val profiles: List<Profile>,
+    private val tools: SetupTools,
     private val walletCoreConfig: WalletCoreConfig,
     private val strongBoxCheck: StrongBoxCheck,
     private val resourceProvider: ResourceProvider,
@@ -72,6 +78,8 @@ class SetupInteractorImpl(
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : SetupInteractor, ProfileSwitchInteractor by switch {
     override fun getProfiles(): List<ProfileUi> = profiles.toUi(active)
+
+    override fun getTools(): List<SetupTool> = tools.all
 
     override suspend fun getAboutWallet(): AboutWalletPartialState = withContext(dispatcher) {
         runCatching { readAboutWallet() }.fold(

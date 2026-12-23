@@ -17,11 +17,13 @@
 package gr.grnet.eudiwallet.setup.ui.setup
 
 import gr.grnet.eudiwallet.setup.FakeSwitchInteractor
+import gr.grnet.eudiwallet.setup.R
 import gr.grnet.eudiwallet.setup.interactor.AboutWalletPartialState
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractor
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
 import gr.grnet.eudiwallet.setup.ui.setup.model.AboutWalletUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
+import gr.grnet.eudiwallet.setup.ui.setup.model.SetupTool
 import kotlinx.coroutines.CompletableDeferred
 
 /**
@@ -33,6 +35,7 @@ class FakeSetupInteractor(
     var about: AboutWalletPartialState = AboutWalletPartialState.Success(card()),
     val switch: FakeSwitchInteractor = FakeSwitchInteractor(),
 ) : SetupInteractor, ProfileSwitchInteractor by switch {
+    var toolList: List<SetupTool> = listOf(TOOL)
     val checked = CompletableDeferred<AboutWalletPartialState>()
     var readGate: CompletableDeferred<Unit>? = null
     var reads = 0
@@ -41,6 +44,8 @@ class FakeSetupInteractor(
         private set
 
     override fun getProfiles(): List<ProfileUi> = PROFILES
+
+    override fun getTools(): List<SetupTool> = toolList
 
     override suspend fun getAboutWallet(): AboutWalletPartialState {
         reads++
@@ -57,6 +62,13 @@ class FakeSetupInteractor(
         val PROFILES = listOf(
             ProfileUi(id = "first", name = "First", isActive = true),
             ProfileUi(id = "second", name = "Second", isActive = false),
+        )
+
+        /** Any texts of this module's will do that the screen does not show itself. */
+        val TOOL = SetupTool(
+            title = R.string.grnetlab_profile_blocked_title,
+            text = R.string.grnetlab_profile_blocked_switch,
+            route = "TOOL_ROUTE",
         )
 
         fun card(newKeys: String = "StrongBox", canCheckKeysAgain: Boolean = true) = AboutWalletUi(

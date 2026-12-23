@@ -29,8 +29,10 @@ import gr.grnet.eudiwallet.profile.Profile
 import gr.grnet.eudiwallet.profile.ProfileId
 import gr.grnet.eudiwallet.setup.FakeSwitchInteractor
 import gr.grnet.eudiwallet.setup.R
+import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.TOOL
 import gr.grnet.eudiwallet.setup.ui.setup.model.AboutWalletUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
+import gr.grnet.eudiwallet.setup.ui.setup.model.SetupTools
 import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -98,6 +100,11 @@ class SetupInteractorImplTest {
             ),
             interactor.getProfiles(),
         )
+    }
+
+    @Test
+    fun `the tools are the app's`() {
+        assertEquals(listOf(TOOL), interactor().getTools())
     }
 
     @Test
@@ -188,6 +195,7 @@ class SetupInteractorImplTest {
     ) = SetupInteractorImpl(
         active = active,
         profiles = listOf(first, second),
+        tools = SetupTools(listOf(TOOL)),
         walletCoreConfig = config,
         strongBoxCheck = check,
         resourceProvider = resources,

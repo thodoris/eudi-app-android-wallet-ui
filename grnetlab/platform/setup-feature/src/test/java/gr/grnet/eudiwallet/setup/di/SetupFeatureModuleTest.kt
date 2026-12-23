@@ -51,6 +51,8 @@ import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
 import gr.grnet.eudiwallet.setup.interactor.VariantSettingsInteractor
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
+import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.TOOL
+import gr.grnet.eudiwallet.setup.ui.setup.model.SetupTools
 import gr.grnet.eudiwallet.upstream.profileswitch.BrowserListRefill
 import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcher
 import org.junit.After
@@ -83,6 +85,7 @@ class SetupFeatureModuleTest {
                 single<StrongBoxCheck> { mock() }
                 single<ActiveProfile> { ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO) }
                 single { catalog }
+                single { SetupTools(listOf(TOOL)) }
                 single<ProfileSwitcher> { FakeProfileSwitcher() }
                 single<BrowserListRefill> { mock() }
                 single<WalletCoreConfig> { mock() }
@@ -144,6 +147,11 @@ class SetupFeatureModuleTest {
 
         assertEquals(listOf("Upstream demo", "Lab test"), profiles.map { it.name })
         assertEquals(listOf(BuiltInProfiles.UPSTREAM_DEMO.name), profiles.filter { it.isActive }.map { it.name })
+    }
+
+    @Test
+    fun `the setup screen lists the app's tools`() {
+        assertEquals(listOf(TOOL), app.koin.get<SetupInteractor>().getTools())
     }
 
     @Test
