@@ -111,7 +111,7 @@ ours = "our wallet configuration wraps it by delegation (key protection around t
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/di/LogicCoreModule.kt"
-ours = "we call provideWalletCoreConfig and provideWalletCoreLogController and replace both bindings, and the two workerOf bindings (ADR-0007); key protection and our trust settings rely on provideEudiWallet reading config once per wallet build, and on the documents controller being a factory (DPoP keys follow a new check result at the next issuance); the profile switch makes its reset controller"
+ours = "we call provideWalletCoreConfig and provideWalletCoreLogController and replace both bindings, and the two workerOf bindings (ADR-0007); key protection and our trust settings rely on provideEudiWallet reading config once per wallet build, and on the documents controller being a factory (DPoP keys follow a new check result at the next issuance); we call provideWalletCoreResetController and replace its binding (ADR-0012)"
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/controller/WalletCoreLogController.kt"
@@ -139,11 +139,23 @@ ours = "the 'Upstream dev' profile copies the signing service endpoint"
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/controller/WalletCoreResetController.kt"
-ours = "the profile switch runs upstream's reset"
+ours = "our reset deletes the closed profiles' wallets and then runs upstream's (ADR-0012); it keeps the database key, which all profiles share"
+
+[[watch]]
+path = "core-logic/src/main/java/eu/europa/ec/corelogic/controller/WalletCoreDCAPIRegistrationController.kt"
+ours = "a profile switch empties the list Android offers to websites, and the next start fills it (ADR-0012)"
+
+[[watch]]
+path = "storage-logic/src/main/java/eu/europa/ec/storagelogic/di/LogicStorageModule.kt"
+ours = "we call provideAppDatabase with a context that gives the open profile's file, and replace its binding (ADR-0012)"
+
+[[watch]]
+path = "storage-logic/src/main/java/eu/europa/ec/storagelogic/service/DatabaseService.kt"
+ours = "DATABASE_NAME names every profile's database (ADR-0012)"
 
 [[watch]]
 path = "business-logic/src/main/java/eu/europa/ec/businesslogic/config/ConfigLogic.kt"
-ours = "ProfileConfigLogic wraps it by delegation; a new setting passes through with its demo value"
+ours = "ProfileConfigLogic wraps it by delegation; a new setting passes through with its demo value; forcePidActivation must stay off, or an empty profile could not reach Settings to switch back (ADR-0012)"
 
 [[watch]]
 path = "ui-logic/src/main/java/eu/europa/ec/uilogic/config/ConfigUILogic.kt"
@@ -151,7 +163,7 @@ ours = "our wrapper of ConfigUILogicImpl implements it"
 
 [[watch]]
 path = "ui-logic/src/main/java/eu/europa/ec/uilogic/config/ConfigUILogicImpl.kt"
-ours = "VariantConfigUILogic adds our screens to its lists: the blocking screen and the switch step to loginScreens, the switch step to protectedFlowScreens"
+ours = "VariantConfigUILogic adds the blocking screen to its loginScreens"
 
 [[watch]]
 path = "assembly-logic/src/main/AndroidManifest.xml"
@@ -194,36 +206,12 @@ path = "startup-feature/src/main/java/eu/europa/ec/startupfeature/ui/splash/Spla
 ours = "it asks the interactor for the route after the splash; the start gate's wait sits in that call"
 
 [[watch]]
-path = "common-feature/src/main/java/eu/europa/ec/commonfeature/config/BiometricUiConfig.kt"
-ours = "the profile switch opens upstream's PIN screen with this configuration"
-
-[[watch]]
-path = "common-feature/src/main/java/eu/europa/ec/commonfeature/ui/biometric/BiometricViewModel.kt"
-ours = "the profile switch relies on how the PIN screen navigates on success and pre-authorises a locked start"
-
-[[watch]]
 path = "ui-logic/src/main/java/eu/europa/ec/uilogic/navigation/RouterContract.kt"
 ours = "our routes are Screen objects with the GRNETLAB_ prefix"
 
 [[watch]]
-path = "ui-logic/src/main/java/eu/europa/ec/uilogic/serializer/kserializer/ScreenSerializer.kt"
-ours = "a navigation config carries our Screen objects by name and parameters"
-
-[[watch]]
-path = "ui-logic/src/main/java/eu/europa/ec/uilogic/config/ConfigNavigation.kt"
-ours = "the profile switch's navigation after the PIN screen"
-
-[[watch]]
 path = "ui-logic/src/main/java/eu/europa/ec/uilogic/navigation/RouterHost.kt"
-ours = "the lock checks that read loginScreens and protectedFlowScreens, which our ConfigUILogic wrapper extends"
-
-[[watch]]
-path = "ui-logic/src/main/java/eu/europa/ec/uilogic/navigation/helper/NavigationRouteHelper.kt"
-ours = "our routes and their arguments are built with its helpers"
-
-[[watch]]
-path = "authentication-logic/src/main/java/eu/europa/ec/authenticationlogic/controller/session/SessionController.kt"
-ours = "the profile switch step starts inside runIfUnlocked, as upstream's reset checks the session"
+ours = "the lock checks that read loginScreens, which our ConfigUILogic wrapper extends"
 
 [[watch]]
 path = "business-logic/src/main/java/eu/europa/ec/businesslogic/di/LogicBusinessModule.kt"
@@ -235,7 +223,11 @@ ours = "on a first start it builds the wallet right after the splash: why the st
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/worker/WalletWorkScheduler.kt"
-ours = "it schedules upstream's periodic work under every profile; under an unknown one our worker bindings make it do nothing (ADR-0007)"
+ours = "it schedules upstream's periodic work under every profile; under an unknown one our worker bindings make it do nothing (ADR-0007); a profile switch calls its stop() before the restart (ADR-0012)"
+
+[[watch]]
+path = "business-logic/src/main/java/eu/europa/ec/businesslogic/controller/storage/PrefsController.kt"
+ours = "all profiles share these preferences, the database key and the PIN among them; a new one that belongs to one wallet would mix profiles (ADR-0012)"
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/controller/WalletCoreDocumentsController.kt"
@@ -279,7 +271,7 @@ ours = "our Koin module replaces its ConfigUILogic binding, calling provideConfi
 
 [[watch]]
 path = "ui-logic/src/main/java/eu/europa/ec/uilogic/component/content/ContentScreen.kt"
-ours = "it shows an error instead of the content; the setup screen's effect collector relies on it"
+ours = "it shows an error instead of the content; the setup screen's effect collector relies on it, and the setup and blocking screens show a failed switch with it"
 
 [[watch]]
 path = "ui-logic/src/main/java/eu/europa/ec/uilogic/component/AppIcons.kt"
@@ -298,10 +290,6 @@ path = "dashboard-feature/src/main/java/eu/europa/ec/dashboardfeature/interactor
 ours = "H5: VariantSettingsInteractor wraps it and adds our entry to its item list"
 
 [[watch]]
-path = "authentication-logic/src/main/java/eu/europa/ec/authenticationlogic/controller/storage/PinStorageController.kt"
-ours = "the profile switch asks hasPin"
-
-[[watch]]
 path = "assembly-logic/src/main/java/eu/europa/ec/assemblylogic/Application.kt"
 ours = "it sets up the signing library once, after Koin: ProfileConfigLogic relies on it"
 
@@ -311,12 +299,12 @@ ours = "the launcher icons our art replaces by name (ADR-0009)"
 
 [[watch]]
 path = "resources-logic/src/main/res/drawable/ic_logo_icon.xml"
-ours = "the header logo our art replaces by name (ADR-0009)"
-
-[[watch]]
-path = "resources-logic/src/main/res/drawable/ic_logo_icon_and_text.xml"
 ours = "the splash logo our art replaces by name (ADR-0009)"
 
 [[watch]]
+path = "resources-logic/src/main/res/drawable/ic_logo_icon_and_text.xml"
+ours = "the header logo our art replaces by name (ADR-0009)"
+
+[[watch]]
 path = "gradle/libs.versions.toml"
-ours = "wallet-core's version: our trust settings rely on the order in which wallet-core 1.0.0 looks for a trust source, and RecordedTrust (the trust adapter's tests) repeats how it decides; read both again (ADR-0010)"
+ours = "wallet-core's version: our trust settings rely on the order in which wallet-core 1.0.0 looks for a trust source, and RecordedTrust (the trust adapter's tests) repeats how it decides; read both again (ADR-0010). WalletFolder repeats the names of its documents and issuance files (ADR-0012)"
