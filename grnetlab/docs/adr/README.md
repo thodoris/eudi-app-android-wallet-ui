@@ -15,7 +15,8 @@ that keeps the decision (a budget set, a consequence seen in practice) is a date
 | [0005](0005-wallet-core-errors-logged-with-causes.md) | Wallet Core's errors are logged with their causes | accepted |
 | [0006](0006-key-protection.md) | Keys go to the TEE when the phone's StrongBox fails a check | accepted |
 | [0007](0007-unknown-profile-stops-the-wallet.md) | A stored profile this build does not have stops the wallet | accepted |
-| [0008](0008-profile-switch.md) | A profile switch resets the wallet with upstream's reset and restarts the app | accepted |
+| [0008](0008-profile-switch.md) | A profile switch resets the wallet with upstream's reset and restarts the app | profiles as data and the restart: accepted; the switch: superseded by 0012 |
 | [0009](0009-our-identity.md) | Our identity: art replaced by name, Greek for our screens, upstream's Trust Mark kept | accepted; "upstream's screens stay English" superseded by 0011 |
 | [0010](0010-a-profile-states-its-whole-trust.md) | A profile that changes trust states all of it, as our own types | accepted |
 | [0011](0011-greek-for-upstreams-screens.md) | Greek for upstream's screens, from our flavour | accepted |
+| [0012](0012-a-wallet-for-each-profile.md) | Each profile keeps its own wallet on the phone, and a switch deletes nothing | accepted |
