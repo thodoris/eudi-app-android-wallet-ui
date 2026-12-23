@@ -1,6 +1,8 @@
 # 0008. A profile switch resets the wallet with upstream's reset and restarts the app
 
-- Status: accepted; updated 2026-12-16 and 2026-12-23 (at the end)
+- Status: accepted for the profiles as data, their catalogue and the restart (updated 2026-12-16);
+  the switch itself (reset, mark, sheet, PIN, switch step) is superseded by
+  [0012](0012-a-wallet-for-each-profile.md)
 - Date: 2026-12-13
 
 ## Context
