@@ -16,94 +16,111 @@
 
 package gr.grnet.eudiwallet.upstream.storage
 
+import android.content.Context
 import android.content.SharedPreferences
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
-import org.mockito.kotlin.any
+import org.junit.runner.RunWith
+import org.mockito.Mockito.RETURNS_SELF
 import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
-import org.mockito.kotlin.whenever
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
+/** What is stored, on a real preferences file; that it reaches the disk before a write returns, on a mock. */
+@RunWith(RobolectricTestRunner::class)
 class ProfileStorageImplTest {
-    private val editor = mock<SharedPreferences.Editor>()
-    private val preferences = mock<SharedPreferences> { on { edit() } doReturn editor }
+    private val preferences: SharedPreferences = RuntimeEnvironment.getApplication()
+        .getSharedPreferences(ProfileStorageImpl.FILE, Context.MODE_PRIVATE)
+    private val storage = ProfileStorageImpl(preferences)
+
+    private val writes: Map<String, (ProfileStorageImpl) -> Unit> = mapOf(
+        "write" to { target: ProfileStorageImpl -> target.write("upstream-demo") },
+        "writePendingSwitch" to { target: ProfileStorageImpl -> target.writePendingSwitch("upstream-dev") },
+        "completeSwitch" to { target: ProfileStorageImpl -> target.completeSwitch("upstream-dev") },
+        "clearPendingSwitch" to { target: ProfileStorageImpl -> target.clearPendingSwitch() },
+    )
 
     @Test
-    fun `read gives the stored id`() {
-        whenever(preferences.getString(ProfileStorageImpl.KEY, null)).thenReturn("upstream-demo")
-
-        assertEquals("upstream-demo", ProfileStorageImpl(preferences).read())
+    fun `an empty file has no id and no pending switch`() {
+        assertNull(storage.read())
+        assertNull(storage.readPendingSwitch())
     }
 
     @Test
-    fun `write commits the id before it returns`() {
-        whenever(editor.putString(ProfileStorageImpl.KEY, "upstream-demo")).thenReturn(editor)
-        whenever(editor.commit()).thenReturn(true)
-
-        ProfileStorageImpl(preferences).write("upstream-demo")
-
-        verify(editor).putString(ProfileStorageImpl.KEY, "upstream-demo")
-        verify(editor).commit()
-        verify(editor, never()).apply()
-    }
-
-    @Test
-    fun `the pending mark is read, written and cleared in its own key, each committed`() {
-        whenever(preferences.getString(ProfileStorageImpl.PENDING_KEY, null)).thenReturn("upstream-dev")
-        whenever(editor.putString(ProfileStorageImpl.PENDING_KEY, "upstream-dev")).thenReturn(editor)
-        whenever(editor.remove(ProfileStorageImpl.PENDING_KEY)).thenReturn(editor)
-        whenever(editor.commit()).thenReturn(true)
-        val storage = ProfileStorageImpl(preferences)
-
-        assertEquals("upstream-dev", storage.readPendingSwitch())
+    fun `the id and the pending mark read back, each from its own key, through a new instance`() {
+        storage.write("upstream-demo")
         storage.writePendingSwitch("upstream-dev")
+
+        val again = ProfileStorageImpl(preferences)
+        assertEquals("upstream-demo", again.read())
+        assertEquals("upstream-dev", again.readPendingSwitch())
+    }
+
+    /** Phones already hold a file with these names: changing one would lose their profile. */
+    @Test
+    fun `the file and the keys keep their names`() {
+        storage.write("upstream-demo")
+        storage.writePendingSwitch("upstream-dev")
+
+        val stored = RuntimeEnvironment.getApplication()
+            .getSharedPreferences("grnetlab_profile", Context.MODE_PRIVATE)
+        assertEquals(mapOf("active_profile" to "upstream-demo", "pending_switch" to "upstream-dev"), stored.all)
+    }
+
+    @Test
+    fun `clearing the mark leaves the id`() {
+        storage.write("upstream-demo")
+        storage.writePendingSwitch("upstream-dev")
+
         storage.clearPendingSwitch()
 
-        verify(editor).putString(ProfileStorageImpl.PENDING_KEY, "upstream-dev")
-        verify(editor).remove(ProfileStorageImpl.PENDING_KEY)
-        verify(editor, times(2)).commit()
-        verify(editor, never()).apply()
+        assertNull(storage.readPendingSwitch())
+        assertEquals("upstream-demo", storage.read())
     }
 
     @Test
-    fun `completing a switch saves the id and removes the mark in one commit`() {
-        whenever(editor.putString(ProfileStorageImpl.KEY, "upstream-dev")).thenReturn(editor)
-        whenever(editor.remove(ProfileStorageImpl.PENDING_KEY)).thenReturn(editor)
-        whenever(editor.commit()).thenReturn(true)
+    fun `completing a switch saves the id and removes the mark`() {
+        storage.write("upstream-demo")
+        storage.writePendingSwitch("upstream-dev")
 
-        ProfileStorageImpl(preferences).completeSwitch("upstream-dev")
+        storage.completeSwitch("upstream-dev")
 
-        val order = inOrder(editor)
-        order.verify(editor).putString(ProfileStorageImpl.KEY, "upstream-dev")
-        order.verify(editor).remove(ProfileStorageImpl.PENDING_KEY)
-        order.verify(editor).commit()
-        verify(preferences, times(1)).edit()
+        assertEquals("upstream-dev", storage.read())
+        assertNull(storage.readPendingSwitch())
     }
 
     @Test
-    fun `a mark or a completed switch that does not reach the disk fails`() {
-        whenever(editor.putString(any(), any())).thenReturn(editor)
-        whenever(editor.remove(any())).thenReturn(editor)
-        whenever(editor.commit()).thenReturn(false)
-        val storage = ProfileStorageImpl(preferences)
+    fun `every write is one commit, never apply`() {
+        writes.forEach { (name, write) ->
+            val editor = editor(reachesDisk = true)
+            val file = file(editor)
 
-        assertThrows(IllegalStateException::class.java) { storage.writePendingSwitch("upstream-dev") }
-        assertThrows(IllegalStateException::class.java) { storage.completeSwitch("upstream-dev") }
-        assertThrows(IllegalStateException::class.java) { storage.clearPendingSwitch() }
-    }
+            write(ProfileStorageImpl(file))
 
-    @Test
-    fun `a write that does not reach the disk fails`() {
-        whenever(editor.putString(ProfileStorageImpl.KEY, "upstream-demo")).thenReturn(editor)
-        whenever(editor.commit()).thenReturn(false)
-
-        assertThrows(IllegalStateException::class.java) {
-            ProfileStorageImpl(preferences).write("upstream-demo")
+            verify(file, times(1).description(name)).edit()
+            verify(editor, times(1).description(name)).commit()
+            verify(editor, never().description(name)).apply()
         }
     }
+
+    @Test
+    fun `every write that does not reach the disk fails`() {
+        writes.forEach { (name, write) ->
+            val file = file(editor(reachesDisk = false))
+
+            assertThrows(name, IllegalStateException::class.java) { write(ProfileStorageImpl(file)) }
+        }
+    }
+
+    private fun editor(reachesDisk: Boolean) = mock<SharedPreferences.Editor>(defaultAnswer = RETURNS_SELF) {
+        on { commit() } doReturn reachesDisk
+    }
+
+    private fun file(editor: SharedPreferences.Editor) = mock<SharedPreferences> { on { edit() } doReturn editor }
 }

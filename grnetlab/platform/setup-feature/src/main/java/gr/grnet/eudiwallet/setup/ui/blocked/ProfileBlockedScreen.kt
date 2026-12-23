@@ -18,6 +18,7 @@ package gr.grnet.eudiwallet.setup.ui.blocked
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import eu.europa.ec.uilogic.component.content.ContentErrorConfig
 import eu.europa.ec.uilogic.component.content.ContentScreen
 import eu.europa.ec.uilogic.component.content.ContentTitle
 import eu.europa.ec.uilogic.component.content.ScreenNavigateAction
@@ -63,38 +65,18 @@ fun ProfileBlockedScreen(
     ContentScreen(
         navigatableAction = ScreenNavigateAction.NONE,
         onBack = { viewModel.setEvent(Event.Close) },
+        contentErrorConfig = state.switchError?.let { error ->
+            ContentErrorConfig(
+                errorSubTitle = error,
+                onCancel = { viewModel.setEvent(Event.SwitchErrorClosed) },
+            )
+        },
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(SPACING_MEDIUM.dp),
-        ) {
-            ContentTitle(
-                modifier = Modifier.fillMaxWidth(),
-                title = stringResource(R.string.grnetlab_profile_blocked_title),
-                subtitle = stringResource(R.string.grnetlab_profile_blocked_text, state.storedProfileId),
-            )
-            WrapButton(
-                modifier = Modifier.fillMaxWidth(),
-                buttonConfig = ButtonConfig(
-                    type = ButtonType.PRIMARY,
-                    onClick = { viewModel.setEvent(Event.Close) },
-                ),
-            ) {
-                Text(text = stringResource(R.string.grnetlab_profile_blocked_close))
-            }
-            Text(
-                text = stringResource(R.string.grnetlab_profile_blocked_switch),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            WrapCard(modifier = Modifier.fillMaxWidth()) {
-                state.profiles.forEach { profile ->
-                    ProfileRow(profile, onSelect = { viewModel.setEvent(Event.ProfileSelected(profile)) })
-                }
-            }
-        }
+        Content(
+            state = state,
+            onEventSend = viewModel::setEvent,
+            paddingValues = paddingValues,
+        )
     }
 
     state.switchTarget?.let { target ->
@@ -110,6 +92,45 @@ fun ProfileBlockedScreen(
             when (effect) {
                 Effect.Navigation.Finish -> context.finish()
                 is Effect.Navigation.SwitchScreen -> navController.navigate(effect.route)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Content(
+    state: State,
+    onEventSend: (Event) -> Unit,
+    paddingValues: PaddingValues,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(paddingValues)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(SPACING_MEDIUM.dp),
+    ) {
+        ContentTitle(
+            modifier = Modifier.fillMaxWidth(),
+            title = stringResource(R.string.grnetlab_profile_blocked_title),
+            subtitle = stringResource(R.string.grnetlab_profile_blocked_text, state.storedProfileId),
+        )
+        WrapButton(
+            modifier = Modifier.fillMaxWidth(),
+            buttonConfig = ButtonConfig(
+                type = ButtonType.PRIMARY,
+                onClick = { onEventSend(Event.Close) },
+            ),
+        ) {
+            Text(text = stringResource(R.string.grnetlab_profile_blocked_close))
+        }
+        Text(
+            text = stringResource(R.string.grnetlab_profile_blocked_switch),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        WrapCard(modifier = Modifier.fillMaxWidth()) {
+            state.profiles.forEach { profile ->
+                ProfileRow(profile, onSelect = { onEventSend(Event.ProfileSelected(profile)) })
             }
         }
     }

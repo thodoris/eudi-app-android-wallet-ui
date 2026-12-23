@@ -76,7 +76,12 @@ val setupFeatureModule = module {
         )
     }
     factory<SwitchRoutes> {
-        SwitchRoutesImpl(pinStorageController = get(), uiSerializer = get(), resourceProvider = get())
+        SwitchRoutesImpl(
+            pinStorageController = get(),
+            uiSerializer = get(),
+            resourceProvider = get(),
+            logController = get(),
+        )
     }
     factory<ProfileBlockedInteractor> {
         ProfileBlockedInteractorImpl(active = get(), profiles = get<ProfileCatalog>().profiles, switchRoutes = get())

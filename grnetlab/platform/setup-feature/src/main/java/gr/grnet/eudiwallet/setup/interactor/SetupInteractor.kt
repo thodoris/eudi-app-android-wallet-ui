@@ -29,6 +29,7 @@ import gr.grnet.eudiwallet.setup.R
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
 import gr.grnet.eudiwallet.setup.ui.setup.model.AboutWalletUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
+import gr.grnet.eudiwallet.setup.ui.setup.model.toUi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +55,7 @@ interface SetupInteractor {
     suspend fun checkKeysAgain(): AboutWalletPartialState
 
     /** The way into the switch to [profileId], once the user has confirmed it (SwitchRoutes). */
-    suspend fun getSwitchRoute(profileId: String): String
+    suspend fun getSwitchRoute(profileId: String): SwitchRoutePartialState
 }
 
 /**
@@ -74,9 +75,7 @@ class SetupInteractorImpl(
     private val switchRoutes: SwitchRoutes,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : SetupInteractor {
-    override fun getProfiles(): List<ProfileUi> = profiles.map { profile ->
-        ProfileUi(id = profile.id.value, name = profile.name, isActive = profile.id == active.id)
-    }
+    override fun getProfiles(): List<ProfileUi> = profiles.toUi(active)
 
     override suspend fun getAboutWallet(): AboutWalletPartialState = withContext(dispatcher) {
         runCatching { readAboutWallet() }.fold(
@@ -98,7 +97,7 @@ class SetupInteractorImpl(
         return getAboutWallet()
     }
 
-    override suspend fun getSwitchRoute(profileId: String): String =
+    override suspend fun getSwitchRoute(profileId: String): SwitchRoutePartialState =
         switchRoutes.routeTo(profileId, lockedStart = false, back = GrnetlabScreens.Setup)
 
     private fun readAboutWallet(): AboutWalletUi {

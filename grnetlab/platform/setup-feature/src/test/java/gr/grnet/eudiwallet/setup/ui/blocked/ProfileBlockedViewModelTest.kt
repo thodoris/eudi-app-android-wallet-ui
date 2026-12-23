@@ -20,8 +20,8 @@ import androidx.lifecycle.ViewModelStore
 import eu.europa.ec.testlogic.extension.runFlowTest
 import eu.europa.ec.testlogic.extension.runTest
 import eu.europa.ec.testlogic.rule.CoroutineTestRule
-import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractor
-import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
+import gr.grnet.eudiwallet.setup.interactor.SwitchRoutePartialState
+import gr.grnet.eudiwallet.setup.ui.blocked.FakeProfileBlockedInteractor.Companion.PROFILES
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import org.junit.After
@@ -37,11 +37,12 @@ class ProfileBlockedViewModelTest {
     val coroutineRule = CoroutineTestRule()
 
     private val store = ViewModelStore()
+    private val interactor = FakeProfileBlockedInteractor()
     private lateinit var viewModel: ProfileBlockedViewModel
 
     @Before
     fun before() {
-        viewModel = ProfileBlockedViewModel(StoredProfile("we-build"))
+        viewModel = ProfileBlockedViewModel(interactor)
         store.put("blocked", viewModel)
     }
 
@@ -91,18 +92,33 @@ class ProfileBlockedViewModelTest {
         assertNull(viewModel.viewState.value.switchTarget)
     }
 
-    private class StoredProfile(private val id: String) : ProfileBlockedInteractor {
-        override fun getStoredProfileId(): String = id
+    @Test
+    fun `a switch that cannot start shows its error, and closing it returns to the screen`() {
+        interactor.switchFailure = SwitchRoutePartialState.Failure("no PIN store")
+        viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
+        viewModel.handleEvents(Event.SwitchConfirmed)
+        coroutineRule.testScope.runCurrent()
 
-        override fun getProfiles(): List<ProfileUi> = PROFILES
+        assertEquals("no PIN store", viewModel.viewState.value.switchError)
+        assertNull(viewModel.viewState.value.switchTarget)
 
-        override suspend fun getSwitchRoute(profileId: String): String = "switch route to $profileId"
+        viewModel.handleEvents(Event.SwitchErrorClosed)
+        assertNull(viewModel.viewState.value.switchError)
     }
 
-    private companion object {
-        val PROFILES = listOf(
-            ProfileUi(id = "upstream-demo", name = "Upstream demo", isActive = false),
-            ProfileUi(id = "upstream-dev", name = "Upstream dev", isActive = false),
-        )
+    @Test
+    fun `an earlier switch's error does not come back behind the next one`() {
+        interactor.switchFailure = SwitchRoutePartialState.Failure("no PIN store")
+        viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
+        viewModel.handleEvents(Event.SwitchConfirmed)
+        coroutineRule.testScope.runCurrent()
+        assertEquals("no PIN store", viewModel.viewState.value.switchError)
+
+        interactor.switchFailure = null
+        viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
+        viewModel.handleEvents(Event.SwitchConfirmed)
+        coroutineRule.testScope.runCurrent()
+
+        assertNull(viewModel.viewState.value.switchError)
     }
 }
