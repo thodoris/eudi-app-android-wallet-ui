@@ -19,6 +19,7 @@ package gr.grnet.eudiwallet.keyprotection.adapter.check
 import gr.grnet.eudiwallet.keyprotection.KeyStep
 import gr.grnet.eudiwallet.keyprotection.KeyStepFailure
 import gr.grnet.eudiwallet.keyprotection.StrongBoxCheckRecord
+import gr.grnet.eudiwallet.keyprotection.StrongBoxCheckResult
 import gr.grnet.eudiwallet.keyprotection.StrongBoxCheckResult.FAILED
 import gr.grnet.eudiwallet.keyprotection.StrongBoxCheckResult.INCONCLUSIVE
 import gr.grnet.eudiwallet.keyprotection.StrongBoxCheckResult.PASSED
@@ -70,9 +71,18 @@ class StrongBoxCheckImplTest {
     private var probesMade = 0
     private val keystoreError = KeyStepFailure(KeyStep.CREATE, IllegalStateException("Error creating key"))
 
+    /** The record once a check started at [NOW] on this OS build did not pass, with the result that [applies]. */
+    private fun notPassed(applies: StrongBoxCheckResult, attempts: Int) = StrongBoxCheckRecord(
+        result = applies,
+        resultOsBuild = "build-1",
+        attemptsStarted = attempts,
+        attemptsOsBuild = "build-1",
+        lastStartedAt = NOW,
+    )
+
     private fun TestScope.newCheck(probe: KeyProbe = FakeProbe(), declared: Boolean = true) =
         StrongBoxCheckImpl(
-            store = StrongBoxCheckStore(storage, osBuild = "build-1"),
+            store = StrongBoxCheckStore(storage, osBuild = "build-1", now = { NOW }),
             strongBoxDeclared = declared,
             makeProbe = {
                 probesMade++
@@ -125,7 +135,7 @@ class StrongBoxCheckImplTest {
     fun `a probe that cannot be made is inconclusive`() = runTest {
         val error = IllegalStateException("Not an application context")
         val check = StrongBoxCheckImpl(
-            store = StrongBoxCheckStore(storage, osBuild = "build-1"),
+            store = StrongBoxCheckStore(storage, osBuild = "build-1", now = { NOW }),
             strongBoxDeclared = true,
             makeProbe = { throw error },
             log = { lines += it },
@@ -154,16 +164,33 @@ class StrongBoxCheckImplTest {
     }
 
     @Test
-    fun `a result for this OS build means no check`() = runTest {
-        storage.record = StrongBoxCheckRecord(result = FAILED, resultOsBuild = "build-1")
+    fun `a pass on this OS build means no check`() = runTest {
+        storage.record = StrongBoxCheckRecord(result = PASSED, resultOsBuild = "build-1")
         val check = newCheck()
 
         check.start()
         advanceUntilIdle()
 
         assertEquals(0, probesMade)
-        assertEquals(FAILED, check.state.latestResult)
+        assertEquals(PASSED, check.state.latestResult)
         assertEquals(emptyList<String>(), lines)
+    }
+
+    @Test
+    fun `a failure of an earlier start is checked again, applies meanwhile, and a pass replaces it`() = runTest {
+        storage.record = notPassed(FAILED, attempts = 1).copy(lastStartedAt = 0)
+        val gate = CompletableDeferred<Unit>()
+        val check = newCheck(FakeProbe(gate = gate))
+
+        check.start()
+        runCurrent()
+        assertEquals(1, probesMade)
+        assertEquals(FAILED, check.state.latestResult)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(PASSED, check.state.latestResult)
+        assertEquals(StrongBoxCheckRecord(result = PASSED, resultOsBuild = "build-1"), storage.record)
     }
 
     @Test
@@ -212,7 +239,7 @@ class StrongBoxCheckImplTest {
         advanceUntilIdle()
 
         assertEquals(0, probesMade)
-        assertEquals(StrongBoxCheckRecord(result = FAILED, resultOsBuild = "build-1"), storage.record)
+        assertEquals(notPassed(FAILED, attempts = 3).copy(lastStartedAt = null), storage.record)
         assertEquals(FAILED, check.state.latestResult)
         assertEquals(listOf(StrongBoxCheckRun.gaveUpLine(FAILED)), lines)
     }
@@ -226,7 +253,7 @@ class StrongBoxCheckImplTest {
             check.start()
             advanceUntilIdle()
 
-            assertEquals(StrongBoxCheckRecord(result = FAILED, resultOsBuild = "build-1"), storage.record)
+            assertEquals(notPassed(FAILED, attempts = 1), storage.record)
             assertEquals(FAILED, check.state.latestResult)
             assertEquals(
                 listOf(StrongBoxCheckRun.ControlFailed(keystoreError).logLine(), StrongBoxCheckRun.keptLine(FAILED)),
@@ -294,5 +321,10 @@ class StrongBoxCheckImplTest {
 
         assertEquals(1, probesMade)
         assertEquals(PASSED, check.state.latestResult)
+    }
+
+    private companion object {
+        /** Later than the first retry's wait after a check at 0. */
+        const val NOW = 2 * StrongBoxCheckStore.HOUR_MILLIS
     }
 }

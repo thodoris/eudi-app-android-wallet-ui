@@ -44,6 +44,7 @@ class StrongBoxCheckStorageImplTest {
         resultOsBuild = "build-1",
         attemptsStarted = 2,
         attemptsOsBuild = "build-2",
+        lastStartedAt = 1_766_500_000_000,
     )
 
     @Test
@@ -67,6 +68,7 @@ class StrongBoxCheckStorageImplTest {
 
         assertEquals(StrongBoxCheckRecord(result = PASSED, resultOsBuild = "build-2"), storage.read())
         assertFalse(preferences.contains(StrongBoxCheckStorageImpl.ATTEMPTS_OS_BUILD))
+        assertFalse(preferences.contains(StrongBoxCheckStorageImpl.LAST_STARTED_AT))
     }
 
     @Test
