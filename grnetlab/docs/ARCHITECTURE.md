@@ -9,12 +9,13 @@ covers only what this fork adds. Decisions are in [adr/](adr/); commit and PR ru
 upstream's (ADR-0011), our build rules, hooks H1 to H5, the wiring point, the first platform
 modules, key protection (ADR-0006), the setup screen with its Settings entry, the stop for a
 stored profile this build does not have (ADR-0007), a wallet for each profile and the switch
-between them (ADR-0012), "Upstream dev" (ADR-0008), the trust modules and the choices of a profile
-that is a context of its own (ADR-0010), the first pilot's profile, "WE BUILD", which uses them,
-and the port routine exist; the default profile, "Upstream demo", changes nothing of upstream's
-configuration but the place of its files, and that only on a phone where an earlier build switched
-to another profile (ADR-0012). This file describes the structure every change must follow from the
-first module on. "Planned" marks what is not built.
+between them (ADR-0012), "What they know about me" (ADR-0013), "Upstream dev" (ADR-0008), the
+trust modules and the choices of a profile that is a context of its own (ADR-0010), the first
+pilot's profile, "WE BUILD", which uses them, and the port routine exist; the default profile,
+"Upstream demo", changes nothing of upstream's configuration but the place of its files, and that
+only on a phone where an earlier build switched to another profile (ADR-0012). This file describes
+the structure every change must follow from the first module on. "Planned" marks what is not
+built.
 
 ## Principles
 1. **Upstream stays upstream.** Upstream's code and its `demo` configuration compile unchanged.
@@ -141,14 +142,20 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
   binding has three layers: key protection around the profile around upstream's. Key protection
   acts only on upstream's StrongBox policy `IfSupported` and wallet-core's default DPoP;
   `UpstreamKeySettingsTest` in `app/src/testGrnetlab/` fails at a port that changes them.
+- `:grnetlab-known-data-core` (ADR-0013): which data each organisation received, computed from
+  sharings (`byParty`), and whether it could recognise the user again.
+- `:grnetlab-known-data-adapter` (ADR-0013): `SharingHistory`, upstream's transaction history read
+  as those sharings.
+- `:grnetlab-known-data-feature` (ADR-0013): the screens "What they know about me"
+  (`GRNETLAB_KNOWN_DATA`, `GRNETLAB_KNOWN_DATA_PARTY`), which open upstream's transaction details.
 - `:grnetlab-setup-feature`: our platform screens. Built: the start gate
   (`StartGateSplashInteractor`, which replaces upstream's `SplashInteractor` binding: key
   protection's first-start wait, ADR-0006, and the stop for an unknown stored profile, ADR-0007);
-  the setup screen `GRNETLAB_SETUP` (the profiles, where tapping one switches to it, and the card
-  "About this wallet", with "Check again"); its Settings entry (`VariantSettingsInteractor`, hook
-  H5, which replaces upstream's `SettingsInteractor` binding); the blocking screen
-  `GRNETLAB_PROFILE_BLOCKED`; and `VariantConfigUILogic`, which replaces upstream's
-  `ConfigUILogic` binding so that a locked wallet stays on the blocking screen.
+  the setup screen `GRNETLAB_SETUP` (the profiles, where tapping one switches to it, this build's
+  tools, and the card "About this wallet", with "Check again"); its Settings entry
+  (`VariantSettingsInteractor`, hook H5, which replaces upstream's `SettingsInteractor` binding);
+  the blocking screen `GRNETLAB_PROFILE_BLOCKED`; and `VariantConfigUILogic`, which replaces
+  upstream's `ConfigUILogic` binding so that a locked wallet stays on the blocking screen.
 
 Pilots, derived features and lab follow the same rule: a core part and, only if they touch
 upstream or wallet-core, an adapter part. Built:
@@ -178,17 +185,18 @@ Our Koin modules are listed in one place, in a fixed order: `GrnetlabContributio
 `app/src/grnetlab/`, the flavour's one `META-INF/services` entry for hook H3's `AppContribution`.
 H3 loads them after upstream's; upstream's demo and dev name no contribution. A test in
 `app/src/testGrnetlab/` checks that the flavour names exactly this one. This build's profiles are
-listed beside it, in `BuildProfiles.kt`: the platform's, then each pilot's. Contributors to lists
-(navigation graphs, Settings entries) have an explicit order and names; our routes start with
-`GRNETLAB_`. The composition test (A5, `CompositionTest` in `app/src/testGrnetlab/`) starts the
-graph through upstream's `setupKoin` with H3, checks that our modules are loaded and resolve, and
-lists the exact upstream bindings we replace (now `WalletCoreConfig`, `ConfigLogic`,
+listed beside it, in `BuildProfiles.kt`: the platform's, then each pilot's; so are the tools of
+the setup screen, in `BuildTools.kt` (ADR-0013). Contributors to lists (navigation graphs,
+Settings entries) have an explicit order and names; our routes start with `GRNETLAB_`. The
+composition test (A5, `CompositionTest` in `app/src/testGrnetlab/`) starts the graph through
+upstream's `setupKoin` with H3, checks that our modules are loaded and resolve, and lists the
+exact upstream bindings we replace (now `WalletCoreConfig`, `ConfigLogic`,
 `WalletCoreLogController`, `WalletCoreResetController`, `DatabaseService`, `SplashInteractor`,
-`SettingsInteractor`, `ConfigUILogic` and each worker's `ListenableWorker`);
-any other fails it, and so does an upstream worker that no binding of ours covers. Where our
-wrappers reach upstream's database (SQLCipher, which cannot load there) or its encrypted
-preferences, it uses inert stand-ins: the documents controller, the workers' DAOs,
-`ConfigLogic` and `PrefsController`.
+`SettingsInteractor`, `ConfigUILogic` and each worker's `ListenableWorker`); any other fails it,
+and so does an upstream worker that no binding of ours covers. Where our wrappers reach upstream's
+database (SQLCipher, which cannot load there) or its encrypted preferences, it uses inert
+stand-ins: the documents and history controllers, the workers' DAOs, `ConfigLogic` and
+`PrefsController`.
 
 ## Extension points in upstream code (hooks)
 Each hook is its own `hook:` commit at the bottom of the series. The full list, with line budgets

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (c) 2026 GRNET
+  ~
+  ~ Licensed under the EUPL, Version 1.2 or - as soon they will be approved by the European
+  ~ Commission - subsequent versions of the EUPL (the "Licence"); You may not use this work
+  ~ except in compliance with the Licence.
+  ~
+  ~ You may obtain a copy of the Licence at:
+  ~ https://joinup.ec.europa.eu/software/page/eupl
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software distributed under
+  ~ the Licence is distributed on an "AS IS" basis, WITHOUT WARRANTIES OR CONDITIONS OF
+  ~ ANY KIND, either express or implied. See the Licence for the specific language
+  ~ governing permissions and limitations under the Licence.
+  -->
+
+<resources>
+    <string name="grnetlab_known_data_title">Τι γνωρίζουν για μένα</string>
+    <string name="grnetlab_known_data_tool">Ποιες υπηρεσίες έλαβαν στοιχεία σας και τι έλαβαν</string>
+    <string name="grnetlab_known_data_empty">Το ιστορικό δεν δείχνει κοινοποίηση στοιχείων.</string>
+    <string name="grnetlab_known_data_note">Από το ιστορικό του ενεργού προφίλ, μόνο σε αυτό το τηλέφωνο. Το ιστορικό κρατά ποια στοιχεία κοινοποιήσατε, όχι το περιεχόμενό τους. Περιλαμβάνει και κοινοποιήσεις που ίσως δεν ολοκληρώθηκαν. Μια εγγραφή που διαγράφετε εκεί δεν μετρά πια εδώ, αλλά η υπηρεσία μπορεί να έχει ακόμη τα στοιχεία.</string>
+
+    <string name="grnetlab_known_data_unknown">Άγνωστη υπηρεσία</string>
+    <string name="grnetlab_known_data_not_verified">Μη επιβεβαιωμένο όνομα</string>
+    <string name="grnetlab_known_data_identity_certificate">Το όνομα προέρχεται από το πιστοποιητικό με το οποίο ταυτοποιήθηκε η υπηρεσία και το οποίο το πορτοφόλι θεώρησε έμπιστο. Το πορτοφόλι δεν έχει επιβεβαιώσει την εγγραφή της.</string>
+    <string name="grnetlab_known_data_identity_unverified">Το πορτοφόλι δεν επιβεβαίωσε την εγγραφή από την οποία προέρχεται αυτό το όνομα. Το όνομα μπορεί να μην είναι της υπηρεσίας και μπορεί να το χρησιμοποίησαν περισσότερες από μία υπηρεσίες.</string>
+    <string name="grnetlab_known_data_identity_unknown">Το πορτοφόλι δεν μπόρεσε να διαπιστώσει ποιος ζήτησε τα στοιχεία. Εδώ μπορεί να περιλαμβάνονται περισσότερες από μία υπηρεσίες.</string>
+    <plurals name="grnetlab_known_data_times">
+        <item quantity="one">Μία κοινοποίηση, στις %2$s</item>
+        <item quantity="other">%1$d κοινοποιήσεις, η τελευταία στις %2$s</item>
+    </plurals>
+    <string name="grnetlab_known_data_received">Στοιχεία από: %1$s</string>
+    <string name="grnetlab_known_data_recognition">Μπορεί να σας αναγνωρίσει ξανά;</string>
+    <string name="grnetlab_known_data_recognition_yes">Ναι. Έλαβε κάτι που ανήκει μόνο σε εσάς, όπως προσωπικό αριθμό ή αριθμό εγγράφου, το e-mail, το τηλέφωνο, τη φωτογραφία ή την υπογραφή σας, ή το επώνυμό σας μαζί με την ημερομηνία γέννησής σας.</string>
+    <string name="grnetlab_known_data_recognition_possibly">Ίσως. Όσα έλαβε μπορεί να μην αρκούν από μόνα τους, αλλά ένα έγγραφο μπορεί να έχει τα ίδια τεχνικά χαρακτηριστικά κάθε φορά που το δείχνετε.</string>
+    <string name="grnetlab_known_data_purposes">Γιατί τα ζήτησε</string>
+    <string name="grnetlab_known_data_sharings">Πότε κοινοποιήσατε στοιχεία</string>
+    <string name="grnetlab_known_data_sharing_open">Λεπτομέρειες</string>
+
+    <string name="grnetlab_known_data_document_pid">Ψηφιακή ταυτότητα (PID)</string>
+    <string name="grnetlab_known_data_document_licence">Άδεια οδήγησης</string>
+
+    <string name="grnetlab_known_data_family_name">Επώνυμο</string>
+    <string name="grnetlab_known_data_given_name">Όνομα</string>
+    <string name="grnetlab_known_data_birth_date">Ημερομηνία γέννησης</string>
+    <string name="grnetlab_known_data_birth_place">Τόπος γέννησης</string>
+    <string name="grnetlab_known_data_birth_city">Πόλη γέννησης</string>
+    <string name="grnetlab_known_data_birth_region">Περιφέρεια γέννησης</string>
+    <string name="grnetlab_known_data_birth_country">Χώρα γέννησης</string>
+    <string name="grnetlab_known_data_birth_year">Έτος γέννησης</string>
+    <string name="grnetlab_known_data_family_name_birth">Επώνυμο κατά τη γέννηση</string>
+    <string name="grnetlab_known_data_given_name_birth">Όνομα κατά τη γέννηση</string>
+    <string name="grnetlab_known_data_nationality">Ιθαγένεια</string>
+    <string name="grnetlab_known_data_sex">Φύλο</string>
+    <string name="grnetlab_known_data_age">Ηλικία</string>
+    <string name="grnetlab_known_data_age_over">Αν είστε τουλάχιστον %1$s ετών</string>
+    <string name="grnetlab_known_data_address">Διεύθυνση</string>
+    <string name="grnetlab_known_data_address_street">Οδός</string>
+    <string name="grnetlab_known_data_address_house_number">Αριθμός (οδού)</string>
+    <string name="grnetlab_known_data_address_postal_code">Ταχυδρομικός κώδικας</string>
+    <string name="grnetlab_known_data_address_city">Πόλη κατοικίας</string>
+    <string name="grnetlab_known_data_address_region">Περιφέρεια κατοικίας</string>
+    <string name="grnetlab_known_data_address_country">Χώρα κατοικίας</string>
+    <string name="grnetlab_known_data_email">Διεύθυνση e-mail</string>
+    <string name="grnetlab_known_data_phone">Αριθμός τηλεφώνου</string>
+    <string name="grnetlab_known_data_photo">Φωτογραφία</string>
+    <string name="grnetlab_known_data_personal_number">Προσωπικός αριθμός</string>
+    <string name="grnetlab_known_data_document_number">Αριθμός εγγράφου</string>
+    <string name="grnetlab_known_data_issue_date">Ημερομηνία έκδοσης</string>
+    <string name="grnetlab_known_data_expiry_date">Ημερομηνία λήξης</string>
+    <string name="grnetlab_known_data_issuing_authority">Εκδούσα αρχή</string>
+    <string name="grnetlab_known_data_issuing_country">Χώρα έκδοσης</string>
+    <string name="grnetlab_known_data_driving_categories">Κατηγορίες οχημάτων</string>
+    <string name="grnetlab_known_data_document_itself">Το ίδιο το έγγραφο</string>
+    <string name="grnetlab_known_data_administrative_number">Διοικητικός αριθμός</string>
+    <string name="grnetlab_known_data_issuing_region">Περιφέρεια έκδοσης</string>
+    <string name="grnetlab_known_data_country_sign">Διακριτικό σήμα χώρας</string>
+    <string name="grnetlab_known_data_signature">Υπογραφή</string>
+    <string name="grnetlab_known_data_photo_date">Ημερομηνία φωτογραφίας</string>
+    <string name="grnetlab_known_data_height">Ύψος</string>
+    <string name="grnetlab_known_data_weight">Βάρος</string>
+    <string name="grnetlab_known_data_eye_colour">Χρώμα ματιών</string>
+    <string name="grnetlab_known_data_hair_colour">Χρώμα μαλλιών</string>
+    <string name="grnetlab_known_data_family_name_national">Επώνυμο σε εθνικούς χαρακτήρες</string>
+    <string name="grnetlab_known_data_given_name_national">Όνομα σε εθνικούς χαρακτήρες</string>
+</resources>
