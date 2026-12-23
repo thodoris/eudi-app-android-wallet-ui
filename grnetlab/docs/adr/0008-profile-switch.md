@@ -1,6 +1,6 @@
 # 0008. A profile switch resets the wallet with upstream's reset and restarts the app
 
-- Status: accepted; updated 2026-12-16 (at the end)
+- Status: accepted; updated 2026-12-16 and 2026-12-23 (at the end)
 - Date: 2026-12-13
 
 ## Context
@@ -127,3 +127,15 @@ The catalogue's binding moved from `upstreamAdapterModule` to the app's wiring p
 (`BuildProfiles.kt` in `app/src/grnetlab/`), before the first pilot's profile, as the Decision
 says. profile-core keeps the platform's profiles as a list (`BuiltInProfiles.ALL`); the profiles
 and the one of a first start are the same as before.
+
+## Update 2026-12-23: a switch that cannot reach its step
+Whether the wallet has a PIN is read before the switch step, to choose the way into it
+(`SwitchRoutes`). When that read fails, or the PIN screen cannot be configured, nothing was changed
+and there is no switch step yet: the screen that asked (the setup screen or the blocking screen)
+shows the error, and closing it returns there. It offers no Retry: the profile can be tapped again.
+The cause goes to the app's log. "Every failure ends on the switch step" in the Decision holds from
+the step on.
+
+This is a precaution, as the same guard in `ProfileSwitcherImpl.switchTo`. A preferences store that
+cannot be opened at all stops the app earlier, in upstream's activity, which writes the session's id
+to it when the app opens; this change does not help there.

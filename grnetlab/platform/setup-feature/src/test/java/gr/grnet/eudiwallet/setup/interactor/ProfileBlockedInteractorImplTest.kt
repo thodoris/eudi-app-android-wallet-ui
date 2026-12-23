@@ -34,7 +34,7 @@ class ProfileBlockedInteractorImplTest {
         on {
             routeTo(any(), any(), any())
         } doAnswer {
-            "route to ${it.arguments[0]}, locked start ${it.arguments[1]}"
+            SwitchRoutePartialState.Success("route to ${it.arguments[0]}, locked start ${it.arguments[1]}")
         }
     }
     private val interactor = ProfileBlockedInteractorImpl(
@@ -56,7 +56,10 @@ class ProfileBlockedInteractorImplTest {
 
     @Test
     fun `the switch's PIN check also unlocks the wallet, and back returns here`() = runTest {
-        assertEquals("route to upstream-dev, locked start true", interactor.getSwitchRoute("upstream-dev"))
+        assertEquals(
+            SwitchRoutePartialState.Success("route to upstream-dev, locked start true"),
+            interactor.getSwitchRoute("upstream-dev"),
+        )
         verifyBlocking(routes) { routeTo("upstream-dev", lockedStart = true, back = GrnetlabScreens.ProfileBlocked) }
     }
 }

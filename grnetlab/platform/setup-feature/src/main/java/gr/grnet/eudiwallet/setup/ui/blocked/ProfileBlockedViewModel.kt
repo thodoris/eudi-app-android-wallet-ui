@@ -22,6 +22,7 @@ import eu.europa.ec.uilogic.mvi.ViewEvent
 import eu.europa.ec.uilogic.mvi.ViewSideEffect
 import eu.europa.ec.uilogic.mvi.ViewState
 import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractor
+import gr.grnet.eudiwallet.setup.interactor.SwitchRoutePartialState
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
 import kotlinx.coroutines.launch
 
@@ -32,6 +33,8 @@ data class State(
     val profiles: List<ProfileUi>,
     /** The profile whose switch the sheet asks to confirm; no sheet while null. */
     val switchTarget: ProfileUi? = null,
+    /** Why a confirmed switch could not start; closing it returns to this screen. */
+    val switchError: String? = null,
 ) : ViewState
 
 sealed class Event : ViewEvent {
@@ -40,6 +43,7 @@ sealed class Event : ViewEvent {
     data class ProfileSelected(val profile: ProfileUi) : Event()
     data object SwitchConfirmed : Event()
     data object SwitchDismissed : Event()
+    data object SwitchErrorClosed : Event()
 }
 
 sealed class Effect : ViewSideEffect {
@@ -66,15 +70,18 @@ class ProfileBlockedViewModel(
             is Event.ProfileSelected -> setState { copy(switchTarget = event.profile) }
             Event.SwitchConfirmed -> confirmSwitch()
             Event.SwitchDismissed -> setState { copy(switchTarget = null) }
+            Event.SwitchErrorClosed -> setState { copy(switchError = null) }
         }
     }
 
     private fun confirmSwitch() {
         val target = viewState.value.switchTarget ?: return
-        setState { copy(switchTarget = null) }
+        setState { copy(switchTarget = null, switchError = null) }
         viewModelScope.launch {
-            val route = interactor.getSwitchRoute(target.id)
-            setEffect { Effect.Navigation.SwitchScreen(route) }
+            when (val result = interactor.getSwitchRoute(target.id)) {
+                is SwitchRoutePartialState.Success -> setEffect { Effect.Navigation.SwitchScreen(result.route) }
+                is SwitchRoutePartialState.Failure -> setState { copy(switchError = result.error) }
+            }
         }
     }
 }

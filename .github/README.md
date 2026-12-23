@@ -39,14 +39,16 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   (the X, or back) either opens the wallet again (nothing changed, or the reset failed and the old
   profile stays, possibly with part of the wallet deleted, as after a failed "Reset wallet") or
   closes the app, whose next start goes on from what was saved (and finishes the switch if it is
-  still due). A switch that fails at every start ends only by clearing the app's storage (Android
-  Settings, Apps, the wallet, Storage), which also deletes the wallet. The screen also shows what
-  the wallet uses: the active profile, the issuers, the wallet provider and where new keys are made
-  (StrongBox or the TEE, and why). On a phone that declares StrongBox, "Check again" repeats the
-  StrongBox check. A new result applies to the issuers' DPoP keys from the next document issued and
-  to the documents' keys from the next start of the app; the result and its reason go to the app's
-  log (Settings, "Retrieve logs", in builds that keep a log). Logs exported from our flavour keep
-  upstream's name, "EUDI Wallet DEMO-...".
+  still due). A switch that cannot start (the phone cannot read whether the wallet has a PIN) says so
+  on the screen it was asked from; closing that returns there, with nothing changed. A switch that
+  fails at every start ends only by clearing the app's storage (Android Settings, Apps, the wallet,
+  Storage), which also deletes the wallet. The screen also shows what the wallet uses: the active
+  profile, the issuers, the wallet provider and where new keys are made (StrongBox or the TEE, and
+  why). On a phone that declares StrongBox, "Check again" repeats the StrongBox check. A new result
+  applies to the issuers' DPoP keys from the next document issued and to the documents' keys from
+  the next start of the app; the result and its reason go to the app's log (Settings, "Retrieve
+  logs", in builds that keep a log). Logs exported from our flavour keep upstream's name, "EUDI
+  Wallet DEMO-...".
 - **Greek** (our flavour only): Android 13 and later offers English and Greek for the app
   (Android Settings, Apps, the wallet, Language). Greek covers our screens ("Wallet setup", the
   profile switch, "This app cannot open this wallet") and upstream's. Text written in upstream's
