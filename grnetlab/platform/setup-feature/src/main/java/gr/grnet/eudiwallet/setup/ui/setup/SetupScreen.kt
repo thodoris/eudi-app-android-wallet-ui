@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import eu.europa.ec.uilogic.component.AppIcons
 import eu.europa.ec.uilogic.component.SectionTitle
 import eu.europa.ec.uilogic.component.content.ContentErrorConfig
 import eu.europa.ec.uilogic.component.content.ContentScreen
@@ -49,9 +50,12 @@ import eu.europa.ec.uilogic.component.wrap.ButtonConfig
 import eu.europa.ec.uilogic.component.wrap.ButtonType
 import eu.europa.ec.uilogic.component.wrap.WrapButton
 import eu.europa.ec.uilogic.component.wrap.WrapCard
+import eu.europa.ec.uilogic.component.wrap.WrapIcon
+import eu.europa.ec.uilogic.extension.throttledClickable
 import gr.grnet.eudiwallet.setup.R
 import gr.grnet.eudiwallet.setup.ui.setup.model.AboutWalletUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
+import gr.grnet.eudiwallet.setup.ui.setup.model.SetupTool
 
 /** The setup screen, reached from Settings. */
 @Composable
@@ -80,6 +84,7 @@ fun SetupScreen(
         viewModel.effect.collect { effect ->
             when (effect) {
                 Effect.Navigation.Pop -> navController.popBackStack()
+                is Effect.Navigation.SwitchScreen -> navController.navigate(effect.screenRoute)
             }
         }
     }
@@ -134,6 +139,17 @@ private fun Content(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (state.tools.isNotEmpty()) {
+            SectionTitle(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.grnetlab_setup_tools),
+            )
+            WrapCard(modifier = Modifier.fillMaxWidth()) {
+                state.tools.forEach { tool ->
+                    ToolRow(tool, onSelect = { onEventSend(Event.ToolSelected(tool)) })
+                }
+            }
+        }
         state.about?.let { about ->
             SectionTitle(
                 modifier = Modifier.fillMaxWidth(),
@@ -170,6 +186,34 @@ internal fun ProfileRow(profile: ProfileUi, onSelect: () -> Unit) {
                 color = MaterialTheme.colorScheme.primary,
             )
         }
+    }
+}
+
+@Composable
+private fun ToolRow(tool: SetupTool, onSelect: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .throttledClickable(onClick = onSelect)
+            .padding(SPACING_MEDIUM.dp),
+        horizontalArrangement = Arrangement.spacedBy(SPACING_MEDIUM.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(SPACING_SMALL.dp),
+        ) {
+            Text(
+                text = stringResource(tool.title),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(tool.text),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        WrapIcon(iconData = AppIcons.KeyboardArrowRight)
     }
 }
 
