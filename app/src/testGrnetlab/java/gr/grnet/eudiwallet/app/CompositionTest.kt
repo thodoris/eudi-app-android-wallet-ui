@@ -25,6 +25,7 @@ import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.controller.WalletCoreDocumentsController
 import eu.europa.ec.corelogic.controller.WalletCoreLogController
 import eu.europa.ec.corelogic.controller.WalletCoreResetController
+import eu.europa.ec.corelogic.controller.WalletCoreTransactionLogController
 import eu.europa.ec.corelogic.worker.ReIssuanceWorkManager
 import eu.europa.ec.corelogic.worker.RevocationWorkManager
 import eu.europa.ec.dashboardfeature.interactor.SettingsInteractor
@@ -75,7 +76,7 @@ import kotlin.reflect.KClass
  * replaced by a plain one, and the encrypted preferences, which need the Android Keystore, by
  * an inert stand-in. Our wrappers make upstream's splash and settings interactors and its
  * workers from upstream's own bindings; some of those lead to upstream's database (SQLCipher's
- * native library: the documents controller and the workers' DAOs) and to its configuration's
+ * native library: the documents and history controllers and the workers' DAOs) and to its configuration's
  * preference reads (ConfigLogic, whose binding ours replaces: UpstreamAdapterModuleTest checks
  * that one). Upstream's own graph test (TestKoinGraphResolution) resolves
  * those with an in-memory database and preferences, which this module cannot build (Room is not
@@ -97,6 +98,7 @@ class CompositionTest {
             module {
                 single<PrefsController> { inert() }
                 factory<WalletCoreDocumentsController> { inert() }
+                single<WalletCoreTransactionLogController> { inert() }
                 single<ConfigLogic> { inert() }
                 single<RevokedDocumentDao> { inert() }
                 single<StatusRefreshFailureDao> { inert() }
