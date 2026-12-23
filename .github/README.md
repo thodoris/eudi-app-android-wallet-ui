@@ -22,9 +22,9 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   `openid-credential-offer://`, the issuer's return link), so with both installed Android asks
   which app opens one. Where it works differently: it logs Wallet Core's errors with their causes,
   where upstream's log keeps only the message (ADR-0005); and on a phone that declares StrongBox
-  it checks, once per OS build, whether StrongBox works. Where it does not (and the TEE does), and
-  until a first check has finished, the document and DPoP keys are made in the TEE instead of
-  StrongBox; the first start waits for that check up to 5 s
+  it checks whether StrongBox works, again after each OS update. Where it does not (and the TEE
+  does), and until a first check has finished, the document and DPoP keys are made in the TEE
+  instead of StrongBox; the first start waits for that check up to 5 s
   ([ADR-0006](../grnetlab/docs/adr/0006-key-protection.md)). Upstream's `demo` and `dev` flavours
   are unchanged.
 - **Settings, "Wallet setup"** (our flavour only, just before "Reset wallet") lists the profiles and
@@ -44,11 +44,12 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   fails at every start ends only by clearing the app's storage (Android Settings, Apps, the wallet,
   Storage), which also deletes the wallet. The screen also shows what the wallet uses: the active
   profile, the issuers, the wallet provider and where new keys are made (StrongBox or the TEE, and
-  why). On a phone that declares StrongBox, "Check again" repeats the StrongBox check. A new result
-  applies to the issuers' DPoP keys from the next document issued and to the documents' keys from
-  the next start of the app; the result and its reason go to the app's log (Settings, "Retrieve
-  logs", in builds that keep a log). Logs exported from our flavour keep upstream's name, "EUDI
-  Wallet DEMO-...".
+  why). On a phone that declares StrongBox, "Check again" repeats the StrongBox check. A check that
+  did not pass is also repeated by itself at later starts of the app, once after an hour and once
+  more after a day. A new result applies to the issuers' DPoP keys from the next document issued
+  and to the documents' keys from the next start of the app; the result and its reason go to the
+  app's log (Settings, "Retrieve logs", in builds that keep a log). Logs exported from our flavour
+  keep upstream's name, "EUDI Wallet DEMO-...".
 - **Greek** (our flavour only): Android 13 and later offers English and Greek for the app
   (Android Settings, Apps, the wallet, Language). Greek covers our screens ("Wallet setup", the
   profile switch, "This app cannot open this wallet") and upstream's. Text written in upstream's
