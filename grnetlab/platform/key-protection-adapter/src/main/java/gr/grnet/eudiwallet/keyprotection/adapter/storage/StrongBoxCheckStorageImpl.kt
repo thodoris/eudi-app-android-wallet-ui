@@ -34,17 +34,19 @@ class StrongBoxCheckStorageImpl(private val preferences: SharedPreferences) : St
         resultOsBuild = preferences.getString(RESULT_OS_BUILD, null),
         attemptsStarted = preferences.getInt(ATTEMPTS_STARTED, 0),
         attemptsOsBuild = preferences.getString(ATTEMPTS_OS_BUILD, null),
+        lastStartedAt = if (preferences.contains(LAST_STARTED_AT)) preferences.getLong(LAST_STARTED_AT, 0) else null,
     )
 
     override fun write(record: StrongBoxCheckRecord) {
         // putString with null removes the key.
-        val saved = preferences.edit()
+        val editor = preferences.edit()
             .putString(RESULT, record.result?.name)
             .putString(RESULT_OS_BUILD, record.resultOsBuild)
             .putInt(ATTEMPTS_STARTED, record.attemptsStarted)
             .putString(ATTEMPTS_OS_BUILD, record.attemptsOsBuild)
-            .commit()
-        check(saved) { "grnetlab: the StrongBox check's record was not saved" }
+        val startedAt = record.lastStartedAt
+        if (startedAt == null) editor.remove(LAST_STARTED_AT) else editor.putLong(LAST_STARTED_AT, startedAt)
+        check(editor.commit()) { "grnetlab: the StrongBox check's record was not saved" }
     }
 
     companion object {
@@ -53,5 +55,6 @@ class StrongBoxCheckStorageImpl(private val preferences: SharedPreferences) : St
         const val RESULT_OS_BUILD = "strongbox_result_os_build"
         const val ATTEMPTS_STARTED = "strongbox_attempts_started"
         const val ATTEMPTS_OS_BUILD = "strongbox_attempts_os_build"
+        const val LAST_STARTED_AT = "strongbox_last_started_at"
     }
 }

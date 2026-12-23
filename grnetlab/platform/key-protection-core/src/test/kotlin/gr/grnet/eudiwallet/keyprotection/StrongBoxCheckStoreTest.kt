@@ -39,7 +39,21 @@ class StrongBoxCheckStoreTest {
     }
 
     private val storage = FakeStorage()
-    private val store = StrongBoxCheckStore(storage, osBuild = "build-2")
+    private var time = 1_000L
+    private val store = StrongBoxCheckStore(storage, osBuild = "build-2", now = { time })
+
+    /** The record once a check started now on this OS build did not pass, with the result that [applies]. */
+    private fun notPassed(applies: StrongBoxCheckResult, attempts: Int) = StrongBoxCheckRecord(
+        result = applies,
+        resultOsBuild = "build-2",
+        attemptsStarted = attempts,
+        attemptsOsBuild = "build-2",
+        lastStartedAt = time,
+    )
+
+    /** The record once a first check has started now on this OS build. */
+    private fun firstAttempt() =
+        StrongBoxCheckRecord(attemptsStarted = 1, attemptsOsBuild = "build-2", lastStartedAt = time)
 
     @Test
     fun `a phone without StrongBox never starts a check and writes nothing`() {
@@ -52,23 +66,104 @@ class StrongBoxCheckStoreTest {
     fun `a first start saves its attempt before the check starts`() {
         assertEquals(START, store.beginAttempt(strongBoxDeclared = true))
 
-        assertEquals(listOf(StrongBoxCheckRecord(attemptsStarted = 1, attemptsOsBuild = "build-2")), storage.written)
+        assertEquals(listOf(firstAttempt()), storage.written)
         assertNull(store.latestResult())
     }
 
     @Test
-    fun `a finished check stores its result for this OS build, and the next start does not check`() {
+    fun `a check that passed is the last one on its OS build`() {
         store.beginAttempt(strongBoxDeclared = true)
-        store.finish(FAILED)
+        store.finish(PASSED)
 
-        assertEquals(StrongBoxCheckRecord(result = FAILED, resultOsBuild = "build-2"), storage.record)
-        assertEquals(FAILED, store.latestResult())
+        assertEquals(StrongBoxCheckRecord(result = PASSED, resultOsBuild = "build-2"), storage.record)
+        time += StrongBoxCheckStore.DAY_MILLIS
         assertEquals(NOT_NEEDED, store.beginAttempt(strongBoxDeclared = true))
     }
 
     @Test
-    fun `after an OS update the check runs again and the earlier result applies meanwhile`() {
-        storage.record = StrongBoxCheckRecord(result = FAILED, resultOsBuild = "build-1")
+    fun `a check that did not pass applies and runs again after an hour, then after a day, then no more`() {
+        listOf(FAILED, INCONCLUSIVE).forEach { outcome ->
+            storage.record = StrongBoxCheckRecord()
+            listOf(StrongBoxCheckStore.HOUR_MILLIS, StrongBoxCheckStore.DAY_MILLIS).forEach { wait ->
+                assertEquals(START, store.beginAttempt(strongBoxDeclared = true), "$outcome, before a wait of $wait")
+                assertEquals(outcome, store.finish(outcome))
+                assertEquals(outcome, store.latestResult())
+
+                time += wait - 1
+                assertEquals(NOT_NEEDED, store.beginAttempt(strongBoxDeclared = true), "$outcome, too soon")
+                time += 1
+            }
+            assertEquals(START, store.beginAttempt(strongBoxDeclared = true), "$outcome, the third check")
+            store.finish(outcome)
+
+            time += StrongBoxCheckStore.DAY_MILLIS
+            assertEquals(NOT_NEEDED, store.beginAttempt(strongBoxDeclared = true), "$outcome, after the third check")
+        }
+    }
+
+    /** A profile switch or a swipe ends the process sooner than a failing StrongBox answers. */
+    @Test
+    fun `a retry that never finishes counts, and the next one waits as after one that did`() {
+        store.beginAttempt(strongBoxDeclared = true)
+        store.finish(FAILED)
+        time += StrongBoxCheckStore.HOUR_MILLIS
+        assertEquals(START, store.beginAttempt(strongBoxDeclared = true))
+
+        assertEquals(NOT_NEEDED, store.beginAttempt(strongBoxDeclared = true))
+        time += StrongBoxCheckStore.DAY_MILLIS
+        assertEquals(START, store.beginAttempt(strongBoxDeclared = true))
+
+        time += StrongBoxCheckStore.DAY_MILLIS
+        assertEquals(NOT_NEEDED, store.beginAttempt(strongBoxDeclared = true))
+        assertEquals(FAILED, store.latestResult())
+    }
+
+    @Test
+    fun `a pass whose Check again never finished is checked once more`() {
+        store.beginAttempt(strongBoxDeclared = true)
+        store.finish(PASSED)
+        assertEquals(START, store.beginAttempt(strongBoxDeclared = true, again = true))
+
+        time += StrongBoxCheckStore.HOUR_MILLIS
+        assertEquals(START, store.beginAttempt(strongBoxDeclared = true))
+        assertEquals(PASSED, store.latestResult())
+    }
+
+    @Test
+    fun `a retry that passes replaces the failure, and no check follows`() {
+        store.beginAttempt(strongBoxDeclared = true)
+        store.finish(FAILED)
+        time += StrongBoxCheckStore.DAY_MILLIS
+
+        assertEquals(START, store.beginAttempt(strongBoxDeclared = true))
+        assertEquals(FAILED, store.latestResult())
+        assertEquals(PASSED, store.finish(PASSED))
+
+        assertEquals(StrongBoxCheckRecord(result = PASSED, resultOsBuild = "build-2"), storage.record)
+    }
+
+    /** A record of the app before retries: the result alone. */
+    @Test
+    fun `a failure stored without its time and attempts is checked again, a pass is not`() {
+        storage.record = StrongBoxCheckRecord(result = PASSED, resultOsBuild = "build-2")
+        assertEquals(NOT_NEEDED, store.beginAttempt(strongBoxDeclared = true))
+
+        storage.record = StrongBoxCheckRecord(result = FAILED, resultOsBuild = "build-2")
+        assertEquals(START, store.beginAttempt(strongBoxDeclared = true))
+    }
+
+    @Test
+    fun `a clock set back does not hold the retry up`() {
+        store.beginAttempt(strongBoxDeclared = true)
+        store.finish(FAILED)
+        time -= 1
+
+        assertEquals(START, store.beginAttempt(strongBoxDeclared = true))
+    }
+
+    @Test
+    fun `after an OS update the check runs again at once and the earlier result applies meanwhile`() {
+        storage.record = notPassed(FAILED, attempts = 1).copy(resultOsBuild = "build-1", attemptsOsBuild = "build-1")
 
         assertEquals(START, store.beginAttempt(strongBoxDeclared = true))
 
@@ -85,7 +180,8 @@ class StrongBoxCheckStoreTest {
 
         assertEquals(GAVE_UP, store.beginAttempt(strongBoxDeclared = true))
 
-        assertEquals(StrongBoxCheckRecord(result = INCONCLUSIVE, resultOsBuild = "build-2"), storage.record)
+        assertEquals(notPassed(INCONCLUSIVE, attempts = StrongBoxCheckStore.MAX_ATTEMPTS), storage.record)
+        time += StrongBoxCheckStore.DAY_MILLIS
         assertEquals(NOT_NEEDED, store.beginAttempt(strongBoxDeclared = true))
     }
 
@@ -96,24 +192,27 @@ class StrongBoxCheckStoreTest {
 
         assertEquals(GAVE_UP, store.beginAttempt(strongBoxDeclared = true))
 
-        assertEquals(StrongBoxCheckRecord(result = FAILED, resultOsBuild = "build-2"), storage.record)
+        assertEquals(notPassed(FAILED, attempts = StrongBoxCheckStore.MAX_ATTEMPTS), storage.record)
+        time += StrongBoxCheckStore.DAY_MILLIS
         assertEquals(NOT_NEEDED, store.beginAttempt(strongBoxDeclared = true))
     }
 
     @Test
-    fun `an inconclusive check keeps an earlier PASSED or FAILED, and is stored when there is none`() {
+    fun `an inconclusive check keeps an earlier PASSED or FAILED until its retry, and is stored when there is none`() {
         listOf(PASSED, FAILED).forEach { earlier ->
             storage.record = StrongBoxCheckRecord(result = earlier, resultOsBuild = "build-1")
             store.beginAttempt(strongBoxDeclared = true)
 
             assertEquals(earlier, store.finish(INCONCLUSIVE), "earlier $earlier")
-            assertEquals(StrongBoxCheckRecord(result = earlier, resultOsBuild = "build-2"), storage.record)
+            assertEquals(notPassed(earlier, attempts = 1), storage.record)
+            time += StrongBoxCheckStore.DAY_MILLIS
+            assertEquals(START, store.beginAttempt(strongBoxDeclared = true), "earlier $earlier")
         }
         storage.record = StrongBoxCheckRecord()
         store.beginAttempt(strongBoxDeclared = true)
 
         assertEquals(INCONCLUSIVE, store.finish(INCONCLUSIVE))
-        assertEquals(StrongBoxCheckRecord(result = INCONCLUSIVE, resultOsBuild = "build-2"), storage.record)
+        assertEquals(notPassed(INCONCLUSIVE, attempts = 1), storage.record)
     }
 
     @Test
@@ -131,24 +230,16 @@ class StrongBoxCheckStoreTest {
 
         assertEquals(START, store.beginAttempt(strongBoxDeclared = true))
 
-        assertEquals(StrongBoxCheckRecord(attemptsStarted = 1, attemptsOsBuild = "build-2"), storage.record)
+        assertEquals(firstAttempt(), storage.record)
     }
 
     @Test
     fun `check again runs despite a result and counts from a first attempt, keeping the result meanwhile`() {
-        storage.record = StrongBoxCheckRecord(result = INCONCLUSIVE, resultOsBuild = "build-2")
+        storage.record = notPassed(INCONCLUSIVE, attempts = StrongBoxCheckStore.MAX_ATTEMPTS)
 
         assertEquals(START, store.beginAttempt(strongBoxDeclared = true, again = true))
 
-        assertEquals(
-            StrongBoxCheckRecord(
-                result = INCONCLUSIVE,
-                resultOsBuild = "build-2",
-                attemptsStarted = 1,
-                attemptsOsBuild = "build-2",
-            ),
-            storage.record,
-        )
+        assertEquals(notPassed(INCONCLUSIVE, attempts = 1), storage.record)
         assertEquals(INCONCLUSIVE, store.latestResult())
     }
 }
