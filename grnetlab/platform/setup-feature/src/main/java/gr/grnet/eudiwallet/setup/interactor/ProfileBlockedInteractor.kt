@@ -20,6 +20,7 @@ import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.Profile
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
 import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
+import gr.grnet.eudiwallet.setup.ui.setup.model.toUi
 
 /** What the blocking screen shows, and its way out. */
 interface ProfileBlockedInteractor {
@@ -33,7 +34,7 @@ interface ProfileBlockedInteractor {
      * The way into the switch to [profileId], once the user has confirmed it (SwitchRoutes): the
      * wallet is still locked from its start, so the PIN screen also unlocks it.
      */
-    suspend fun getSwitchRoute(profileId: String): String
+    suspend fun getSwitchRoute(profileId: String): SwitchRoutePartialState
 }
 
 /** [active]: the profile this process runs with; the start gate leads here only when it is unknown. */
@@ -44,10 +45,8 @@ class ProfileBlockedInteractorImpl(
 ) : ProfileBlockedInteractor {
     override fun getStoredProfileId(): String = active.id.value
 
-    override fun getProfiles(): List<ProfileUi> = profiles.map { profile ->
-        ProfileUi(id = profile.id.value, name = profile.name, isActive = profile.id == active.id)
-    }
+    override fun getProfiles(): List<ProfileUi> = profiles.toUi(active)
 
-    override suspend fun getSwitchRoute(profileId: String): String =
+    override suspend fun getSwitchRoute(profileId: String): SwitchRoutePartialState =
         switchRoutes.routeTo(profileId, lockedStart = true, back = GrnetlabScreens.ProfileBlocked)
 }

@@ -66,13 +66,7 @@ fun SetupScreen(
         isLoading = state.isLoading,
         navigatableAction = ScreenNavigateAction.BACKABLE,
         onBack = { viewModel.setEvent(Event.Pop) },
-        contentErrorConfig = state.error?.let { error ->
-            ContentErrorConfig(
-                errorSubTitle = error,
-                onCancel = { viewModel.setEvent(Event.Pop) },
-                onRetry = { viewModel.setEvent(Event.Retry) },
-            )
-        },
+        contentErrorConfig = state.contentError(viewModel::setEvent),
     ) { paddingValues ->
         Content(
             state = state,
@@ -103,6 +97,20 @@ fun SetupScreen(
     OncePerViewModelEffect(viewModel) {
         viewModel.setEvent(Event.Init)
     }
+}
+
+/** A switch that could not start, whose error closes back to the screen, before a card that cannot be read. */
+private fun State.contentError(onEventSend: (Event) -> Unit): ContentErrorConfig? = when {
+    switchError != null -> ContentErrorConfig(
+        errorSubTitle = switchError,
+        onCancel = { onEventSend(Event.SwitchErrorClosed) },
+    )
+    error != null -> ContentErrorConfig(
+        errorSubTitle = error,
+        onCancel = { onEventSend(Event.Pop) },
+        onRetry = { onEventSend(Event.Retry) },
+    )
+    else -> null
 }
 
 @Composable

@@ -21,6 +21,7 @@ import eu.europa.ec.testlogic.extension.runFlowTest
 import eu.europa.ec.testlogic.extension.runTest
 import eu.europa.ec.testlogic.rule.CoroutineTestRule
 import gr.grnet.eudiwallet.setup.interactor.AboutWalletPartialState
+import gr.grnet.eudiwallet.setup.interactor.SwitchRoutePartialState
 import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.PROFILES
 import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.card
 import kotlinx.coroutines.CompletableDeferred
@@ -167,5 +168,35 @@ class SetupViewModelTest {
             assertEquals(Effect.Navigation.SwitchScreen("switch route to second"), awaitItem())
         }
         assertNull(viewModel.viewState.value.switchTarget)
+    }
+
+    @Test
+    fun `a switch that cannot start shows its error, and closing it returns to the screen`() {
+        interactor.switchFailure = SwitchRoutePartialState.Failure("no PIN store")
+        viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
+        viewModel.handleEvents(Event.SwitchConfirmed)
+        coroutineRule.testScope.runCurrent()
+
+        assertEquals("no PIN store", viewModel.viewState.value.switchError)
+        assertNull(viewModel.viewState.value.switchTarget)
+
+        viewModel.handleEvents(Event.SwitchErrorClosed)
+        assertNull(viewModel.viewState.value.switchError)
+    }
+
+    @Test
+    fun `an earlier switch's error does not come back behind the next one`() {
+        interactor.switchFailure = SwitchRoutePartialState.Failure("no PIN store")
+        viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
+        viewModel.handleEvents(Event.SwitchConfirmed)
+        coroutineRule.testScope.runCurrent()
+        assertEquals("no PIN store", viewModel.viewState.value.switchError)
+
+        interactor.switchFailure = null
+        viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
+        viewModel.handleEvents(Event.SwitchConfirmed)
+        coroutineRule.testScope.runCurrent()
+
+        assertNull(viewModel.viewState.value.switchError)
     }
 }
