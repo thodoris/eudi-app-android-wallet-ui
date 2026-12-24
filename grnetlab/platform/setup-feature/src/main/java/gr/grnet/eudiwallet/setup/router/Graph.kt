@@ -23,6 +23,9 @@ import androidx.navigation.compose.navigation
 import gr.grnet.eudiwallet.setup.navigation.GRNETLAB_SETUP_GRAPH
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
 import gr.grnet.eudiwallet.setup.ui.blocked.ProfileBlockedScreen
+import gr.grnet.eudiwallet.setup.ui.diagnostics.DiagnosticsScreen
+import gr.grnet.eudiwallet.setup.ui.language.LanguageScreen
+import gr.grnet.eudiwallet.setup.ui.profiles.ProfilesScreen
 import gr.grnet.eudiwallet.setup.ui.setup.SetupScreen
 import org.koin.androidx.compose.koinViewModel
 
@@ -34,6 +37,15 @@ fun NavGraphBuilder.grnetlabSetupGraph(navController: NavController) {
     ) {
         composable(route = GrnetlabScreens.Setup.screenRoute) {
             SetupScreen(navController, koinViewModel())
+        }
+        composable(route = GrnetlabScreens.Profiles.screenRoute) {
+            ProfilesScreen(navController, koinViewModel())
+        }
+        composable(route = GrnetlabScreens.Language.screenRoute) {
+            LanguageScreen(navController, koinViewModel())
+        }
+        composable(route = GrnetlabScreens.Diagnostics.screenRoute) {
+            DiagnosticsScreen(navController, koinViewModel())
         }
         composable(route = GrnetlabScreens.ProfileBlocked.screenRoute) {
             ProfileBlockedScreen(koinViewModel())
