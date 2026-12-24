@@ -45,6 +45,7 @@
     <string name="grnetlab_setup_diagnostics">Διαγνωστικά</string>
     <string name="grnetlab_setup_diagnostics_text">Τι να δείτε όταν κάτι δεν πάει καλά</string>
     <string name="grnetlab_setup_log">Αρχείο καταγραφής</string>
+    <string name="grnetlab_setup_log_note">Το αρχείο καταγραφής περιέχει δεδομένα από τα έγγραφα όλων των προφίλ: να το στέλνετε μόνο σε κάποιον που εμπιστεύεστε. Η «Επαναφορά πορτοφολιού» το διαγράφει, μαζί με τα έγγραφα.</string>
     <string name="grnetlab_setup_try_again">Νέα προσπάθεια</string>
 
     <string name="grnetlab_setup_about">Σχετικά με αυτό το πορτοφόλι</string>
