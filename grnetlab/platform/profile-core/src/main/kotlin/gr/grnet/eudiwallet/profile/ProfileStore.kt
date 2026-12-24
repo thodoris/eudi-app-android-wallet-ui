@@ -106,6 +106,6 @@ class ProfileStore(
 
     /** The report is best effort too: a callback that fails does not stop the start either. */
     private fun bestEffort(write: () -> Unit) {
-        runCatching(write).onFailure { error -> runCatching { bestEffortFailed(error) } }
+        runCatching(write).onFailure { error -> runCatching { bestEffortFailed(error) }.getOrDefault(Unit) }
     }
 }

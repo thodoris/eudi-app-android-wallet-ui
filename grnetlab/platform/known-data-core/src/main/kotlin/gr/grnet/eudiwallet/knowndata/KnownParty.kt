@@ -29,7 +29,9 @@ data class KnownParty(val sharings: List<Sharing>) {
 
     /** Each piece of data and the last time the party received it, newest first. */
     val lastReceived: Map<SharedClaim, LocalDateTime> = buildMap {
-        sharings.forEach { sharing -> sharing.claims.forEach { claim -> getOrPut(claim) { sharing.time } } }
+        sharings.forEach { sharing ->
+            sharing.claims.forEach { claim -> if (claim !in this) this[claim] = sharing.time }
+        }
     }
 
     val purposes: List<String> = sharings.mapNotNull { it.purpose }.distinct()
