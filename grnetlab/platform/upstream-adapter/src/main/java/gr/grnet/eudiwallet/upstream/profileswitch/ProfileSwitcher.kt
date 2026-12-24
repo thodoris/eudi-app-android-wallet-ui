@@ -29,7 +29,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -85,6 +84,7 @@ class ProfileSwitcherImpl(
     private val listWait: Duration = 2.seconds,
 ) : ProfileSwitcher {
     private val lock = Any()
+    private val bestEffort = BestEffort(logController)
     private var switch: Deferred<SwitchOutcome>? = null
 
     override suspend fun switchTo(target: ProfileId): SwitchOutcome =
@@ -102,8 +102,8 @@ class ProfileSwitcherImpl(
     private suspend fun run(profile: Profile): SwitchOutcome =
         runCatching { store.open(profile) }.fold(
             onSuccess = {
-                bestEffort("the background work did not stop", workWait) { stopBackgroundWork() }
-                bestEffort("the browsers' list of documents was not emptied", listWait) {
+                bestEffort.run("the background work did not stop", workWait) { stopBackgroundWork() }
+                bestEffort.run("the browsers' list of documents was not emptied", listWait) {
                     browserList().unregisterCredentials()
                     true
                 }
@@ -118,12 +118,4 @@ class ProfileSwitcherImpl(
                 SwitchOutcome.Failed("${error::class.simpleName}: ${error.message}")
             },
         )
-
-    /** [step] says whether it was done; what kept it from that goes to the log. */
-    private suspend fun bestEffort(problem: String, limit: Duration, step: suspend () -> Boolean) {
-        val done = runCatching { withTimeoutOrNull(limit) { step() } }
-        if (done.getOrNull() != true) {
-            logController.w { "grnetlab: before the restart, $problem: ${done.exceptionOrNull() ?: "the time was up"}" }
-        }
-    }
 }

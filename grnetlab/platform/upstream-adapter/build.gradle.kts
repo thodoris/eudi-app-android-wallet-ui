@@ -15,8 +15,8 @@
  */
 
 // grnetlab: the profile store on the phone, upstream's configurations (wallet and app) under the
-// active profile, the profile switch, Wallet Core's log with the causes of its errors, and our
-// Koin module for them.
+// active profile, the profile switch, the app's own language, Wallet Core's log with the causes of
+// its errors, and our Koin module for them.
 import com.android.build.api.dsl.LibraryExtension
 
 plugins {

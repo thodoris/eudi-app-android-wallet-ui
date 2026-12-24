@@ -45,6 +45,8 @@ import gr.grnet.eudiwallet.profile.wallet.WalletFiles
 import gr.grnet.eudiwallet.profile.wallet.WalletFolder
 import gr.grnet.eudiwallet.upstream.config.ProfileConfigLogic
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
+import gr.grnet.eudiwallet.upstream.language.AppLanguage
+import gr.grnet.eudiwallet.upstream.language.AppLanguageImpl
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
 import gr.grnet.eudiwallet.upstream.profileswitch.AndroidAppRestarter
 import gr.grnet.eudiwallet.upstream.profileswitch.AppRestarter
@@ -170,6 +172,14 @@ class UpstreamAdapterModuleTest {
 
         assertTrue(koin.get<AppRestarter>() is AndroidAppRestarter)
         assertSame(koin.get<AppRestarter>(), koin.get<AppRestarter>())
+    }
+
+    @Test
+    fun `the app has one language, changed in one place`() {
+        val koin = start()
+
+        assertTrue(koin.get<AppLanguage>() is AppLanguageImpl)
+        assertSame(koin.get<AppLanguage>(), koin.get<AppLanguage>())
     }
 
     @Test
