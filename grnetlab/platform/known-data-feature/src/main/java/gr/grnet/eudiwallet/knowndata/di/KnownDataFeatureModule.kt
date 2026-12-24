@@ -16,18 +16,30 @@
 
 package gr.grnet.eudiwallet.knowndata.di
 
+import gr.grnet.eudiwallet.knowndata.interactor.ExplanationInteractor
+import gr.grnet.eudiwallet.knowndata.interactor.ExplanationInteractorImpl
 import gr.grnet.eudiwallet.knowndata.interactor.KnownDataInteractor
 import gr.grnet.eudiwallet.knowndata.interactor.KnownDataInteractorImpl
+import gr.grnet.eudiwallet.knowndata.ui.explanation.ExplanationViewModel
 import gr.grnet.eudiwallet.knowndata.ui.parties.KnownPartiesViewModel
 import gr.grnet.eudiwallet.knowndata.ui.party.KnownPartyViewModel
+import gr.grnet.eudiwallet.knowndata.ui.requests.RequestsViewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
-/** The screens "What they know about me"; the history comes from knownDataAdapterModule. */
+/**
+ * The screens "What they know about me" and "Explain what just happened"; the
+ * history comes from knownDataAdapterModule.
+ */
 val knownDataFeatureModule = module {
     factory<KnownDataInteractor> {
         KnownDataInteractorImpl(history = get(), resourceProvider = get(), logController = get())
     }
+    factory<ExplanationInteractor> {
+        ExplanationInteractorImpl(history = get(), resourceProvider = get(), logController = get())
+    }
     viewModelOf(::KnownPartiesViewModel)
     viewModelOf(::KnownPartyViewModel)
+    viewModelOf(::ExplanationViewModel)
+    viewModelOf(::RequestsViewModel)
 }

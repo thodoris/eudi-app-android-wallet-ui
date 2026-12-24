@@ -67,7 +67,10 @@ class GrnetlabGraphsTest {
     @Test
     fun everyToolsRouteLeadsToAScreen() {
         val tools = buildTools.sections.flatMap { it.tools }
-        assertEquals(listOf(KnownDataScreens.Parties.screenRoute), tools.map { it.route })
+        assertEquals(
+            listOf(KnownDataScreens.LatestExplanation, KnownDataScreens.Parties).map { it.screenRoute },
+            tools.map { it.route },
+        )
 
         tools.forEach { tool ->
             navController.navigate(tool.route)
@@ -81,6 +84,15 @@ class GrnetlabGraphsTest {
         navController.navigate("GRNETLAB_KNOWN_DATA_PARTY?sharingId=one")
 
         assertEquals(KnownDataScreens.Party.screenRoute, navController.currentDestination?.route)
+    }
+
+    @Test
+    fun theRequestsAndEachExplanationHaveTheirScreens() {
+        navController.navigate(KnownDataScreens.Requests.screenRoute)
+        assertEquals(KnownDataScreens.Requests.screenRoute, navController.currentDestination?.route)
+
+        navController.navigate("GRNETLAB_EXPLANATION?requestId=one")
+        assertEquals(KnownDataScreens.Explanation.screenRoute, navController.currentDestination?.route)
     }
 
     @Test
