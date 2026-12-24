@@ -9,7 +9,7 @@
 - Read in wallet-core 1.0.0 (`PresentationLogBuilder`, `PresentationLogListener`):
   - A request is recorded when it arrives, with the data the wallet had of it. So the history also has one that the
     user refused, and one that upstream blocks after that (an untrusted reader in person, a signature it cannot show,
-    revoked documents), all without data sent and alike.
+    revoked documents), all without data sent and alike. One for which the wallet had nothing is there without data.
   - A request that wallet-core refuses at once, as from an untrusted party online, is not recorded.
   - "Claims requested" are those the wallet had. The rest of the request is not recorded.
   - "Claims presented" are read from the answer itself, without the technical ones of an SD-JWT VC.
@@ -22,7 +22,7 @@
 
 ## Decision
 - **After the event, from the history** (`RequestHistory`), like ADR-0013: computed at each reading, nothing stored.
-- **"Explain what just happened"** opens on the newest request in the history; a list has the others, refused ones too.
+- **"Explain what just happened"** opens on the newest request in the history; a list has all in the history, refused ones too.
 - **No text says more than the history proves.** `Outcome` has four values: sent, possibly received (data, and not
   completed), nothing sent, and not recorded. The texts name the history as their source where it can be incomplete.
   They do not say which reason stopped a request, only the possible ones, nor that the user approved a signature. A
