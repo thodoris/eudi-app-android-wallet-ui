@@ -26,7 +26,10 @@ data class Sharing(
     /** Why the party asked, as its registration says. */
     val purpose: String?,
     val claims: Set<SharedClaim>,
-)
+) {
+    /** Whether this sharing alone lets the party recognise the user again. */
+    val recognition: Recognition = if (claims.identifyOnePerson()) Recognition.YES else Recognition.POSSIBLY
+}
 
 /** Who received the data. */
 data class Party(

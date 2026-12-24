@@ -16,11 +16,14 @@
 
 package gr.grnet.eudiwallet.knowndata.adapter.di
 
+import gr.grnet.eudiwallet.knowndata.adapter.RequestHistory
+import gr.grnet.eudiwallet.knowndata.adapter.RequestHistoryImpl
 import gr.grnet.eudiwallet.knowndata.adapter.SharingHistory
 import gr.grnet.eudiwallet.knowndata.adapter.SharingHistoryImpl
 import org.koin.dsl.module
 
 /** Reads upstream's history; replaces none of upstream's bindings. */
 val knownDataAdapterModule = module {
-    factory<SharingHistory> { SharingHistoryImpl(transactionLog = get()) }
+    factory<RequestHistory> { RequestHistoryImpl(transactionLog = get()) }
+    factory<SharingHistory> { SharingHistoryImpl(requests = get()) }
 }
