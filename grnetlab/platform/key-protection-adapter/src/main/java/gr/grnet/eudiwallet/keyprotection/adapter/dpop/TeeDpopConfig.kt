@@ -25,7 +25,7 @@ import org.multipaz.securearea.UserAuthenticationType
 import java.security.SecureRandom
 import kotlin.time.Duration
 
-/** `DPopConfig.Default`'s attestation challenge size (wallet-core 1.0.0, DPopConfig.kt). */
+/** `DPopConfig.Default`'s attestation challenge size (wallet-core 2.0.0, DPopConfig.kt). */
 const val DPOP_CHALLENGE_BYTES = 16
 
 /**

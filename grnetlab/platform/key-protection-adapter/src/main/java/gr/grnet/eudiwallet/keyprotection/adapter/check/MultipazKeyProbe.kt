@@ -26,8 +26,9 @@ import kotlinx.io.bytestring.ByteString
 import org.multipaz.context.initializeApplication
 import org.multipaz.crypto.Algorithm
 import org.multipaz.crypto.Crypto
-import org.multipaz.crypto.EcPublicKey
-import org.multipaz.crypto.EcSignature
+import org.multipaz.crypto.PublicKey
+import org.multipaz.crypto.Signature
+import org.multipaz.crypto.checkSignature
 import org.multipaz.securearea.AndroidKeystoreSecureArea
 import org.multipaz.securearea.SecureArea
 import org.multipaz.securearea.buildAndroidKeystoreCreateKeySettings
@@ -42,7 +43,7 @@ import kotlin.random.Random
  */
 class MultipazKeyProbe(
     private val secureArea: SecureArea,
-    private val verify: suspend (EcPublicKey, ByteArray, EcSignature) -> Unit = { key, message, signature ->
+    private val verify: suspend (PublicKey, ByteArray, Signature) -> Unit = { key, message, signature ->
         Crypto.checkSignature(key, message, Algorithm.ESP256, signature)
     },
 ) : KeyProbe {
@@ -82,7 +83,7 @@ class MultipazKeyProbe(
         const val MESSAGE_BYTES = 64
 
         /**
-         * The probe's key alias in each keystore. multipaz 0.101.0 uses a key's alias as its
+         * The probe's key alias in each keystore. multipaz 0.103.0 uses a key's alias as its
          * Android Keystore alias, in the app's one keystore with wallet-core's keys; an alias it
          * generates is 12 base64url characters, so ours can never equal one, and a key that a
          * killed check left behind is replaced by the next check's.
