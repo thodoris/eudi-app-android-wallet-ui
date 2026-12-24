@@ -17,10 +17,8 @@
 package gr.grnet.eudiwallet.app
 
 import android.app.Application
-import android.content.Context
 import androidx.lifecycle.ViewModelStore
 import eu.europa.ec.dashboardfeature.interactor.SettingsInteractor
-import eu.europa.ec.dashboardfeature.interactor.SettingsInteractorImpl
 import eu.europa.ec.dashboardfeature.ui.settings.Effect
 import eu.europa.ec.dashboardfeature.ui.settings.Event
 import eu.europa.ec.dashboardfeature.ui.settings.SettingsViewModel
@@ -33,7 +31,6 @@ import eu.europa.ec.uilogic.serializer.UiSerializer
 import kotlinx.coroutines.test.runCurrent
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -45,11 +42,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Hook H5 in upstream's Settings: the entry VARIANT_SETUP opens the route the interactor gives,
- * and does nothing without one; upstream's own interactor gives none. A lost line of the hook does
- * not compile (the enum value, the default method, the exhaustive `when`); a wrong one fails here.
- * As in the composition test, a plain Application replaces the wallet's, which would start Koin
- * and the Android Keystore.
+ * Hook H5 in upstream's Settings: a row with a route opens it. A lost line of the hook in the view
+ * model or the model does not compile; a wrong one fails here. UpstreamSettingsTapTest in the setup
+ * module checks that a tap sends the route. As in the composition test, a plain Application replaces
+ * the wallet's, which would start Koin and the Android Keystore.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -60,11 +56,8 @@ class SettingsHookTest {
 
     private val interactor: SettingsInteractor = mock()
     private val resources: ResourceProvider = mock()
-    private val context: Context = mock()
     private val store = ViewModelStore()
     private lateinit var viewModel: SettingsViewModel
-
-    private val click get() = Event.ItemClicked(SettingsMenuItemType.VARIANT_SETUP, context)
 
     @Before
     fun before() {
@@ -85,44 +78,26 @@ class SettingsHookTest {
     }
 
     @Test
-    fun `the entry opens the route the interactor gives`() = coroutineRule.runTest {
-        whenever(interactor.getVariantSetupRoute()).thenReturn(ROUTE)
-
+    fun `a row's route opens its screen`() = coroutineRule.runTest {
         viewModel.effect.runFlowTest {
-            viewModel.handleEvents(click)
+            viewModel.handleEvents(Event.RouteSelected(ROUTE))
 
             assertEquals(Effect.Navigation.SwitchScreen(screenRoute = ROUTE), awaitItem())
         }
     }
 
+    /** The kind alone, without a route, leads nowhere. */
     @Test
-    fun `without a route the entry does nothing`() = coroutineRule.runTest {
-        whenever(interactor.getVariantSetupRoute()).thenReturn(null)
-
+    fun `a tap on our kind of row alone does nothing`() = coroutineRule.runTest {
         viewModel.effect.runFlowTest {
-            viewModel.handleEvents(click)
+            viewModel.handleEvents(Event.ItemClicked(SettingsMenuItemType.VARIANT, mock()))
             coroutineRule.testScope.runCurrent()
 
             expectNoEvents()
         }
     }
 
-    @Test
-    fun `upstream's interactor gives no route`() {
-        val upstream = SettingsInteractorImpl(
-            biometricInteractor = mock(),
-            configLogic = mock(),
-            logController = mock(),
-            resourceProvider = mock(),
-            prefKeys = mock(),
-            dcapiSettingProvider = mock(),
-            walletCoreDCAPIRegistrationController = mock(),
-        )
-
-        assertNull(upstream.getVariantSetupRoute())
-    }
-
     private companion object {
-        const val ROUTE = "GRNETLAB_SETUP"
+        const val ROUTE = "GRNETLAB_ADVANCED"
     }
 }

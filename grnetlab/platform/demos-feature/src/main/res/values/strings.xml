@@ -18,9 +18,8 @@
 <!-- The demos' screens. The demos' own texts are in :grnetlab-demos-core (LocalText). The labels named in
      grnetlab_demos_come_back are checked against the screens by the app's BuildDemosTest. -->
 <resources>
-    <string name="grnetlab_demos_section">Demos</string>
+    <string name="grnetlab_demos_menu">Demos</string>
     <string name="grnetlab_demos_title">Show the wallet to others</string>
-    <string name="grnetlab_demos_tool">Ready scripts: what to prepare, what to press, and what the audience should notice</string>
     <string name="grnetlab_demos_note">Each demo is for you, who present it. Use invented data only: the test servers are not private.</string>
 
     <string name="grnetlab_demos_prepare">Before the audience is there</string>
@@ -33,7 +32,7 @@
     <string name="grnetlab_demos_profile_first">Profile first</string>
 
     <string name="grnetlab_demos_show">The demo</string>
-    <string name="grnetlab_demos_come_back">Each request, and each new document, brings the wallet to its home screen. To come back here, open the menu, then “Settings”, “Wallet setup”, “Show the wallet to others”.</string>
+    <string name="grnetlab_demos_come_back">Each request, and each new document, brings the wallet to its home screen. To come back here, open the menu, then “Demos”.</string>
     <string name="grnetlab_demos_notice">What to point out</string>
     <string name="grnetlab_demos_open_page">Open the page here</string>
     <string name="grnetlab_demos_page_not_opened">No app on this phone could open %1$s. You can open it on a computer.</string>

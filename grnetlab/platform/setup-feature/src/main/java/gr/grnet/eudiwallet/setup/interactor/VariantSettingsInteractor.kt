@@ -16,67 +16,90 @@
 
 package gr.grnet.eudiwallet.setup.interactor
 
+import androidx.annotation.StringRes
 import eu.europa.ec.dashboardfeature.interactor.SettingsInteractor
 import eu.europa.ec.dashboardfeature.ui.settings.model.SettingsItemUi
 import eu.europa.ec.dashboardfeature.ui.settings.model.SettingsMenuItemType
 import eu.europa.ec.resourceslogic.provider.ResourceProvider
 import eu.europa.ec.uilogic.component.AppIcons
-import eu.europa.ec.uilogic.component.ListItemDataUi
-import eu.europa.ec.uilogic.component.ListItemLeadingContentDataUi
-import eu.europa.ec.uilogic.component.ListItemMainContentDataUi
-import eu.europa.ec.uilogic.component.ListItemSupportingContentDataUi
-import eu.europa.ec.uilogic.component.ListItemTrailingContentDataUi
-import gr.grnet.eudiwallet.profile.ActiveProfile
+import eu.europa.ec.uilogic.component.IconDataUi
 import gr.grnet.eudiwallet.setup.R
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
-import gr.grnet.eudiwallet.setup.ui.profiles.model.shownName
+import gr.grnet.eudiwallet.setup.navigation.changePinRoute
+import gr.grnet.eudiwallet.setup.ui.advanced.model.AdvancedSwitch
+import gr.grnet.eudiwallet.setup.ui.component.menuRowData
+import gr.grnet.eudiwallet.setup.ui.component.noteOf
+import gr.grnet.eudiwallet.setup.ui.language.model.ownName
+import gr.grnet.eudiwallet.upstream.language.AppLanguage
+import eu.europa.ec.resourceslogic.R as UpstreamR
 
 /**
- * Upstream's Settings with our entry (hook H5): the item "Wallet setup" just before "Reset
- * wallet" (at the end if upstream ever drops that item), opening our setup screen and naming the
- * open profile. "Reset wallet" says that it is for every profile (ADR-0012), which upstream's own
- * question does not. "Retrieve logs" is not here: our diagnostics screen has it (ADR-0014).
- * Everything else is upstream's [base].
+ * Upstream's Settings with only what a user sets (hook H5, grnetlab/docs/adr/0017-*): "Change PIN",
+ * upstream's own rows, the language, "Advanced", and "Reset wallet" last. What is for tests or for
+ * when something goes wrong is behind "Advanced", and the changelog under "About EUDI Wallet". A row
+ * that upstream adds later shows among its own. "Reset wallet" says that it is for every profile
+ * (ADR-0012), which upstream's own question does not. Everything else is upstream's [base].
  */
 class VariantSettingsInteractor(
     val base: SettingsInteractor,
-    private val active: ActiveProfile,
+    private val appLanguage: AppLanguage,
     private val resourceProvider: ResourceProvider,
 ) : SettingsInteractor by base {
-    override fun getVariantSetupRoute(): String = GrnetlabScreens.Setup.screenRoute
-
     override suspend fun getSettingsItemsUi(changelogUrl: String?): List<SettingsItemUi> {
-        val items = base.getSettingsItemsUi(changelogUrl)
-            .filterNot { it.type == SettingsMenuItemType.RETRIEVE_LOGS }
-            .map { if (it.type.isReset) it.forEveryProfile() else it }
-        val reset = items.indexOfFirst { it.type.isReset }
-        return items.toMutableList().apply { add(if (reset >= 0) reset else size, setupItem()) }
+        val (reset, others) = base.getSettingsItemsUi(changelogUrl)
+            .filterNot { it.type in ON_OTHER_SCREENS }
+            .map { it.withOurNote() }
+            .partition { it.type == SettingsMenuItemType.RESET_WALLET }
+        return buildList {
+            add(changePin())
+            addAll(others)
+            if (appLanguage.translated().isNotEmpty()) add(language())
+            add(advanced())
+            addAll(reset)
+        }
     }
 
-    private val SettingsMenuItemType.isReset: Boolean get() = this == SettingsMenuItemType.RESET_WALLET
+    private fun SettingsItemUi.withOurNote(): SettingsItemUi = when (type) {
+        SettingsMenuItemType.BIOMETRICS_AUTHENTICATION -> withNote(R.string.grnetlab_settings_biometrics_note)
+        SettingsMenuItemType.RESET_WALLET -> withNote(R.string.grnetlab_settings_reset_note)
+        else -> this
+    }
 
-    private fun SettingsItemUi.forEveryProfile() =
-        copy(
-            data = data.copy(
-                supportingContentData = ListItemSupportingContentDataUi.Text(
-                    text = resourceProvider.getString(R.string.grnetlab_settings_reset_note),
-                    maxLines = 2,
-                ),
-            ),
-        )
+    private fun SettingsItemUi.withNote(@StringRes note: Int) =
+        copy(data = data.copy(supportingContentData = noteOf(text(note))))
 
-    private fun setupItem() = SettingsItemUi(
-        type = SettingsMenuItemType.VARIANT_SETUP,
-        data = ListItemDataUi(
-            itemId = SettingsMenuItemType.VARIANT_SETUP.itemId,
-            mainContentData = ListItemMainContentDataUi.Text(
-                text = resourceProvider.getString(R.string.grnetlab_setup_title),
-            ),
-            supportingContentData = ListItemSupportingContentDataUi.Text(
-                text = active.shownName,
-            ),
-            leadingContentData = ListItemLeadingContentDataUi.Icon(iconData = AppIcons.Settings),
-            trailingContentData = ListItemTrailingContentDataUi.Icon(iconData = AppIcons.KeyboardArrowRight),
-        ),
+    private fun changePin() = ourItem(
+        route = changePinRoute(),
+        title = UpstreamR.string.dashboard_side_menu_option_change_pin,
+        note = null,
+        icon = AppIcons.ChangePin,
     )
+
+    private fun language() = ourItem(
+        route = GrnetlabScreens.Language.screenRoute,
+        title = R.string.grnetlab_setup_language,
+        note = appLanguage.chosen()?.ownName ?: text(R.string.grnetlab_setup_language_phone),
+        icon = AppIcons.Message,
+    )
+
+    private fun advanced() = ourItem(
+        route = GrnetlabScreens.Advanced.screenRoute,
+        title = R.string.grnetlab_advanced_title,
+        note = text(R.string.grnetlab_advanced_note),
+        icon = AppIcons.Settings,
+    )
+
+    private fun ourItem(route: String, @StringRes title: Int, note: String?, icon: IconDataUi) = SettingsItemUi(
+        type = SettingsMenuItemType.VARIANT,
+        data = menuRowData(id = route, title = text(title), note = note, icon = icon),
+        route = route,
+    )
+
+    private fun text(@StringRes id: Int): String = resourceProvider.getString(id)
+
+    private companion object {
+        /** On our pages "Advanced" (with the diagnostics, which have the log) and "About EUDI Wallet". */
+        val ON_OTHER_SCREENS: Set<SettingsMenuItemType> = AdvancedSwitch.entries.map { it.type }.toSet() +
+            SettingsMenuItemType.RETRIEVE_LOGS + SettingsMenuItemType.CHANGELOG
+    }
 }
