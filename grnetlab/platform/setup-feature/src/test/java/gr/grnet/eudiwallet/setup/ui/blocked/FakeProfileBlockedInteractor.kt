@@ -19,7 +19,7 @@ package gr.grnet.eudiwallet.setup.ui.blocked
 import gr.grnet.eudiwallet.setup.FakeSwitchInteractor
 import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractor
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractor
-import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
+import gr.grnet.eudiwallet.setup.ui.profiles.model.ProfileUi
 
 /** The blocking screen's interactor for its tests, on a wallet whose stored profile is "we-build". */
 class FakeProfileBlockedInteractor(

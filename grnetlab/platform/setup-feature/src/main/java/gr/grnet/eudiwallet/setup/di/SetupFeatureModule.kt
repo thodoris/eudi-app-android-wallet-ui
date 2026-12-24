@@ -24,15 +24,24 @@ import eu.europa.ec.uilogic.config.ConfigUILogic
 import eu.europa.ec.uilogic.di.provideConfigUILogic
 import gr.grnet.eudiwallet.profile.ProfileCatalog
 import gr.grnet.eudiwallet.setup.config.VariantConfigUILogic
+import gr.grnet.eudiwallet.setup.interactor.DiagnosticsInteractor
+import gr.grnet.eudiwallet.setup.interactor.DiagnosticsInteractorImpl
+import gr.grnet.eudiwallet.setup.interactor.LanguageInteractor
+import gr.grnet.eudiwallet.setup.interactor.LanguageInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractor
 import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractor
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractorImpl
+import gr.grnet.eudiwallet.setup.interactor.ProfilesInteractor
+import gr.grnet.eudiwallet.setup.interactor.ProfilesInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
 import gr.grnet.eudiwallet.setup.interactor.VariantSettingsInteractor
 import gr.grnet.eudiwallet.setup.ui.blocked.ProfileBlockedViewModel
+import gr.grnet.eudiwallet.setup.ui.diagnostics.DiagnosticsViewModel
+import gr.grnet.eudiwallet.setup.ui.language.LanguageViewModel
+import gr.grnet.eudiwallet.setup.ui.profiles.ProfilesViewModel
 import gr.grnet.eudiwallet.setup.ui.setup.SetupViewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
@@ -41,8 +50,8 @@ import org.koin.dsl.module
  * Our platform screens' bindings. Loaded after upstream's modules (hook H3), so the start gate,
  * our Settings entry and our UI configuration replace upstream's SplashInteractor,
  * SettingsInteractor and ConfigUILogic bindings (the composition test lists them); each wraps
- * upstream's own, made as upstream's module makes it. The active profile and the profile switch
- * come from upstreamAdapterModule, this build's profiles and tools from the app's wiring.
+ * upstream's own, made as upstream's module makes it. The active profile, the profile switch and
+ * the app's language come from upstreamAdapterModule, this build's profiles and tools from the app's wiring.
  */
 val setupFeatureModule = module {
     factory<SplashInteractor> {
@@ -55,15 +64,19 @@ val setupFeatureModule = module {
     }
     single<ConfigUILogic> { VariantConfigUILogic(base = provideConfigUILogic()) }
     factory<SetupInteractor> {
-        SetupInteractorImpl(
+        SetupInteractorImpl(active = get(), appLanguage = get(), tools = get(), resourceProvider = get())
+    }
+    factory<ProfilesInteractor> {
+        ProfilesInteractorImpl(active = get(), profiles = get<ProfileCatalog>().profiles, switch = get())
+    }
+    factory<LanguageInteractor> { LanguageInteractorImpl(appLanguage = get(), resourceProvider = get()) }
+    factory<DiagnosticsInteractor> {
+        DiagnosticsInteractorImpl(
             active = get(),
-            profiles = get<ProfileCatalog>().profiles,
-            tools = get(),
             walletCoreConfig = get(),
             strongBoxCheck = get(),
             resourceProvider = get(),
             logController = get(),
-            switch = get(),
         )
     }
     factory<SettingsInteractor> {
@@ -78,5 +91,8 @@ val setupFeatureModule = module {
     }
     factory<ProfileSwitchInteractor> { ProfileSwitchInteractorImpl(switcher = get(), resourceProvider = get()) }
     viewModelOf(::SetupViewModel)
+    viewModelOf(::ProfilesViewModel)
+    viewModelOf(::LanguageViewModel)
+    viewModelOf(::DiagnosticsViewModel)
     viewModelOf(::ProfileBlockedViewModel)
 }

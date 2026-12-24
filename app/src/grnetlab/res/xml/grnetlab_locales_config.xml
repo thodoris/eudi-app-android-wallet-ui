@@ -16,7 +16,8 @@
   -->
 
 
-<!-- The languages Android's "App languages" setting offers for this app (Android 13 and later):
+<!-- The languages offered for this app (Android 13 and later), by Android's "App languages" and by
+     our language screen, which reads this list:
      English, the language of the unqualified resources, and every language our modules have
      strings for. The app's resource test checks the list against our values-<lang> folders. -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">

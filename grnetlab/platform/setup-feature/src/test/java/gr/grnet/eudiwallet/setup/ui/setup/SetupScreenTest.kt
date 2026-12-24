@@ -17,29 +17,24 @@
 package gr.grnet.eudiwallet.setup.ui.setup
 
 import android.content.Context
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.annotation.StringRes
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelStore
 import androidx.navigation.NavController
 import androidx.test.core.app.ApplicationProvider
-import eu.europa.ec.uilogic.component.AppIcons
 import gr.grnet.eudiwallet.setup.R
-import gr.grnet.eudiwallet.setup.interactor.AboutWalletPartialState
-import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchPartialState
+import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.SECTION
 import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.TOOL
-import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.card
+import gr.grnet.eudiwallet.setup.ui.setup.model.ToolSection
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
-import org.mockito.kotlin.verifyNoInteractions
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -62,92 +57,48 @@ class SetupScreenTest {
         composeRule.setContent { SetupScreen(navController, viewModel) }
     }
 
-    /** While the card cannot be read, the screen shows the error instead; closing it leaves the screen. */
-    @Test
-    fun `closing the error leaves the screen`() {
-        interactor.about = AboutWalletPartialState.Failure("broken")
+    private fun tappingOpens(row: String, route: String) {
         showScreen()
-        composeRule.onNodeWithText("broken", substring = true).assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription(context.getString(AppIcons.Close.contentDescriptionId)).performClick()
+        composeRule.onNodeWithText(row).performScrollTo().performClick()
         composeRule.waitForIdle()
 
-        verify(navController).popBackStack()
+        verify(navController).navigate(route)
     }
 
-    /** On a phone that declares StrongBox, the card explains the check's result and offers "Check again". */
+    private fun text(@StringRes id: Int) = context.getString(id)
+
+    /** By what each row says is set now, which only its own row shows. */
     @Test
-    fun `with StrongBox the card has the note and Check again`() {
-        interactor.about = AboutWalletPartialState.Success(card(canCheckKeysAgain = true))
-        showScreen()
-        composeRule.onNodeWithText("https://issuer.example").assertExists()
+    fun `the profile's row opens the profiles`() = tappingOpens("First", "GRNETLAB_PROFILES")
 
-        composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_keys_note)).assertExists()
-        composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_keys_check_again)).assertExists()
-    }
-
-    /** Without StrongBox no check runs, so there is no result to explain or repeat. */
     @Test
-    fun `without StrongBox the card has neither the note nor Check again`() {
-        interactor.about = AboutWalletPartialState.Success(card(canCheckKeysAgain = false))
-        showScreen()
-        composeRule.onNodeWithText("https://issuer.example").assertExists()
+    fun `the language's row opens the languages`() = tappingOpens("English", "GRNETLAB_LANGUAGE")
 
-        composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_keys_note)).assertDoesNotExist()
-        composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_keys_check_again)).assertDoesNotExist()
-    }
-
-    /** The active profile's row carries the "Active" label and cannot be selected. */
     @Test
-    fun `the active profile cannot be selected`() {
-        showScreen()
+    fun `the diagnostics' row opens them`() =
+        tappingOpens(text(R.string.grnetlab_setup_diagnostics_text), "GRNETLAB_DIAGNOSTICS")
 
-        composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_profile_active)).assertIsNotEnabled()
+    @Test
+    fun `tapping a tool opens its screen`() = tappingOpens(text(TOOL.text), "TOOL_ROUTE")
+
+    @Test
+    fun `where Android keeps no language per app there is no row for it`() {
+        interactor.shown = interactor.shown.copy(language = null)
+        showScreen()
+        composeRule.onNodeWithText("First").assertExists()
+
+        composeRule.onNodeWithText(text(R.string.grnetlab_setup_language)).assertDoesNotExist()
     }
 
     @Test
-    fun `tapping a tool opens its screen`() {
+    fun `each section of tools shows its own title`() {
+        interactor.shown = interactor.shown.copy(
+            sections = listOf(SECTION, ToolSection(R.string.grnetlab_setup_about, tools = emptyList())),
+        )
         showScreen()
 
-        composeRule.onNodeWithText(context.getString(TOOL.text)).performClick()
-        composeRule.waitForIdle()
-
-        verify(navController).navigate("TOOL_ROUTE")
-    }
-
-    @Test
-    fun `a build without tools has no tools section`() {
-        interactor.toolList = emptyList()
-        showScreen()
-        composeRule.onNodeWithText("https://issuer.example").assertExists()
-
-        composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_tools)).assertDoesNotExist()
-    }
-
-    /** No sheet and no PIN: nothing is deleted, and the app starts again locked. */
-    @Test
-    fun `tapping another profile switches to it`() {
-        showScreen()
-
-        composeRule.onNodeWithText("Second").performClick()
-        composeRule.waitForIdle()
-
-        assertEquals(listOf("switchTo second"), interactor.switch.calls)
-        verifyNoInteractions(navController)
-    }
-
-    /** Unlike the card's error, which only leaves the screen. */
-    @Test
-    fun `closing the error of a switch that failed ends the app`() {
-        interactor.switch.result = ProfileSwitchPartialState.Failure("disk full")
-        showScreen()
-        composeRule.onNodeWithText("Second").performClick()
-        composeRule.onNodeWithText("disk full", substring = true).assertIsDisplayed()
-
-        composeRule.onNodeWithContentDescription(context.getString(AppIcons.Close.contentDescriptionId)).performClick()
-        composeRule.waitForIdle()
-
-        assertEquals("endProcess", interactor.switch.calls.last())
-        verifyNoInteractions(navController)
+        composeRule.onNodeWithText(text(SECTION.title)).assertExists()
+        composeRule.onNodeWithText(text(R.string.grnetlab_setup_about)).assertExists()
     }
 }

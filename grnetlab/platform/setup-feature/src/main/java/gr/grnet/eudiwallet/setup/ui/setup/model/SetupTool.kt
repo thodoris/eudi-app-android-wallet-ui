@@ -25,8 +25,14 @@ data class SetupTool(
     val route: String,
 )
 
+/** Tools that belong together, under their [title] in the menu. */
+data class ToolSection(
+    @param:StringRes val title: Int,
+    val tools: List<SetupTool>,
+)
+
 /**
  * The tools of this build, in their order. The app's wiring lists them, so that the setup screen
  * names no tool (grnetlab/docs/adr/0013-*).
  */
-data class SetupTools(val all: List<SetupTool>)
+data class SetupTools(val sections: List<ToolSection>)
