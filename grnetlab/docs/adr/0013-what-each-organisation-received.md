@@ -46,7 +46,7 @@
   purposes and its sharings. Each sharing opens upstream's own details, where the deletion request
   and the report to an authority already are. The party's screen is given the id of a sharing, not
   a name or an identifier.
-- **Tools:** the setup screen lists `SetupTools`, which the app's wiring fills (`BuildTools.kt`).
+- **Tools** (since [ADR-0017](0017-menus.md) in the side menu, as `MenuTools`): the setup screen lists `SetupTools`, which the app's wiring fills (`BuildTools.kt`).
   A screen module depends on no other screen module, so the setup screen can name no tool; a
   derived or lab tool joins with one entry there.
 
