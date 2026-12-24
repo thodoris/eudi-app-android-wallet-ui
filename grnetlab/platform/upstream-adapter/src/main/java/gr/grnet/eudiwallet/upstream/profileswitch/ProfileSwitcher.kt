@@ -24,12 +24,12 @@ import gr.grnet.eudiwallet.profile.ProfileId
 import gr.grnet.eudiwallet.profile.ProfileStore
 import gr.grnet.eudiwallet.profile.ProfileSwitchRule
 import gr.grnet.eudiwallet.profile.SwitchCheck
+import gr.grnet.eudiwallet.upstream.restart.CleanRestart
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -62,12 +62,10 @@ interface ProfileSwitcher {
 }
 
 /**
- * Between the save and the restart, two steps that are best effort and never stop the switch:
- * - [stopBackgroundWork], upstream's own for its reset, waits for a renewal of a document that is
- *   running; cut off between the issuer's new token and its save, that document would need a
- *   login again. At most [workWait]. The dashboard schedules the work again after the unlock.
- * - [browserList], the documents Android offers to websites, kept outside the app, is emptied, so
- *   that no website is offered the closed profile's; BrowserListRefill fills it. At most [listWait].
+ * Between the save and the end of the process, [restart] stops the background work, and then
+ * [browserList], the documents Android offers to websites, kept outside the app, is emptied, so that
+ * no website is offered the closed profile's; BrowserListRefill fills it. At most [listWait], and
+ * neither step stops the switch.
  *
  * [scope] lives as long as the app.
  */
@@ -75,13 +73,11 @@ class ProfileSwitcherImpl(
     private val active: ActiveProfile,
     private val store: ProfileStore,
     private val rule: ProfileSwitchRule,
-    private val stopBackgroundWork: suspend () -> Boolean,
     private val browserList: () -> DCAPIRegistration,
-    private val restarter: AppRestarter,
+    private val restart: CleanRestart,
     private val logController: LogController,
     private val scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val workWait: Duration = 5.seconds,
     private val listWait: Duration = 2.seconds,
 ) : ProfileSwitcher {
     private val lock = Any()
@@ -93,7 +89,7 @@ class ProfileSwitcherImpl(
             SwitchCheck.AlreadyActive, SwitchCheck.NotInThisBuild -> SwitchOutcome.Refused
         }
 
-    override fun endProcess() = restarter.end()
+    override fun endProcess() = restart.end()
 
     private fun startOnce(profile: Profile): Deferred<SwitchOutcome> = synchronized(lock) {
         switch ?: scope.async(dispatcher) { run(profile) }.also { switch = it }
@@ -102,13 +98,12 @@ class ProfileSwitcherImpl(
     private suspend fun run(profile: Profile): SwitchOutcome =
         runCatching { store.open(profile) }.fold(
             onSuccess = {
-                bestEffort("the background work did not stop", workWait) { stopBackgroundWork() }
-                bestEffort("the browsers' list of documents was not emptied", listWait) {
-                    browserList().unregisterCredentials()
-                    true
+                restart.run("switched to the profile ${profile.id.value}") {
+                    attempt("the browsers' list of documents was not emptied", listWait) {
+                        browserList().unregisterCredentials()
+                        true
+                    }
                 }
-                logController.i { "grnetlab: switched to the profile ${profile.id.value}; the app restarts" }
-                restarter.restart()
                 SwitchOutcome.Restarting
             },
             onFailure = { error ->
@@ -118,12 +113,4 @@ class ProfileSwitcherImpl(
                 SwitchOutcome.Failed("${error::class.simpleName}: ${error.message}")
             },
         )
-
-    /** [step] says whether it was done; what kept it from that goes to the log. */
-    private suspend fun bestEffort(problem: String, limit: Duration, step: suspend () -> Boolean) {
-        val done = runCatching { withTimeoutOrNull(limit) { step() } }
-        if (done.getOrNull() != true) {
-            logController.w { "grnetlab: before the restart, $problem: ${done.exceptionOrNull() ?: "the time was up"}" }
-        }
-    }
 }
