@@ -14,8 +14,8 @@
  * governing permissions and limitations under the Licence.
  */
 
-// grnetlab: reads upstream's transaction history as the sharings of :grnetlab-known-data-core
-// (grnetlab/docs/adr/0013-*).
+// grnetlab: reads upstream's transaction history as the requests and the sharings of
+// :grnetlab-known-data-core (grnetlab/docs/adr/0013-*, 0015-*).
 import com.android.build.api.dsl.LibraryExtension
 
 plugins {
