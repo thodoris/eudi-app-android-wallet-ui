@@ -16,9 +16,9 @@
 
 // grnetlab: our platform screens (package gr.grnet.eudiwallet.setup): the start gate, which
 // wraps upstream's SplashInteractor for key protection's first-start wait
-// (grnetlab/docs/adr/0006-*); the menu "Wallet setup" with the profiles, the language and the
-// diagnostics (grnetlab/docs/adr/0014-*), and its Settings entry, which wraps upstream's
-// SettingsInteractor (hook H5); and the blocking screen.
+// (grnetlab/docs/adr/0006-*); what the side menu and Settings list, around upstream's
+// DashboardInteractor and SettingsInteractor (hooks H6 and H5, grnetlab/docs/adr/0017-*), and the
+// screens they lead to; and the blocking screen.
 import com.android.build.api.dsl.LibraryExtension
 
 plugins {
@@ -36,8 +36,8 @@ dependencies {
     implementation(project(":grnetlab-key-protection-adapter"))
     // The profile switch and the app's language.
     implementation(project(":grnetlab-upstream-adapter"))
-    // The start gate wraps its SplashInteractor, the Settings entry its SettingsInteractor
-    // (ADR-0002, update 2026-12-08).
+    // The start gate wraps upstream's SplashInteractor, the menus its DashboardInteractor and
+    // SettingsInteractor (ADR-0002, update 2026-12-08).
     implementation(project(":startup-feature"))
     implementation(project(":dashboard-feature"))
 }

@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import eu.europa.ec.uilogic.component.content.ContentTitle
 import eu.europa.ec.uilogic.component.utils.SPACING_MEDIUM
 
-/** The body of each "Wallet setup" screen: a title, then [content] below it, scrolling together. */
+/** The body of each screen the menu or Settings leads to: a title, then [content] below it, scrolling together. */
 @Composable
 internal fun SetupPage(title: String, paddingValues: PaddingValues, content: @Composable () -> Unit) {
     Column(

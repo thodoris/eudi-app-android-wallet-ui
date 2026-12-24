@@ -16,6 +16,7 @@
 
 package gr.grnet.eudiwallet.setup.di
 
+import eu.europa.ec.authenticationlogic.controller.session.SessionController
 import eu.europa.ec.businesslogic.config.ConfigLogic
 import eu.europa.ec.businesslogic.controller.log.LogController
 import eu.europa.ec.businesslogic.controller.storage.PrefKeys
@@ -25,7 +26,11 @@ import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.controller.WalletCoreDCAPIRegistrationController
 import eu.europa.ec.corelogic.controller.WalletCoreDocumentsController
 import eu.europa.ec.corelogic.provider.DCAPISettingProvider
+import eu.europa.ec.corelogic.worker.DeferredIssuanceScheduler
+import eu.europa.ec.corelogic.worker.WalletWorkScheduler
 import eu.europa.ec.dashboardfeature.di.featureDashboardModule
+import eu.europa.ec.dashboardfeature.interactor.DashboardInteractor
+import eu.europa.ec.dashboardfeature.interactor.DashboardInteractorImpl
 import eu.europa.ec.dashboardfeature.interactor.SettingsInteractor
 import eu.europa.ec.dashboardfeature.interactor.SettingsInteractorImpl
 import eu.europa.ec.resourceslogic.provider.ResourceProvider
@@ -45,6 +50,8 @@ import gr.grnet.eudiwallet.profile.ProfileId
 import gr.grnet.eudiwallet.setup.FakeAppLanguage
 import gr.grnet.eudiwallet.setup.FakeProfileSwitcher
 import gr.grnet.eudiwallet.setup.config.VariantConfigUILogic
+import gr.grnet.eudiwallet.setup.interactor.AdvancedInteractor
+import gr.grnet.eudiwallet.setup.interactor.AdvancedInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.DiagnosticsInteractor
 import gr.grnet.eudiwallet.setup.interactor.DiagnosticsInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.LanguageInteractor
@@ -53,12 +60,10 @@ import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractor
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractor
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.ProfilesInteractor
-import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
+import gr.grnet.eudiwallet.setup.interactor.VariantDashboardInteractor
 import gr.grnet.eudiwallet.setup.interactor.VariantSettingsInteractor
-import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
-import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.SECTION
-import gr.grnet.eudiwallet.setup.ui.setup.model.SetupTools
+import gr.grnet.eudiwallet.setup.ui.menu.model.MenuTools
 import gr.grnet.eudiwallet.upstream.language.AppLanguage
 import gr.grnet.eudiwallet.upstream.profileswitch.BrowserListRefill
 import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcher
@@ -92,7 +97,10 @@ class SetupFeatureModuleTest {
                 single<StrongBoxCheck> { mock() }
                 single<ActiveProfile> { ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO) }
                 single { catalog }
-                single { SetupTools(listOf(SECTION)) }
+                single { MenuTools(emptyList()) }
+                factory<WalletWorkScheduler> { mock() }
+                factory<SessionController> { mock() }
+                factory<DeferredIssuanceScheduler> { mock() }
                 single<ProfileSwitcher> { FakeProfileSwitcher() }
                 single<BrowserListRefill> { mock() }
                 single<AppLanguage> { FakeAppLanguage() }
@@ -123,12 +131,19 @@ class SetupFeatureModuleTest {
     }
 
     @Test
-    fun `loaded after upstream's module, our Settings entry wraps upstream's settings interactor`() {
+    fun `loaded after upstream's module, our menu wraps upstream's dashboard interactor`() {
+        val interactor = app.koin.get<DashboardInteractor>()
+
+        assertTrue(interactor is VariantDashboardInteractor)
+        assertTrue((interactor as VariantDashboardInteractor).base is DashboardInteractorImpl)
+    }
+
+    @Test
+    fun `loaded after upstream's module, our Settings wrap upstream's settings interactor`() {
         val interactor = app.koin.get<SettingsInteractor>()
 
         assertTrue(interactor is VariantSettingsInteractor)
         assertTrue((interactor as VariantSettingsInteractor).base is SettingsInteractorImpl)
-        assertEquals(GrnetlabScreens.Setup.screenRoute, interactor.getVariantSetupRoute())
     }
 
     @Test
@@ -158,15 +173,8 @@ class SetupFeatureModuleTest {
     }
 
     @Test
-    fun `the menu names the active profile and lists the app's tools`() {
-        val menu = app.koin.get<SetupInteractor>().getMenu()
-
-        assertEquals(BuiltInProfiles.UPSTREAM_DEMO.name, menu.profile)
-        assertEquals(listOf(SECTION), menu.sections)
-    }
-
-    @Test
-    fun `the language and diagnostics screens have their interactors`() {
+    fun `the language, advanced and diagnostics screens have their interactors`() {
+        assertTrue(app.koin.get<AdvancedInteractor>() is AdvancedInteractorImpl)
         assertTrue(app.koin.get<LanguageInteractor>() is LanguageInteractorImpl)
         assertTrue(app.koin.get<DiagnosticsInteractor>() is DiagnosticsInteractorImpl)
     }

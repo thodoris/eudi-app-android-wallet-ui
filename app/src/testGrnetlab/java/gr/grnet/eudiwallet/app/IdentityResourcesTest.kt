@@ -144,10 +144,10 @@ class IdentityResourcesTest {
 
     @Test
     fun greekShowsOurScreensInGreek() {
-        val english = textIn("en", SetupR.string.grnetlab_setup_title)
-        val greek = textIn("el", SetupR.string.grnetlab_setup_title)
+        val english = textIn("en", SetupR.string.grnetlab_advanced_title)
+        val greek = textIn("el", SetupR.string.grnetlab_advanced_title)
 
-        assertNotEquals("the setup screen's title is the same in Greek as in English", english, greek)
+        assertNotEquals("the title of Advanced is the same in Greek as in English", english, greek)
     }
 
     @Test

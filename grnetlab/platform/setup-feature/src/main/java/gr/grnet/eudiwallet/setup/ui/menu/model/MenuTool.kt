@@ -14,14 +14,21 @@
  * governing permissions and limitations under the Licence.
  */
 
-package gr.grnet.eudiwallet.setup.ui.setup.model
+package gr.grnet.eudiwallet.setup.ui.menu.model
 
-/** The menu "Wallet setup". */
-data class SetupMenuUi(
-    /** The active profile's name. */
-    val profile: String,
-    /** The language in use; null where Android keeps no language per app, and then there is no row for it. */
-    val language: String?,
-    /** The tools of this build, in their sections and order. */
-    val sections: List<ToolSection>,
+import androidx.annotation.StringRes
+import eu.europa.ec.uilogic.component.IconDataUi
+
+/** A screen of this build that the wallet's menu leads to; [route] is in the graph of the module that has it. */
+data class MenuTool(
+    @param:StringRes val title: Int,
+    @param:StringRes val text: Int,
+    val icon: IconDataUi,
+    val route: String,
 )
+
+/**
+ * The tools of this build, in the menu's order. The app's wiring lists them, so that this module
+ * names no tool (grnetlab/docs/adr/0017-*).
+ */
+data class MenuTools(val tools: List<MenuTool>)

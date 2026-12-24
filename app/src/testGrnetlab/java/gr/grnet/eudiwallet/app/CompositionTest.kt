@@ -28,6 +28,7 @@ import eu.europa.ec.corelogic.controller.WalletCoreResetController
 import eu.europa.ec.corelogic.controller.WalletCoreTransactionLogController
 import eu.europa.ec.corelogic.worker.ReIssuanceWorkManager
 import eu.europa.ec.corelogic.worker.RevocationWorkManager
+import eu.europa.ec.dashboardfeature.interactor.DashboardInteractor
 import eu.europa.ec.dashboardfeature.interactor.SettingsInteractor
 import eu.europa.ec.startupfeature.interactor.SplashInteractor
 import eu.europa.ec.storagelogic.dao.DeferredDocumentScheduleDao
@@ -40,6 +41,7 @@ import gr.grnet.eudiwallet.profile.ProfileCatalog
 import gr.grnet.eudiwallet.profile.wallet.AllWalletsResetController
 import gr.grnet.eudiwallet.setup.config.VariantConfigUILogic
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
+import gr.grnet.eudiwallet.setup.interactor.VariantDashboardInteractor
 import gr.grnet.eudiwallet.setup.interactor.VariantSettingsInteractor
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
@@ -74,7 +76,7 @@ import kotlin.reflect.KClass
  * module list are internal to assembly-logic, so they are reached by their JVM names; a port
  * that renames them fails here. As in upstream's own graph test, the wallet's Application is
  * replaced by a plain one, and the encrypted preferences, which need the Android Keystore, by
- * an inert stand-in. Our wrappers make upstream's splash and settings interactors and its
+ * an inert stand-in. Our wrappers make upstream's splash, dashboard and settings interactors and its
  * workers from upstream's own bindings; some of those lead to upstream's database (SQLCipher's
  * native library: the documents and history controllers and the workers' DAOs) and to its configuration's
  * preference reads (ConfigLogic, whose binding ours replaces: UpstreamAdapterModuleTest checks
@@ -121,6 +123,7 @@ class CompositionTest {
         assertTrue(koin.get<WalletCoreLogController>() is CauseLoggingWalletCoreLogController)
         assertTrue(koin.get<WalletCoreResetController>() is AllWalletsResetController)
         assertTrue(koin.get<SplashInteractor>() is StartGateSplashInteractor)
+        assertTrue(koin.get<DashboardInteractor>() is VariantDashboardInteractor)
         assertTrue(koin.get<SettingsInteractor>() is VariantSettingsInteractor)
         assertTrue(koin.get<ConfigUILogic>() is VariantConfigUILogic)
     }
@@ -200,6 +203,7 @@ class CompositionTest {
             WalletCoreResetController::class to null,
             UPSTREAM_DATABASE to null,
             SplashInteractor::class to null,
+            DashboardInteractor::class to null,
             SettingsInteractor::class to null,
             ConfigUILogic::class to null,
             ListenableWorker::class to named<RevocationWorkManager>(),

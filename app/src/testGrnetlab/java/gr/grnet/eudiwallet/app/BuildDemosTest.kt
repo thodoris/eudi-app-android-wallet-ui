@@ -34,7 +34,6 @@ import java.util.Locale
 import eu.europa.ec.resourceslogic.R as UpstreamR
 import gr.grnet.eudiwallet.demos.R as DemosR
 import gr.grnet.eudiwallet.knowndata.R as KnownDataR
-import gr.grnet.eudiwallet.setup.R as SetupR
 
 /** The demos of this build beside the profiles and the screens they name. */
 @RunWith(RobolectricTestRunner::class)
@@ -76,14 +75,12 @@ class BuildDemosTest {
     }
 
     @Test
-    fun theWayBackNamesEachScreenAsItsTitleDoes() {
+    fun theWayBackNamesTheMenusEntry() {
         listOf("en", "el").forEach { language ->
             val screens = screensIn(language)
             val wayBack = listOf(screens.getString(DemosR.string.grnetlab_demos_come_back))
 
-            assertNames(screens, UpstreamR.string.dashboard_side_menu_option_settings, wayBack)
-            assertNames(screens, SetupR.string.grnetlab_setup_title, wayBack)
-            assertNames(screens, DemosR.string.grnetlab_demos_title, wayBack)
+            assertNames(screens, DemosR.string.grnetlab_demos_menu, wayBack)
         }
     }
 

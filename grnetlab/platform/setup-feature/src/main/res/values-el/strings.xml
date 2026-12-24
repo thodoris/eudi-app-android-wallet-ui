@@ -20,7 +20,14 @@
      (the locale config in the app's grnetlab flavour). Every name and placeholder matches values/strings.xml; the app's
      resource test checks both. -->
 <resources>
-    <string name="grnetlab_setup_title">Ρύθμιση πορτοφολιού</string>
+    <string name="grnetlab_menu_profile">Προφίλ</string>
+
+    <string name="grnetlab_about_trust_mark">Σήμα εμπιστοσύνης και πιστοποίηση</string>
+    <string name="grnetlab_about_trust_mark_note">Τι λέει η ΕΕ για τα πιστοποιημένα πορτοφόλια</string>
+    <string name="grnetlab_about_changelog_note">Οι εκδόσεις της εφαρμογής της ΕΕ, στο GitHub</string>
+    <string name="grnetlab_about_page_not_opened">Καμία εφαρμογή σε αυτό το τηλέφωνο δεν μπόρεσε να ανοίξει το %1$s.</string>
+
+    <string name="grnetlab_settings_biometrics_note">Δακτυλικό αποτύπωμα ή πρόσωπο αντί για το PIN</string>
     <string name="grnetlab_settings_reset_note">Διαγράφει τα έγγραφα όλων των προφίλ</string>
     <string name="grnetlab_setup_profiles">Προφίλ</string>
     <string name="grnetlab_setup_profiles_note">Πατήστε ένα προφίλ για να μεταβείτε σε αυτό: η εφαρμογή ξεκινά ξανά και την ξεκλειδώνετε. Κάθε προφίλ κρατά τα δικά του έγγραφα και το δικό του ιστορικό. Το PIN και οι ρυθμίσεις είναι κοινά. Η «Επαναφορά πορτοφολιού» διαγράφει τα έγγραφα όλων των προφίλ.</string>
@@ -31,7 +38,9 @@
     <string name="grnetlab_setup_language_note">Πατήστε μια γλώσσα για να την επιλέξετε: η εφαρμογή ξεκινά ξανά και την ξεκλειδώνετε. Δεν διαγράφεται τίποτα. Κάποια κείμενα μένουν στα αγγλικά, όπως ίσως και όσα έγραψαν οι εκδότες στα έγγραφά σας.</string>
     <string name="grnetlab_setup_language_failed">Η γλώσσα δεν άλλαξε.</string>
 
-    <string name="grnetlab_setup_my_data">Τα δεδομένα μου</string>
+    <string name="grnetlab_advanced_title">Για προχωρημένους</string>
+    <string name="grnetlab_advanced_note">Για δοκιμές και για όταν κάτι δεν πάει καλά</string>
+    <string name="grnetlab_advanced_after_restart">Ισχύει μετά από επανεκκίνηση</string>
 
     <string name="grnetlab_setup_diagnostics">Διαγνωστικά</string>
     <string name="grnetlab_setup_diagnostics_text">Τι να δείτε όταν κάτι δεν πάει καλά</string>

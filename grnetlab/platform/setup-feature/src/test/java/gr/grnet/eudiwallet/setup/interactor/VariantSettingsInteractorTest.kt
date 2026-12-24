@@ -23,122 +23,127 @@ import eu.europa.ec.resourceslogic.provider.ResourceProvider
 import eu.europa.ec.uilogic.component.ListItemDataUi
 import eu.europa.ec.uilogic.component.ListItemMainContentDataUi
 import eu.europa.ec.uilogic.component.ListItemSupportingContentDataUi
-import gr.grnet.eudiwallet.profile.ActiveProfile
-import gr.grnet.eudiwallet.profile.BuiltInProfiles
+import gr.grnet.eudiwallet.setup.FakeAppLanguage
 import gr.grnet.eudiwallet.setup.R
-import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import java.util.Locale
+import eu.europa.ec.resourceslogic.R as UpstreamR
 
 class VariantSettingsInteractorTest {
+    private val language = FakeAppLanguage()
     private val resources = mock<ResourceProvider> {
-        on { getString(R.string.grnetlab_setup_title) } doReturn "Wallet setup"
+        on { getString(UpstreamR.string.dashboard_side_menu_option_change_pin) } doReturn "Change PIN"
+        on { getString(R.string.grnetlab_setup_language) } doReturn "Language"
+        on { getString(R.string.grnetlab_setup_language_phone) } doReturn "The phone's language"
+        on { getString(R.string.grnetlab_advanced_title) } doReturn "Advanced"
+        on { getString(R.string.grnetlab_advanced_note) } doReturn "for tests"
+        on { getString(R.string.grnetlab_settings_biometrics_note) } doReturn "instead of the PIN"
         on { getString(R.string.grnetlab_settings_reset_note) } doReturn "every profile"
     }
-    private val active = ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEV)
 
     private fun item(type: SettingsMenuItemType) = SettingsItemUi(
         type = type,
         data = ListItemDataUi(itemId = type.itemId, mainContentData = ListItemMainContentDataUi.Text(type.name)),
     )
 
-    private fun upstream(vararg types: SettingsMenuItemType) = mock<SettingsInteractor> {
-        on { getAppVersion() } doReturn "2026.12.44"
-        on { getSettingsItemsUi("https://changelog.example") } doReturn types.map(::item)
-    }
+    /** Upstream's rows, by default all of them in its own order. */
+    private fun interactor(
+        types: List<SettingsMenuItemType> = SettingsMenuItemType.entries - SettingsMenuItemType.VARIANT,
+    ) = VariantSettingsInteractor(
+        base = mock<SettingsInteractor> {
+            on { getAppVersion() } doReturn "2026.12.44"
+            on { getSettingsItemsUi(CHANGELOG) } doReturn types.map(::item)
+        },
+        appLanguage = language,
+        resourceProvider = resources,
+    )
 
-    private suspend fun typesOf(interactor: SettingsInteractor) =
-        interactor.getSettingsItemsUi("https://changelog.example").map { it.type }
+    private suspend fun rowsOf(interactor: SettingsInteractor) = interactor.getSettingsItemsUi(CHANGELOG)
+
+    private val SettingsItemUi.title get() = (data.mainContentData as ListItemMainContentDataUi.Text).text
+    private val SettingsItemUi.note get() = (data.supportingContentData as? ListItemSupportingContentDataUi.Text)?.text
 
     @Test
-    fun `our entry comes just before Reset wallet`() = runTest {
-        val interactor = VariantSettingsInteractor(
-            upstream(
-                SettingsMenuItemType.REGISTRATION_CHECK,
-                SettingsMenuItemType.CHANGELOG,
-                SettingsMenuItemType.RESET_WALLET,
-            ),
-            active,
-            resources,
-        )
-
+    fun `Settings has only what a user sets, with Reset wallet last`() = runTest {
         assertEquals(
             listOf(
-                SettingsMenuItemType.REGISTRATION_CHECK,
-                SettingsMenuItemType.CHANGELOG,
-                SettingsMenuItemType.VARIANT_SETUP,
-                SettingsMenuItemType.RESET_WALLET,
+                "Change PIN" to null,
+                "BIOMETRICS_AUTHENTICATION" to "instead of the PIN",
+                "Language" to "The phone's language",
+                "Advanced" to "for tests",
+                "RESET_WALLET" to "every profile",
             ),
-            typesOf(interactor),
+            rowsOf(interactor()).map { it.title to it.note },
         )
     }
 
     @Test
-    fun `the log is not here, as the diagnostics screen has it`() = runTest {
-        val interactor = VariantSettingsInteractor(
-            upstream(SettingsMenuItemType.RETRIEVE_LOGS, SettingsMenuItemType.RESET_WALLET),
-            active,
-            resources,
-        )
-
+    fun `each of ours opens its screen, and upstream's rows do what they did`() = runTest {
         assertEquals(
-            listOf(SettingsMenuItemType.VARIANT_SETUP, SettingsMenuItemType.RESET_WALLET),
-            typesOf(interactor),
-        )
-    }
-
-    @Test
-    fun `without Reset wallet our entry comes last`() = runTest {
-        val interactor = VariantSettingsInteractor(upstream(SettingsMenuItemType.CHANGELOG), active, resources)
-
-        assertEquals(
-            listOf(SettingsMenuItemType.CHANGELOG, SettingsMenuItemType.VARIANT_SETUP),
-            typesOf(interactor),
-        )
-    }
-
-    @Test
-    fun `our entry is named Wallet setup and opens the setup screen`() = runTest {
-        val interactor = VariantSettingsInteractor(upstream(SettingsMenuItemType.RESET_WALLET), active, resources)
-
-        val entry = interactor.getSettingsItemsUi("https://changelog.example").single {
-            it.type == SettingsMenuItemType.VARIANT_SETUP
-        }
-
-        assertEquals(SettingsMenuItemType.VARIANT_SETUP.itemId, entry.data.itemId)
-        assertEquals(ListItemMainContentDataUi.Text("Wallet setup"), entry.data.mainContentData)
-        assertEquals(GrnetlabScreens.Setup.screenRoute, interactor.getVariantSetupRoute())
-    }
-
-    @Test
-    fun `our entry names the open profile, and Reset wallet says it is for every one`() = runTest {
-        val interactor = VariantSettingsInteractor(
-            upstream(SettingsMenuItemType.CHANGELOG, SettingsMenuItemType.RESET_WALLET),
-            active,
-            resources,
-        )
-
-        val notes = interactor.getSettingsItemsUi("https://changelog.example").associate { item ->
-            item.type to (item.data.supportingContentData as? ListItemSupportingContentDataUi.Text)?.text
-        }
-
-        assertEquals(
-            mapOf(
-                SettingsMenuItemType.CHANGELOG to null,
-                SettingsMenuItemType.VARIANT_SETUP to "Upstream dev",
-                SettingsMenuItemType.RESET_WALLET to "every profile",
+            listOf(
+                SettingsMenuItemType.VARIANT to "QUICK_PIN?pinFlow=UPDATE",
+                SettingsMenuItemType.BIOMETRICS_AUTHENTICATION to null,
+                SettingsMenuItemType.VARIANT to "GRNETLAB_LANGUAGE",
+                SettingsMenuItemType.VARIANT to "GRNETLAB_ADVANCED",
+                SettingsMenuItemType.RESET_WALLET to null,
             ),
-            notes,
+            rowsOf(interactor()).map { it.type to it.route },
+        )
+    }
+
+    @Test
+    fun `a chosen language is named in itself`() = runTest {
+        language.chosen = Locale.forLanguageTag("el")
+
+        assertEquals("Ελληνικά", rowsOf(interactor()).single { it.title == "Language" }.note)
+    }
+
+    @Test
+    fun `where Android keeps no language per app there is no row for it`() = runTest {
+        language.translated = emptyList()
+
+        assertEquals(
+            listOf("Change PIN", "BIOMETRICS_AUTHENTICATION", "Advanced", "RESET_WALLET"),
+            rowsOf(interactor()).map { it.title },
+        )
+    }
+
+    @Test
+    fun `without upstream's rows ours are still there`() = runTest {
+        assertEquals(
+            listOf("Change PIN", "Language", "Advanced"),
+            rowsOf(interactor(types = emptyList())).map { it.title },
+        )
+    }
+
+    /** One upstream adds shows among upstream's own; this fails at that update, so that we choose its place. */
+    @Test
+    fun `every kind of row that upstream has was given its place`() {
+        assertEquals(
+            listOf(
+                "VARIANT",
+                "BIOMETRICS_AUTHENTICATION",
+                "SHOW_BATCH_ISSUANCE_COUNTER",
+                "REGISTRATION_CHECK",
+                "DC_API",
+                "RETRIEVE_LOGS",
+                "CHANGELOG",
+                "RESET_WALLET",
+            ),
+            SettingsMenuItemType.entries.map { it.name },
         )
     }
 
     @Test
     fun `everything else is upstream's`() {
-        val interactor = VariantSettingsInteractor(upstream(), active, resources)
+        assertEquals("2026.12.44", interactor().getAppVersion())
+    }
 
-        assertEquals("2026.12.44", interactor.getAppVersion())
+    private companion object {
+        const val CHANGELOG = "https://changelog.example"
     }
 }

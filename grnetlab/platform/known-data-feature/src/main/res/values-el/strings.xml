@@ -17,7 +17,7 @@
 
 <resources>
     <string name="grnetlab_known_data_title">Τι γνωρίζουν για μένα</string>
-    <string name="grnetlab_known_data_tool">Ποιες υπηρεσίες έλαβαν στοιχεία σας και τι έλαβαν</string>
+    <string name="grnetlab_known_data_tool">Ποιοι έλαβαν στοιχεία σας και ποια</string>
     <string name="grnetlab_known_data_empty">Το ιστορικό δεν δείχνει κοινοποίηση στοιχείων.</string>
     <string name="grnetlab_known_data_note">Από το ιστορικό του ενεργού προφίλ, μόνο σε αυτό το τηλέφωνο. Το ιστορικό κρατά ποια στοιχεία κοινοποιήσατε, όχι το περιεχόμενό τους. Περιλαμβάνει και κοινοποιήσεις που ίσως δεν ολοκληρώθηκαν. Μια εγγραφή που διαγράφετε εκεί δεν μετρά πια εδώ, αλλά η υπηρεσία μπορεί να έχει ακόμη τα στοιχεία.</string>
 
@@ -40,7 +40,7 @@
 
     <!-- "Εξήγησέ μου τι έγινε". It says no more than the history proves (grnetlab/docs/adr/0015-*). -->
     <string name="grnetlab_explain_title">Εξήγησέ μου τι έγινε</string>
-    <string name="grnetlab_explain_tool">Ποιος ζήτησε στοιχεία σας την τελευταία φορά, τι στάλθηκε και τι όχι</string>
+    <string name="grnetlab_explain_tool">Ποιος ζήτησε τελευταίος και τι στάλθηκε</string>
     <string name="grnetlab_explain_empty">Το ιστορικό δεν δείχνει κανένα αίτημα για στοιχεία σας.</string>
     <string name="grnetlab_explain_outcome_sent">Στις %1$s αυτή η υπηρεσία ζήτησε στοιχεία σας και της στείλατε όσα φαίνονται παρακάτω.</string>
     <string name="grnetlab_explain_outcome_possibly">Στις %1$s αυτή η υπηρεσία ζήτησε στοιχεία σας. Το πορτοφόλι ετοίμασε απάντηση, αλλά το ιστορικό δεν δείχνει ότι ολοκληρώθηκε. Η υπηρεσία μπορεί να έλαβε τα στοιχεία.</string>

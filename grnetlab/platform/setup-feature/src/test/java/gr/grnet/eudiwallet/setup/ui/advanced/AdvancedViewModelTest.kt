@@ -14,12 +14,14 @@
  * governing permissions and limitations under the Licence.
  */
 
-package gr.grnet.eudiwallet.setup.ui.setup
+package gr.grnet.eudiwallet.setup.ui.advanced
 
 import androidx.lifecycle.ViewModelStore
 import eu.europa.ec.testlogic.extension.runFlowTest
 import eu.europa.ec.testlogic.extension.runTest
 import eu.europa.ec.testlogic.rule.CoroutineTestRule
+import eu.europa.ec.uilogic.component.ListItemTrailingContentDataUi
+import gr.grnet.eudiwallet.setup.ui.advanced.model.AdvancedSwitch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import org.junit.After
@@ -29,18 +31,23 @@ import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class SetupViewModelTest {
+class AdvancedViewModelTest {
     @get:Rule
     val coroutineRule = CoroutineTestRule()
 
-    private val interactor = FakeSetupInteractor()
+    private val interactor = FakeAdvancedInteractor()
     private val store = ViewModelStore()
-    private lateinit var viewModel: SetupViewModel
+    private lateinit var viewModel: AdvancedViewModel
+
+    private val shownOn: List<AdvancedSwitch>
+        get() = viewModel.viewState.value.switches
+            .filter { (it.data.trailingContentData as ListItemTrailingContentDataUi.Switch).switchData.isChecked }
+            .map { it.switch }
 
     @Before
     fun before() {
-        viewModel = SetupViewModel(interactor)
-        store.put("setup", viewModel)
+        viewModel = AdvancedViewModel(interactor)
+        store.put("advanced", viewModel)
     }
 
     @After
@@ -50,13 +57,24 @@ class SetupViewModelTest {
     }
 
     @Test
-    fun `the menu is there from the start, and is read again each time it shows`() {
-        assertEquals("English", viewModel.viewState.value.menu.language)
+    fun `the page shows its switches as they are set`() = coroutineRule.runTest {
+        interactor.on += AdvancedSwitch.DC_API
 
-        interactor.shown = interactor.shown.copy(language = "Ελληνικά")
-        viewModel.handleEvents(Event.Shown)
+        viewModel.handleEvents(Event.Init)
+        coroutineRule.testScope.runCurrent()
 
-        assertEquals("Ελληνικά", viewModel.viewState.value.menu.language)
+        assertEquals(AdvancedSwitch.entries, viewModel.viewState.value.switches.map { it.switch })
+        assertEquals(listOf(AdvancedSwitch.DC_API), shownOn)
+    }
+
+    @Test
+    fun `a tapped switch changes and shows its new state`() = coroutineRule.runTest {
+        viewModel.handleEvents(Event.Init)
+        viewModel.handleEvents(Event.SwitchTapped(AdvancedSwitch.REGISTRATION_CHECK))
+        coroutineRule.testScope.runCurrent()
+
+        assertEquals(setOf(AdvancedSwitch.REGISTRATION_CHECK), interactor.on)
+        assertEquals(listOf(AdvancedSwitch.REGISTRATION_CHECK), shownOn)
     }
 
     @Test
@@ -69,11 +87,11 @@ class SetupViewModelTest {
     }
 
     @Test
-    fun `selecting a row opens its screen`() = coroutineRule.runTest {
+    fun `the diagnostics open their screen`() = coroutineRule.runTest {
         viewModel.effect.runFlowTest {
-            viewModel.handleEvents(Event.RowSelected("TOOL_ROUTE"))
+            viewModel.handleEvents(Event.DiagnosticsSelected)
 
-            assertEquals(Effect.Navigation.SwitchScreen("TOOL_ROUTE"), awaitItem())
+            assertEquals(Effect.Navigation.SwitchScreen("GRNETLAB_DIAGNOSTICS"), awaitItem())
         }
     }
 }
