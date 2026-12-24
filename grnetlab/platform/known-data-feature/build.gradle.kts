@@ -14,8 +14,10 @@
  * governing permissions and limitations under the Licence.
  */
 
-// grnetlab: the screens "What they know about me" (package gr.grnet.eudiwallet.knowndata): which
-// data each organisation received from this wallet (grnetlab/docs/adr/0013-*).
+// grnetlab: two sets of screens on the history of the wallet's requests for data (package
+// gr.grnet.eudiwallet.knowndata): "What they know about me", which data each organisation received
+// (grnetlab/docs/adr/0013-*), and "Explain what just happened", one request in plain words
+// (grnetlab/docs/adr/0015-*).
 import com.android.build.api.dsl.LibraryExtension
 
 plugins {

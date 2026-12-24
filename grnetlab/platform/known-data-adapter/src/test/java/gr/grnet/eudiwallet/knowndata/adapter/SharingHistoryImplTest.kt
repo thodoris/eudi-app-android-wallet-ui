@@ -86,7 +86,7 @@ class SharingHistoryImplTest {
     private suspend fun read(vararg entries: TransactionLogDomain): List<Sharing> {
         val log = mock<WalletCoreTransactionLogController>()
         whenever(log.getTransactionLogs()).thenReturn(entries.toList())
-        return SharingHistoryImpl(log).read()
+        return SharingHistoryImpl(RequestHistoryImpl(log)).read()
     }
 
     @Test
