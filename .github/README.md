@@ -29,7 +29,7 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   are unchanged.
 - **Settings, "Wallet setup"** (our flavour only, just before "Reset wallet") names the open
   profile and opens a menu: Profiles, Language, "Explain what just happened", "What they know about
-  me" and Diagnostics ([ADR-0014](../grnetlab/docs/adr/0014-setup-menu-and-language.md)).
+  me", demos and Diagnostics ([ADR-0014](../grnetlab/docs/adr/0014-setup-menu-and-language.md)).
 - **Profiles** ("Wallet setup") lists them all. Tap another one to switch: the app starts again
   with it (a few seconds later if a document is being renewed) and you unlock it as usual. Nothing
   is deleted: each profile keeps its own documents and history on the phone, and going back shows
@@ -65,9 +65,16 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   by default. A name that comes from a registration the wallet did not verify is marked. It is
   computed from upstream's history, so an entry you delete there no longer counts, and nothing new
   is stored ([ADR-0013](../grnetlab/docs/adr/0013-what-each-organisation-received.md)).
+- **Demos** (our flavour only; "Wallet setup", "Show the wallet to others") are ready scripts for
+  showing the wallet: prove who you are, prove your age, say no, what they know about me. Each says
+  what must be ready, and the wallet ticks the profile and the documents itself; then what to press
+  and what the audience should notice, with buttons that add the document, open the test page and
+  open our screens. They use the EU's test issuer and test verifier, with the profile "Upstream
+  demo" and invented data. After each request the wallet is at its home screen, and the demo is
+  opened again from the menu; nothing is stored ([ADR-0016](../grnetlab/docs/adr/0016-demos.md)).
 - **Greek** (our flavour only; to choose it, see Language above). Greek covers our screens ("Wallet
-  setup", "Explain what just happened", "What they know about me", "This app cannot open this
-  wallet") and upstream's. Text written in upstream's code (not in its resources), an error's own
+  setup", "Explain what just happened", "What they know about me", the demos, "This app cannot
+  open this wallet") and upstream's. Text written in upstream's code (not in its resources), an error's own
   message, the names and fields that issuers send with a document, and the profiles' names stay
   English. On Android 10 to 12, Greek shows only when the phone's language is Greek
   ([ADR-0009](../grnetlab/docs/adr/0009-our-identity.md),

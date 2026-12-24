@@ -23,3 +23,4 @@ that keeps the decision (a budget set, a consequence seen in practice) is a date
 | [0013](0013-what-each-organisation-received.md) | What each organisation received is computed from upstream's history; the setup screen lists this build's tools | accepted |
 | [0014](0014-setup-menu-and-language.md) | "Wallet setup" is a menu; the app's language changes there, with a restart | accepted |
 | [0015](0015-explain-a-request.md) | A request for data is explained in plain words, and no text says more than the history proves | accepted |
+| [0016](0016-demos.md) | A demo is data, and the wallet ticks only what it can check | accepted |

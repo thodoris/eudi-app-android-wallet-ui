@@ -10,8 +10,8 @@ upstream's (ADR-0011), our build rules, hooks H1 to H5, the wiring point, the fi
 modules, key protection (ADR-0006), the setup screen with its Settings entry, the stop for a
 stored profile this build does not have (ADR-0007), a wallet for each profile and the switch
 between them (ADR-0012), "What they know about me" (ADR-0013), "Explain what just happened"
-(ADR-0015), the app's language and diagnostics in the menu "Wallet setup" (ADR-0014), "Upstream
-dev" (ADR-0008), the trust modules and the choices of a profile that is a context of its own
+(ADR-0015), the demos (ADR-0016), the app's language and diagnostics in the menu "Wallet setup"
+(ADR-0014), "Upstream dev" (ADR-0008), the trust modules and the choices of a profile that is a context of its own
 (ADR-0010), the first pilot's profile, "WE BUILD", which uses them, and the port routine exist;
 the default profile, "Upstream demo", changes nothing of upstream's configuration but the place
 of its files, and that only on a phone where an earlier build switched to another profile
@@ -153,6 +153,11 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
 - `:grnetlab-known-data-feature`: the screens "What they know about me" (`GRNETLAB_KNOWN_DATA`,
   `GRNETLAB_KNOWN_DATA_PARTY`) and "Explain what just happened" (`GRNETLAB_LATEST_EXPLANATION`,
   `GRNETLAB_REQUESTS`, `GRNETLAB_EXPLANATION`), which open upstream's transaction details.
+- `:grnetlab-demos-core` (ADR-0016): a demo as data (`Demo`: the profile and documents it needs, its
+  steps, its texts in both languages), what of it is ready, and the demos on the EU's test servers.
+- `:grnetlab-demos-adapter`: the open profile and the documents that can be shown now (`WalletState`).
+- `:grnetlab-demos-feature`: the list of demos (`GRNETLAB_DEMOS`) and one demo (`GRNETLAB_DEMO`), which
+  leads to upstream's "Add document", to a web page and to our screens.
 - `:grnetlab-setup-feature`: our platform screens. Built: the start gate
   (`StartGateSplashInteractor`, which replaces upstream's `SplashInteractor` binding: key
   protection's first-start wait, ADR-0006, and the stop for an unknown stored profile, ADR-0007);
@@ -193,7 +198,8 @@ Our Koin modules are listed in one place, in a fixed order: `GrnetlabContributio
 H3 loads them after upstream's; upstream's demo and dev name no contribution. A test in
 `app/src/testGrnetlab/` checks that the flavour names exactly this one. This build's profiles are
 listed beside it, in `BuildProfiles.kt`: the platform's, then each pilot's; so are the tools of
-the setup screen, in `BuildTools.kt` (ADR-0013). Contributors to lists (navigation graphs,
+the setup screen, in `BuildTools.kt` (ADR-0013), and the demos, in `BuildDemos.kt` (ADR-0016).
+Contributors to lists (navigation graphs,
 Settings entries) have an explicit order and names; our routes start with `GRNETLAB_`. The
 composition test (A5, `CompositionTest` in `app/src/testGrnetlab/`) starts the graph through
 upstream's `setupKoin` with H3, checks that our modules are loaded and resolve, and lists the
