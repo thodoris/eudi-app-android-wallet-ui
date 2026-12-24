@@ -16,12 +16,14 @@
 
 package gr.grnet.eudiwallet.app
 
+import gr.grnet.eudiwallet.demos.navigation.DemoScreens
 import gr.grnet.eudiwallet.knowndata.navigation.KnownDataScreens
 import gr.grnet.eudiwallet.setup.ui.setup.model.SetupTool
 import gr.grnet.eudiwallet.setup.ui.setup.model.SetupTools
 import gr.grnet.eudiwallet.setup.ui.setup.model.ToolSection
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import gr.grnet.eudiwallet.demos.R as DemosR
 import gr.grnet.eudiwallet.knowndata.R as KnownDataR
 import gr.grnet.eudiwallet.setup.R as SetupR
 
@@ -43,6 +45,16 @@ internal val buildTools = SetupTools(
                     title = KnownDataR.string.grnetlab_known_data_title,
                     text = KnownDataR.string.grnetlab_known_data_tool,
                     route = KnownDataScreens.Parties.screenRoute,
+                ),
+            ),
+        ),
+        ToolSection(
+            title = DemosR.string.grnetlab_demos_section,
+            tools = listOf(
+                SetupTool(
+                    title = DemosR.string.grnetlab_demos_title,
+                    text = DemosR.string.grnetlab_demos_tool,
+                    route = DemoScreens.All.screenRoute,
                 ),
             ),
         ),
