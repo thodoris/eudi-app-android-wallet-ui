@@ -158,10 +158,8 @@ object EuTestDemos {
             DemoStep(
                 text = LocalText("Press “Cancel”.", "Πατήστε «Ακύρωση»."),
                 notice = LocalText(
-                    "The wallet does not tell the website that you refused. On a computer its page waits for two " +
-                        "minutes and then says that no answer came.",
-                    "Το πορτοφόλι δεν λέει στον ιστότοπο ότι αρνηθήκατε. Σε υπολογιστή, η σελίδα του περιμένει " +
-                        "δύο λεπτά και μετά λέει ότι δεν ήρθε απάντηση.",
+                    "The wallet tells the website that you refused, and sends none of your data.",
+                    "Το πορτοφόλι λέει στον ιστότοπο ότι αρνηθήκατε και δεν στέλνει κανένα στοιχείο σας.",
                 ),
             ),
             explain(
