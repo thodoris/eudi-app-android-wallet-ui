@@ -70,7 +70,7 @@ object KeyProtectionRule {
         state.strongBoxDeclared && state.latestResult == null
 
     /**
-     * Where new keys go and why, as the setup screen names it; [placement] follows from it, so
+     * Where new keys go and why, as the diagnostics name it; [placement] follows from it, so
      * the screen says what the key settings do. Both assume upstream's settings: StrongBox with
      * `IfSupported` and wallet-core's default DPoP (ADR-0006), which the app's
      * UpstreamKeySettingsTest checks at every port.
