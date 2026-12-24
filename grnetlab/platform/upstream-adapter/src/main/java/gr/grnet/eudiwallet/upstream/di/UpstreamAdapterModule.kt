@@ -37,6 +37,9 @@ import gr.grnet.eudiwallet.profile.WalletPlace
 import gr.grnet.eudiwallet.profile.wallet.WalletFolder
 import gr.grnet.eudiwallet.upstream.config.ProfileConfigLogic
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
+import gr.grnet.eudiwallet.upstream.language.AndroidAppLocales
+import gr.grnet.eudiwallet.upstream.language.AppLanguage
+import gr.grnet.eudiwallet.upstream.language.AppLanguageImpl
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
 import gr.grnet.eudiwallet.upstream.profileswitch.AndroidAppRestarter
 import gr.grnet.eudiwallet.upstream.profileswitch.AppRestarter
@@ -60,8 +63,8 @@ import org.koin.dsl.module
  * build's profiles are one catalogue, which the app's wiring point binds and the store, the switch
  * rules and the screens read. The active profile is read once, when Koin starts, and with it where
  * its wallet is (WalletPlace); under one this build does not have, upstream's workers do nothing.
- * The profile switcher is one per app, with a scope of its own, and so is the restarter that ends
- * the process for it.
+ * The profile switcher and the app's language are one per app, each with a scope of its own, and so
+ * is the restarter that ends the process for them.
  */
 val upstreamAdapterModule = module {
     single<ProfileStorage> {
@@ -83,6 +86,15 @@ val upstreamAdapterModule = module {
             rule = ProfileSwitchRule(catalog = get()),
             stopBackgroundWork = { get<WalletWorkScheduler>().stop() },
             browserList = { get<WalletCoreDCAPIRegistrationController>() },
+            restarter = get(),
+            logController = get(),
+            scope = appScope(),
+        )
+    }
+    single<AppLanguage> {
+        AppLanguageImpl(
+            locales = AndroidAppLocales(androidContext()),
+            stopBackgroundWork = { get<WalletWorkScheduler>().stop() },
             restarter = get(),
             logController = get(),
             scope = appScope(),
