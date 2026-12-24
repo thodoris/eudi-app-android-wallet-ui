@@ -16,10 +16,12 @@
 
 package gr.grnet.eudiwallet.webuild
 
+import gr.grnet.eudiwallet.profile.Issuer
 import gr.grnet.eudiwallet.profile.IssuersChoice
 import gr.grnet.eudiwallet.profile.PidUseChoice
 import gr.grnet.eudiwallet.profile.Profile
 import gr.grnet.eudiwallet.profile.ProfileId
+import gr.grnet.eudiwallet.profile.PushedRequestsChoice
 import gr.grnet.eudiwallet.profile.TrustChoice
 import gr.grnet.eudiwallet.profile.WalletProviderHostChoice
 
@@ -33,7 +35,13 @@ object WeBuildProfiles {
     val WE_BUILD = Profile(
         id = ProfileId("webuild"),
         name = "WE BUILD",
-        issuers = IssuersChoice.Replace(listOf(WeBuildServers.TEST_BED_ISSUER, WeBuildServers.MOLDOVA_ISSUER)),
+        issuers = IssuersChoice.Replace(
+            listOf(
+                Issuer(WeBuildServers.TEST_BED_ISSUER),
+                // Its server offers no pushed requests (README, "Limits").
+                Issuer(WeBuildServers.MOLDOVA_ISSUER, PushedRequestsChoice.IfSupported),
+            ),
+        ),
         walletProviderHost = WalletProviderHostChoice.Replace(WeBuildServers.GRNET_WALLET_PROVIDER),
         trust = TrustChoice.Replace(WE_BUILD_TRUST),
         pidUse = PidUseChoice.Reusable,

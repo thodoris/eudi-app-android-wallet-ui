@@ -66,7 +66,7 @@ class BuildProfilesConfigTest {
 
             assertEquals(
                 profile.name,
-                (profile.issuers as IssuersChoice.Replace).issuers,
+                (profile.issuers as IssuersChoice.Replace).issuers.map { it.identifier },
                 config.issuersConfig.sortedBy { it.order }.map { it.issuerUrl },
             )
             assertEquals(

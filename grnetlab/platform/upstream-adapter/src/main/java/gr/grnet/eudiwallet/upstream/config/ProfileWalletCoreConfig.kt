@@ -21,10 +21,13 @@ import eu.europa.ec.corelogic.config.VciConfig
 import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.model.DocumentIdentifier
 import eu.europa.ec.eudi.wallet.EudiWalletConfig
+import eu.europa.ec.eudi.wallet.issue.openid4vci.OpenId4VciManager
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.AddressMoves
+import gr.grnet.eudiwallet.profile.Issuer
 import gr.grnet.eudiwallet.profile.IssuersChoice
 import gr.grnet.eudiwallet.profile.PidUseChoice
+import gr.grnet.eudiwallet.profile.PushedRequestsChoice
 import gr.grnet.eudiwallet.profile.TrustChoice
 import gr.grnet.eudiwallet.profile.WalletProviderHostChoice
 import gr.grnet.eudiwallet.profile.wallet.WalletFiles
@@ -90,15 +93,26 @@ class ProfileWalletCoreConfig(
 
     /**
      * New issuers with the settings of upstream's first one: its client id, redirect address and
-     * rules. All of upstream's have the same (BuiltInProfilesConfigTest). Their logos come from
-     * their own addresses only.
+     * rules, except what the profile states for one of them. All of upstream's have the same
+     * (BuiltInProfilesConfigTest). Their logos come from their own addresses only.
      */
-    private fun List<VciConfig>.replacedBy(issuers: List<String>): List<VciConfig> {
+    private fun List<VciConfig>.replacedBy(issuers: List<Issuer>): List<VciConfig> {
         val settings = first()
-        return issuers.mapIndexed { order, url ->
-            settings.copy(issuerUrl = url, order = order, logoOrigins = emptyList())
+        return issuers.mapIndexed { order, issuer ->
+            settings.copy(
+                issuerUrl = issuer.identifier,
+                config = settings.config.withPushedRequests(issuer.pushedRequests),
+                order = order,
+                logoOrigins = emptyList(),
+            )
         }
     }
+
+    private fun OpenId4VciManager.Config.withPushedRequests(choice: PushedRequestsChoice): OpenId4VciManager.Config =
+        when (choice) {
+            PushedRequestsChoice.Inherit -> this
+            PushedRequestsChoice.IfSupported -> copy(parUsage = OpenId4VciManager.Config.ParUsage.IF_SUPPORTED)
+        }
 
     private fun DocumentIssuanceConfig.withPidsAsOtherDocuments(): DocumentIssuanceConfig =
         copy(documentSpecificPolicies = documentSpecificPolicies - PIDS)

@@ -51,24 +51,48 @@ sealed interface IssuersChoice {
 
     /**
      * Other issuers than upstream's, in the order the wallet shows them, with the settings upstream
-     * gives its own. [issuers] are their identifiers, exactly as they stand in their credential
-     * offers, a trailing slash included: the wallet compares them letter by letter. What can be no
-     * identifier is refused here.
+     * gives its own, except what an [Issuer] states itself.
      */
-    data class Replace(val issuers: List<String>) : IssuersChoice {
+    data class Replace(val issuers: List<Issuer>) : IssuersChoice {
         init {
             require(issuers.isNotEmpty()) { "A profile with its own issuers names at least one" }
-            val malformed = issuers.filterNot { IDENTIFIER.matches(it) }
-            require(malformed.isEmpty()) {
-                "Issuer identifiers are https, without a query or fragment, not: $malformed"
-            }
-            require(issuers.distinct() == issuers) { "Issuers named twice: $issuers" }
-        }
-
-        private companion object {
-            val IDENTIFIER = Regex("""https://[^\s/?#]+(/[^\s/?#]+)*/?""")
+            val identifiers = issuers.map { it.identifier }
+            require(identifiers.distinct() == identifiers) { "Issuers named twice: $identifiers" }
         }
     }
+}
+
+/**
+ * An issuer of a profile's own. [identifier] is exactly as it stands in the issuer's credential
+ * offers, a trailing slash included: the wallet compares it letter by letter. What can be no
+ * identifier is refused here.
+ */
+data class Issuer(
+    val identifier: String,
+    val pushedRequests: PushedRequestsChoice = PushedRequestsChoice.Inherit,
+) {
+    init {
+        require(IDENTIFIER.matches(identifier)) {
+            "An issuer's identifier is https, without a query or fragment, not: [$identifier]"
+        }
+    }
+
+    private companion object {
+        val IDENTIFIER = Regex("""https://[^\s/?#]+(/[^\s/?#]+)*/?""")
+    }
+}
+
+/** Whether the wallet sends its authorization request to the issuer's server first (PAR, RFC 9126). */
+sealed interface PushedRequestsChoice {
+    /** Upstream's setting for its own issuers. */
+    data object Inherit : PushedRequestsChoice
+
+    /**
+     * First where the server offers it, and not at all where it does not, even when upstream requires
+     * it. For an issuer whose server has none: the whole request then travels in the browser's
+     * address, against the ARF (grnetlab/docs/adr/0010-*).
+     */
+    data object IfSupported : PushedRequestsChoice
 }
 
 /** The wallet provider the wallet registers with. */
