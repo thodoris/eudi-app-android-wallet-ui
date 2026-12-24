@@ -1,6 +1,6 @@
 # The WE BUILD profile
 
-Settings, "Wallet setup", "WE BUILD": the wallet as a participant of the Large Scale Pilot WE BUILD.
+The menu, Profile, "WE BUILD": the wallet as a participant of the Large Scale Pilot WE BUILD.
 For test identities only. It is data in one module, `webuild-core`; the app puts it in the build in
 `app/src/grnetlab/java/gr/grnet/eudiwallet/app/BuildProfiles.kt`. How a profile states its trust:
 [ADR-0010](../../docs/adr/0010-a-profile-states-its-whole-trust.md).
@@ -50,7 +50,7 @@ val SECOND = WE_BUILD.copy(
 ```
 
 The tests that list the profiles' ids (`WeBuildProfilesTest`, `BuildProfilesTest`) then name it too.
-The user moves between the two in "Wallet setup"; each keeps its own documents (ADR-0012). An id never
+The user moves between the two in the menu, Profile; each keeps its own documents (ADR-0012). An id never
 changes afterwards: phones keep it, it names the profile's files, and a wallet whose profile is missing
 stops (ADR-0007).
 

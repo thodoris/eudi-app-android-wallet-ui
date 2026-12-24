@@ -71,7 +71,7 @@ Patch: <slug>
 | `build:` | our Gradle scripts, build logic and version list |
 | `profile:` | profiles and the profile switch |
 | `trust:` | trust lists, anchors, verification |
-| `setup:` | the setup screen and diagnostics |
+| `setup:` | the menus, Settings and diagnostics |
 | `brand:` | name, icon, logo, Greek |
 | `platform:` | other code of ours that no prefix above fits |
 | `guard:` | the guard, its configuration, detekt, `.claude/` |
