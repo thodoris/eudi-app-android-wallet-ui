@@ -28,6 +28,11 @@ class KnownDataScreensTest {
     }
 
     @Test
+    fun `our explanation takes a request's id`() {
+        assertEquals(KnownDataScreens.Explanation.screenRoute, explanationRoute("{requestId}"))
+    }
+
+    @Test
     fun `our party screen takes a sharing's id`() {
         assertEquals(KnownDataScreens.Party.screenRoute, partyRoute("{sharingId}"))
     }

@@ -38,6 +38,41 @@
     <string name="grnetlab_known_data_sharings">Πότε κοινοποιήσατε στοιχεία</string>
     <string name="grnetlab_known_data_sharing_open">Λεπτομέρειες</string>
 
+    <!-- "Εξήγησέ μου τι έγινε". It says no more than the history proves (grnetlab/docs/adr/0015-*). -->
+    <string name="grnetlab_explain_title">Εξήγησέ μου τι έγινε</string>
+    <string name="grnetlab_explain_tool">Ποιος ζήτησε τελευταία στοιχεία σας, τι στάλθηκε και τι όχι</string>
+    <string name="grnetlab_explain_empty">Το ιστορικό δεν δείχνει κανένα αίτημα για στοιχεία σας.</string>
+    <string name="grnetlab_explain_outcome_sent">Στις %1$s αυτή η υπηρεσία ζήτησε στοιχεία σας και της τα στείλατε.</string>
+    <string name="grnetlab_explain_outcome_possibly">Στις %1$s αυτή η υπηρεσία ζήτησε στοιχεία σας. Το πορτοφόλι απάντησε, αλλά παρουσιάστηκε σφάλμα. Η υπηρεσία μπορεί να έλαβε τα στοιχεία.</string>
+    <string name="grnetlab_explain_outcome_nothing">Στις %1$s αυτή η υπηρεσία ζήτησε στοιχεία σας. Σύμφωνα με το ιστορικό, δεν στάλθηκε τίποτα.</string>
+    <string name="grnetlab_explain_outcome_incomplete">Στις %1$s αυτή η υπηρεσία ζήτησε στοιχεία σας. Το πορτοφόλι έστειλε απάντηση, αλλά το ιστορικό δεν λέει τι περιείχε.</string>
+    <string name="grnetlab_explain_who">Ποιος τα ζήτησε</string>
+    <string name="grnetlab_explain_who_registered">Το πορτοφόλι επιβεβαίωσε την εγγραφή της υπηρεσίας.</string>
+    <string name="grnetlab_explain_who_unknown">Το πορτοφόλι δεν μπόρεσε να διαπιστώσει ποιος ζήτησε τα στοιχεία.</string>
+    <string name="grnetlab_explain_sent">Τι στάλθηκε</string>
+    <string name="grnetlab_explain_possibly_received">Τι μπορεί να έλαβε</string>
+    <string name="grnetlab_explain_sent_all">Η απάντηση του πορτοφολιού δεν είχε άλλα στοιχεία, πέρα από τεχνικές πληροφορίες όπως ο τύπος, ο εκδότης και η υπογραφή του εγγράφου.</string>
+    <string name="grnetlab_explain_not_sent">Τι δεν στάλθηκε</string>
+    <string name="grnetlab_explain_not_sent_rest">Το πορτοφόλι μπορούσε να στείλει και αυτά τα στοιχεία, αλλά δεν ήταν στην απάντηση.</string>
+    <string name="grnetlab_explain_not_sent_any">Το πορτοφόλι μπορούσε να στείλει αυτά τα στοιχεία.</string>
+    <string name="grnetlab_explain_not_sent_none">Το πορτοφόλι δεν βρήκε κάτι που μπορούσε να στείλει για αυτό το αίτημα.</string>
+    <string name="grnetlab_explain_approval">Τι άλλο ζήτησε</string>
+    <string name="grnetlab_explain_approval_text">Σας ζήτησε επίσης να εγκρίνετε κάτι, όπως μια υπογραφή. Οι λεπτομέρειες λένε τι.</string>
+    <string name="grnetlab_explain_can">Τι μπορεί να κάνει τώρα</string>
+    <string name="grnetlab_explain_can_text">Μπορεί να χρησιμοποιήσει όσα έλαβε και το πορτοφόλι δεν μπορεί να τα πάρει πίσω. Μπορείτε να ζητήσετε από την υπηρεσία να τα διαγράψει. Αν το ιστορικό έχει τρόπο επικοινωνίας μαζί της, μπορείτε να το κάνετε από τις λεπτομέρειες παρακάτω.</string>
+    <string name="grnetlab_explain_cannot">Τι δεν μπορεί να κάνει</string>
+    <string name="grnetlab_explain_cannot_text">Δεν μπορεί να δει μέσα στο πορτοφόλι σας. Για να πάρει κάτι ακόμη από αυτό, πρέπει να το ζητήσει ξανά και να το εγκρίνετε.</string>
+    <string name="grnetlab_explain_details">Λεπτομέρειες</string>
+    <string name="grnetlab_explain_details_text">Η πλήρης εγγραφή του πορτοφολιού για αυτό το αίτημα</string>
+    <string name="grnetlab_explain_others">Άλλα αιτήματα</string>
+    <string name="grnetlab_explain_others_text">Όλα τα αιτήματα για στοιχεία σας, και όσα δεν κατέληξαν σε αποστολή</string>
+    <string name="grnetlab_explain_note">Από το ιστορικό του ενεργού προφίλ, μόνο σε αυτό το τηλέφωνο. Το ιστορικό κρατά ποια στοιχεία στάλθηκαν, όχι το περιεχόμενό τους. Αν η υπηρεσία ζήτησε στοιχεία που το πορτοφόλι δεν είχε, το ιστορικό δεν τα δείχνει.</string>
+    <string name="grnetlab_explain_requests">Αιτήματα για στοιχεία σας</string>
+    <string name="grnetlab_explain_row_sent">%1$s: στάλθηκαν στοιχεία</string>
+    <string name="grnetlab_explain_row_possibly">%1$s: ίσως στάλθηκαν στοιχεία</string>
+    <string name="grnetlab_explain_row_nothing">%1$s: δεν στάλθηκε τίποτα</string>
+    <string name="grnetlab_explain_row_incomplete">%1$s: στάλθηκε απάντηση</string>
+
     <string name="grnetlab_known_data_document_pid">Ψηφιακή ταυτότητα (PID)</string>
     <string name="grnetlab_known_data_document_licence">Άδεια οδήγησης</string>
 

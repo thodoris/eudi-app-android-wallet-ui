@@ -39,6 +39,41 @@
     <string name="grnetlab_known_data_sharings">When you shared</string>
     <string name="grnetlab_known_data_sharing_open">Details</string>
 
+    <!-- "Explain what just happened". It says no more than the history proves (grnetlab/docs/adr/0015-*). -->
+    <string name="grnetlab_explain_title">Explain what just happened</string>
+    <string name="grnetlab_explain_tool">Who asked for your data last, what was sent and what was not</string>
+    <string name="grnetlab_explain_empty">The history shows no request for your data.</string>
+    <string name="grnetlab_explain_outcome_sent">On %1$s this organisation asked for your data, and you sent it.</string>
+    <string name="grnetlab_explain_outcome_possibly">On %1$s this organisation asked for your data. The wallet answered, but there was an error. The organisation may have received the data.</string>
+    <string name="grnetlab_explain_outcome_nothing">On %1$s this organisation asked for your data. The history shows nothing sent.</string>
+    <string name="grnetlab_explain_outcome_incomplete">On %1$s this organisation asked for your data. The wallet sent an answer, but the history does not say what was in it.</string>
+    <string name="grnetlab_explain_who">Who asked</string>
+    <string name="grnetlab_explain_who_registered">The wallet verified the organisation\'s registration.</string>
+    <string name="grnetlab_explain_who_unknown">The wallet could not tell who asked.</string>
+    <string name="grnetlab_explain_sent">What was sent</string>
+    <string name="grnetlab_explain_possibly_received">What it may have received</string>
+    <string name="grnetlab_explain_sent_all">The wallet\'s answer had no other data, apart from technical information such as the document\'s type, issuer and signature.</string>
+    <string name="grnetlab_explain_not_sent">What was not sent</string>
+    <string name="grnetlab_explain_not_sent_rest">The wallet could also have sent this data, but it was not in the answer.</string>
+    <string name="grnetlab_explain_not_sent_any">The wallet could have sent this data.</string>
+    <string name="grnetlab_explain_not_sent_none">The wallet found nothing it could send for this request.</string>
+    <string name="grnetlab_explain_approval">What else it asked for</string>
+    <string name="grnetlab_explain_approval_text">It also asked you to approve something, such as a signature. The details say what.</string>
+    <string name="grnetlab_explain_can">What it can do now</string>
+    <string name="grnetlab_explain_can_text">It can use what it received, and the wallet cannot take it back. You can ask the organisation to delete it. If the history has a way to contact it, you can do so from the details below.</string>
+    <string name="grnetlab_explain_cannot">What it cannot do</string>
+    <string name="grnetlab_explain_cannot_text">It cannot look into your wallet. To get more from it, it has to ask again, and you have to approve.</string>
+    <string name="grnetlab_explain_details">Details</string>
+    <string name="grnetlab_explain_details_text">The wallet\'s full record of this request</string>
+    <string name="grnetlab_explain_others">Other requests</string>
+    <string name="grnetlab_explain_others_text">All requests for your data, also those where nothing was sent</string>
+    <string name="grnetlab_explain_note">Read from the history of the open profile, on this phone only. The history keeps which data was sent, not what it said. If the organisation asked for data the wallet did not have, the history does not show it.</string>
+    <string name="grnetlab_explain_requests">Requests for your data</string>
+    <string name="grnetlab_explain_row_sent">%1$s: data sent</string>
+    <string name="grnetlab_explain_row_possibly">%1$s: data may have been sent</string>
+    <string name="grnetlab_explain_row_nothing">%1$s: nothing sent</string>
+    <string name="grnetlab_explain_row_incomplete">%1$s: answered</string>
+
     <string name="grnetlab_known_data_document_pid">Digital ID (PID)</string>
     <string name="grnetlab_known_data_document_licence">Driving licence</string>
 
