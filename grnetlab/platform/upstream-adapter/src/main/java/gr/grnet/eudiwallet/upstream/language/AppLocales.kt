@@ -37,13 +37,16 @@ interface AppLocales {
 
 /**
  * Android 13 and later. The languages are those of the app's locale config, so this list and
- * Android's own are one. That file's order is lost in Android's reader.
+ * Android's own are one. That file's order is lost in Android's reader. It is read once: it does not
+ * change while the app runs.
  */
 class AndroidAppLocales(
     private val context: Context,
     private val localeConfig: () -> LocaleList? = { localeConfigOf(context) },
 ) : AppLocales {
-    override fun translated(): List<Locale> = localeConfig().toLocales()
+    private val languages by lazy { localeConfig().toLocales() }
+
+    override fun translated(): List<Locale> = languages
 
     override fun chosen(): Locale? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

@@ -48,11 +48,11 @@ import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.upstream.language.AppLanguage
 import gr.grnet.eudiwallet.upstream.language.AppLanguageImpl
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
-import gr.grnet.eudiwallet.upstream.profileswitch.AndroidAppRestarter
-import gr.grnet.eudiwallet.upstream.profileswitch.AppRestarter
 import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcher
 import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcherImpl
 import gr.grnet.eudiwallet.upstream.profileswitch.SwitchOutcome
+import gr.grnet.eudiwallet.upstream.restart.AndroidAppRestarter
+import gr.grnet.eudiwallet.upstream.restart.AppRestarter
 import gr.grnet.eudiwallet.upstream.storage.ProfileStorageImpl
 import gr.grnet.eudiwallet.upstream.work.UnknownProfileWorker
 import kotlinx.coroutines.Job

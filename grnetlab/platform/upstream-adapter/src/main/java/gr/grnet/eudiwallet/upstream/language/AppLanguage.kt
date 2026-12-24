@@ -17,15 +17,12 @@
 package gr.grnet.eudiwallet.upstream.language
 
 import eu.europa.ec.businesslogic.controller.log.LogController
-import gr.grnet.eudiwallet.upstream.profileswitch.AppRestarter
-import gr.grnet.eudiwallet.upstream.profileswitch.BestEffort
+import gr.grnet.eudiwallet.upstream.restart.CleanRestart
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import java.util.Locale
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 /** How a change of language ended, as far as its caller sees it. */
 sealed interface LanguageOutcome {
@@ -55,18 +52,13 @@ interface AppLanguage {
  * Android alone would only make the open activity again. Upstream's screens read many of their
  * texts once, into view models that outlive it, so parts of them would stay in the old language;
  * a new process has none (grnetlab/docs/adr/0014-*).
- *
- * Before the restart, as before a profile switch's, [stopBackgroundWork] (upstream's own) waits up
- * to [workWait] for a renewal of a document that is running.
  */
 class AppLanguageImpl(
     private val locales: AppLocales,
-    private val stopBackgroundWork: suspend () -> Boolean,
-    private val restarter: AppRestarter,
+    private val restart: CleanRestart,
     private val logController: LogController,
     private val scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val workWait: Duration = 5.seconds,
 ) : AppLanguage {
     override fun translated(): List<Locale> = locales.translated().sortedBy { it.toLanguageTag() }
 
@@ -79,9 +71,7 @@ class AppLanguageImpl(
         val name = locale?.toLanguageTag() ?: "the phone's"
         runCatching { locales.choose(locale) }.fold(
             onSuccess = {
-                BestEffort(logController).run("the background work did not stop", workWait) { stopBackgroundWork() }
-                logController.i { "grnetlab: the app's language is now $name; the app restarts" }
-                restarter.restart()
+                restart.run("the app's language is now $name")
                 LanguageOutcome.Restarting
             },
             onFailure = { error ->

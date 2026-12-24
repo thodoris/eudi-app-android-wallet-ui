@@ -14,7 +14,7 @@
  * governing permissions and limitations under the Licence.
  */
 
-package gr.grnet.eudiwallet.upstream.profileswitch
+package gr.grnet.eudiwallet.upstream.restart
 
 import eu.europa.ec.businesslogic.controller.log.LogController
 import kotlinx.coroutines.withTimeoutOrNull
@@ -23,7 +23,7 @@ import kotlin.time.Duration
 /** Steps before a restart that never stop it: each has a time limit, and a step not done is logged. */
 internal class BestEffort(private val logController: LogController) {
     /** [step] says whether it was done; what kept it from that goes to the log, as [problem]. */
-    suspend fun run(problem: String, limit: Duration, step: suspend () -> Boolean) {
+    suspend fun attempt(problem: String, limit: Duration, step: suspend () -> Boolean) {
         val done = runCatching { withTimeoutOrNull(limit) { step() } }
         if (done.getOrNull() != true) {
             logController.w { "grnetlab: before the restart, $problem: ${done.exceptionOrNull() ?: "the time was up"}" }
