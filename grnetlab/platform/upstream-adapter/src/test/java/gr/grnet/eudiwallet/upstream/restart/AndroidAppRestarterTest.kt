@@ -14,7 +14,7 @@
  * governing permissions and limitations under the Licence.
  */
 
-package gr.grnet.eudiwallet.upstream.profileswitch
+package gr.grnet.eudiwallet.upstream.restart
 
 import android.app.Application
 import android.content.ActivityNotFoundException

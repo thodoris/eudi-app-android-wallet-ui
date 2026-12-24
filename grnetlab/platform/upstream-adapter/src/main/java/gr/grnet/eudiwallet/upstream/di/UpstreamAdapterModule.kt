@@ -41,12 +41,13 @@ import gr.grnet.eudiwallet.upstream.language.AndroidAppLocales
 import gr.grnet.eudiwallet.upstream.language.AppLanguage
 import gr.grnet.eudiwallet.upstream.language.AppLanguageImpl
 import gr.grnet.eudiwallet.upstream.logging.CauseLoggingWalletCoreLogController
-import gr.grnet.eudiwallet.upstream.profileswitch.AndroidAppRestarter
-import gr.grnet.eudiwallet.upstream.profileswitch.AppRestarter
 import gr.grnet.eudiwallet.upstream.profileswitch.BrowserListRefill
 import gr.grnet.eudiwallet.upstream.profileswitch.BrowserListRefillImpl
 import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcher
 import gr.grnet.eudiwallet.upstream.profileswitch.ProfileSwitcherImpl
+import gr.grnet.eudiwallet.upstream.restart.AndroidAppRestarter
+import gr.grnet.eudiwallet.upstream.restart.AppRestarter
+import gr.grnet.eudiwallet.upstream.restart.CleanRestart
 import gr.grnet.eudiwallet.upstream.storage.ProfileStorageImpl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -64,7 +65,7 @@ import org.koin.dsl.module
  * rules and the screens read. The active profile is read once, when Koin starts, and with it where
  * its wallet is (WalletPlace); under one this build does not have, upstream's workers do nothing.
  * The profile switcher and the app's language are one per app, each with a scope of its own, and so
- * is the restarter that ends the process for them.
+ * is the restart that both end with.
  */
 val upstreamAdapterModule = module {
     single<ProfileStorage> {
@@ -79,14 +80,20 @@ val upstreamAdapterModule = module {
     single(createdAtStart = true) { get<ProfileStore>().active() }
     single<WalletPlace> { get<ProfileStore>().placeOf(active = get()) }
     single<AppRestarter> { AndroidAppRestarter(androidContext(), logController = get()) }
+    single {
+        CleanRestart(
+            stopBackgroundWork = { get<WalletWorkScheduler>().stop() },
+            restarter = get(),
+            logController = get(),
+        )
+    }
     single<ProfileSwitcher> {
         ProfileSwitcherImpl(
             active = get(),
             store = get(),
             rule = ProfileSwitchRule(catalog = get()),
-            stopBackgroundWork = { get<WalletWorkScheduler>().stop() },
             browserList = { get<WalletCoreDCAPIRegistrationController>() },
-            restarter = get(),
+            restart = get(),
             logController = get(),
             scope = appScope(),
         )
@@ -94,8 +101,7 @@ val upstreamAdapterModule = module {
     single<AppLanguage> {
         AppLanguageImpl(
             locales = AndroidAppLocales(androidContext()),
-            stopBackgroundWork = { get<WalletWorkScheduler>().stop() },
-            restarter = get(),
+            restart = get(),
             logController = get(),
             scope = appScope(),
         )
