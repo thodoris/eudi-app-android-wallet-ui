@@ -20,7 +20,8 @@ that keeps the decision (a budget set, a consequence seen in practice) is a date
 | [0010](0010-a-profile-states-its-whole-trust.md) | A profile that changes trust states all of it, as our own types | accepted |
 | [0011](0011-greek-for-upstreams-screens.md) | Greek for upstream's screens, from our flavour | accepted |
 | [0012](0012-a-wallet-for-each-profile.md) | Each profile keeps its own wallet on the phone, and a switch deletes nothing | accepted |
-| [0013](0013-what-each-organisation-received.md) | What each organisation received is computed from upstream's history; the setup screen lists this build's tools | accepted |
-| [0014](0014-setup-menu-and-language.md) | "Wallet setup" is a menu; the app's language changes there, with a restart | accepted |
+| [0013](0013-what-each-organisation-received.md) | What each organisation received is computed from upstream's history | accepted; its list of tools is now the side menu's, 0017 |
+| [0014](0014-setup-menu-and-language.md) | "Wallet setup" is a menu; the app's language changes there, with a restart | accepted; the menu replaced by 0017 |
 | [0015](0015-explain-a-request.md) | A request for data is explained in plain words, and no text says more than the history proves | accepted |
 | [0016](0016-demos.md) | A demo is data, and the wallet ticks only what it can check | accepted |
+| [0017](0017-menus.md) | The side menu holds what is used, Settings what is set; an item carries its route (H5, H6) | accepted |

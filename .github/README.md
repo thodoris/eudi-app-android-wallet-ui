@@ -12,7 +12,7 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
 - Branch `grnetlab/2026.12.44` is upstream's release `2026.12.44` (tag
   `Wallet/Demo_Version=2026.12.44-Demo_Build=44`). Upstream's wallet behaves as in that release;
   marked hooks in upstream's wallet code let our flavour add its own Koin modules (H3),
-  navigation graphs (H4) and a Settings entry (H5).
+  navigation graphs (H4), rows in Settings (H5) and items in the side menu (H6).
 - Its own flavour `grnetlab` (app ID `gr.grnet.eudiwallet.lab`, name "GRNET Wallet Lab", its own
   icon and logos: a wallet holding a lab flask, drawn by `grnetlab/art/make_logo.py`) installs
   beside the official app and behaves like upstream's `demo` flavour: its default profile,
@@ -27,55 +27,57 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   instead of StrongBox; the first start waits for that check up to 5 s
   ([ADR-0006](../grnetlab/docs/adr/0006-key-protection.md)). Upstream's `demo` and `dev` flavours
   are unchanged.
-- **Settings, "Wallet setup"** (our flavour only, just before "Reset wallet") names the open
-  profile and opens a menu: Profiles, Language, "Explain what just happened", "What they know about
-  me", demos and Diagnostics ([ADR-0014](../grnetlab/docs/adr/0014-setup-menu-and-language.md)).
-- **Profiles** ("Wallet setup") lists them all. Tap another one to switch: the app starts again
-  with it (a few seconds later if a document is being renewed) and you unlock it as usual. Nothing
-  is deleted: each profile keeps its own documents and history on the phone, and going back shows
-  them again ([ADR-0012](../grnetlab/docs/adr/0012-a-wallet-for-each-profile.md)). A profile is
-  empty the first time it is opened. The PIN and the settings are shared. "Reset wallet" deletes
-  the documents of every profile. A closed profile's documents are not renewed or checked until it
-  is opened. If the app is sent to the background during the switch, it closes and opens with the
-  new profile the next time it is shown. If a switch fails, the screen says so and closing it
-  closes the app.
-- **Language** ("Wallet setup", Android 13 and later): English, Greek or the phone's language. It
+- **The menus** (our flavour only; [ADR-0017](../grnetlab/docs/adr/0017-menus.md)). The side menu:
+  Profile, "Explain what just happened", "What they know about me", Demos, then Settings and "About
+  EUDI Wallet" (the Trust Mark and the changelog). Settings: Change PIN, biometrics, Language,
+  Advanced, "Reset wallet". Advanced: upstream's switches for registration certificates, for
+  requests from apps and websites and for the batch counter, and Diagnostics.
+- **Profile** (the menu) names the open profile and lists them all. Tap another one to switch: the
+  app starts again with it (a few seconds later if a document is being renewed) and you unlock it as
+  usual. Nothing is deleted: each profile keeps its own documents and history on the phone, and
+  going back shows them again ([ADR-0012](../grnetlab/docs/adr/0012-a-wallet-for-each-profile.md)).
+  A profile is empty the first time it is opened. The PIN and the settings are shared. "Reset
+  wallet" deletes the documents of every profile. A closed profile's documents are not renewed or
+  checked until it is opened. If the app is sent to the background during the switch, it closes and
+  opens with the new profile the next time it is shown. If a switch fails, the screen says so and
+  closing it closes the app.
+- **Language** (Settings; Android 13 and later): English, Greek or the phone's language. It
   is the setting Android itself shows for the app (Android Settings, Apps, the wallet, Language).
   The app starts again in the new language, as after a switch of profile (a few seconds later if a
   document is being renewed; from the background, the next time it is shown), and you unlock it.
   Nothing is deleted.
-- **Diagnostics** ("Wallet setup") has "Retrieve logs", which upstream keeps in Settings, and shows
-  what the wallet uses: the active profile, the issuers, the wallet provider and where new keys are
-  made (StrongBox or the TEE, and why). On a phone that declares StrongBox, "Check again" repeats
-  the StrongBox check. A check that did not pass is also repeated by itself at later starts of the
-  app, once after an hour and once more after a day. A new result applies to the issuers' DPoP keys
-  from the next document issued and to the documents' keys from the next start of the app; the
-  result and its reason go to the app's log (in builds that keep one). Logs exported from our
+- **Diagnostics** (Settings, Advanced) has "Retrieve logs", which upstream keeps in Settings, and
+  shows what the wallet uses: the active profile, the issuers, the wallet provider and where new
+  keys are made (StrongBox or the TEE, and why). On a phone that declares StrongBox, "Check again"
+  repeats the StrongBox check. A check that did not pass is also repeated by itself at later starts
+  of the app, once after an hour and once more after a day. A new result applies to the issuers'
+  DPoP keys from the next document issued and to the documents' keys from the next start of the app;
+  the result and its reason go to the app's log (in builds that keep one). Logs exported from our
   flavour keep upstream's name, "EUDI Wallet DEMO-...".
-- **"Explain what just happened"** (our flavour only; "Wallet setup", My data) says in plain words
+- **"Explain what just happened"** (our flavour only; the menu) says in plain words
   what became of the newest request for your data: who asked and how sure the wallet is of that,
   what was sent, what was asked for and not sent, and what the organisation can do now. "Other
   requests" lists those in the history, also the ones you refused. It says only what the history
   proves ([ADR-0015](../grnetlab/docs/adr/0015-explain-a-request.md)).
-- **"What they know about me"** (our flavour only; "Wallet setup", My data) lists the organisations
-  that received data from the open profile's wallet: which data, when last, why they asked, and
-  whether they could recognise you again. Each sharing opens upstream's own details; the deletion
-  request and the report there need the organisation's registration certificate, and so does why
-  it asked: upstream reads it only with Settings, "Check Registration Certificates", which is off
-  by default. A name that comes from a registration the wallet did not verify is marked. It is
-  computed from upstream's history, so an entry you delete there no longer counts, and nothing new
-  is stored ([ADR-0013](../grnetlab/docs/adr/0013-what-each-organisation-received.md)).
-- **Demos** (our flavour only; "Wallet setup", "Show the wallet to others") are ready scripts for
+- **"What they know about me"** (our flavour only; the menu) lists the organisations that received
+  data from the open profile's wallet: which data, when last, why they asked, and whether they could
+  recognise you again. Each sharing opens upstream's own details; the deletion request and the
+  report there need the organisation's registration certificate, and so does why it asked: upstream
+  reads it only with Settings, Advanced, "Check Registration Certificates", which is off by default.
+  A name that comes from a registration the wallet did not verify is marked. It is computed from
+  upstream's history, so an entry you delete there no longer counts, and nothing new is stored
+  ([ADR-0013](../grnetlab/docs/adr/0013-what-each-organisation-received.md)).
+- **Demos** (our flavour only; the menu) are ready scripts for
   showing the wallet: prove who you are, prove your age, say no, what they know about me. Each says
   what must be ready, and the wallet ticks the profile and the documents itself; then what to press
   and what the audience should notice, with buttons that add the document, open the test page and
   open our screens. They use the EU's test issuer and test verifier, with the profile "Upstream
   demo" and invented data. After each request the wallet is at its home screen, and the demo is
   opened again from the menu; nothing is stored ([ADR-0016](../grnetlab/docs/adr/0016-demos.md)).
-- **Greek** (our flavour only; to choose it, see Language above). Greek covers our screens ("Wallet
-  setup", "Explain what just happened", "What they know about me", the demos, "This app cannot
-  open this wallet") and upstream's. Text written in upstream's code (not in its resources), an error's own
-  message, the names and fields that issuers send with a document, and the profiles' names stay
+- **Greek** (our flavour only; to choose it, see Language above). Greek covers our screens (the
+  menus, "Explain what just happened", "What they know about me", the demos, "This app cannot open
+  this wallet") and upstream's. Text written in upstream's code (not in its resources), an error's
+  own message, the names and fields that issuers send with a document, and the profiles' names stay
   English. On Android 10 to 12, Greek shows only when the phone's language is Greek
   ([ADR-0009](../grnetlab/docs/adr/0009-our-identity.md),
   [ADR-0011](../grnetlab/docs/adr/0011-greek-for-upstreams-screens.md); terms:
@@ -94,8 +96,8 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   "How changes get in" below.
 - **The profile "WE BUILD"** (our flavour only): the pilot's test issuers (its Interoperability Test
   Bed and Moldova's), GRNET's wallet provider, and the CAs on WE BUILD's trusted lists in place of
-  upstream's. For test identities. What it trusts, its limits, and how to change a server, a rule or a
-  certificate: [grnetlab/pilots/webuild/README.md](../grnetlab/pilots/webuild/README.md).
+  upstream's. For test identities. What it trusts, its limits, and how to change a server, a rule or
+  a certificate: [grnetlab/pilots/webuild/README.md](../grnetlab/pilots/webuild/README.md).
 - Planned, not built yet: more profiles (APTITUDE, Lab).
 
 ## Branches

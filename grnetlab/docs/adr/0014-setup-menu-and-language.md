@@ -1,6 +1,6 @@
 # 0014. "Wallet setup" is a menu, and the app's language changes there
 
-- Status: accepted
+- Status: accepted; its menu is replaced by [ADR-0017](0017-menus.md) (2026-12-24): the language, the restart and the log stand
 - Date: 2026-12-24
 
 ## Context

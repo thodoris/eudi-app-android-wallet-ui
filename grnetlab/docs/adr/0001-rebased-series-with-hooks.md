@@ -135,3 +135,12 @@ rather than shell, so its proofs are tested on throwaway repositories like the g
   `MainActivity` might do it (not verified) but costs far more. A broken hook still fails the
   build or a test (H5: `SettingsHookTest`, which drives upstream's `SettingsViewModel`); a broken
   H4 shows on the phone with the first screen it brings.
+
+## Update 2026-12-24: H5 changed, H6 added (ADR-0017)
+- **H5** now gives a row of Settings a route: `SettingsItemUi.kt` 2 (the field `route`, the kind
+  `VARIANT`), `SettingsViewModel.kt` 3 (an event that opens a route, its branch, the kind's branch),
+  `SettingsScreen.kt` 1 (a tap sends the route). `SettingsInteractor.kt` has no line any more.
+- **H6**, the same in the side menu: `SideMenuItemUi.kt` 3 (`route`, `endsGroup`, `VARIANT`),
+  `DashboardViewModel.kt` 7, `SideMenuScreen.kt` 2 (a tap sends the route; a stronger line after a
+  group). The line that draws it ends in `else` before upstream's own `if`, so upstream's lines stay
+  as they are.
