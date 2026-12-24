@@ -33,7 +33,9 @@ Three files hold what belongs to one profile, and all three can be placed from o
   Before the restart, upstream's `WalletWorkScheduler.stop()` lets a running renewal end, for at
   most 5 s: cut off between the issuer's new token and its save, that document would need a login
   again. A switch that an earlier build did not finish opens its target at the first start.
-- **One PIN, one app.** The PIN, biometrics, settings and the database key are shared.
+- **One PIN, one app.** The PIN, biometrics, settings and the database key are shared. So is the log
+  that debug builds keep: it has data of every profile's documents, Diagnostics says so beside it,
+  and "Reset wallet" deletes it.
 - **The attestation and DPoP keys stay in one store each, and must.** The alias of an attestation
   key depends only on the authorization server (`SecureAreaWalletKeyManager`), and all aliases
   share the app's one Android keystore. With a store for each profile, the second profile would
@@ -78,7 +80,8 @@ Three files hold what belongs to one profile, and all three can be placed from o
   profile that had files of its own by then uses upstream's instead, and its earlier documents
   stay out of reach until "Reset wallet" deletes them.
 - wallet-core's two file names are repeated in `WalletFolder`: read them again when it changes.
-- Not seen on a phone yet.
+- Tried on a phone, 2026-12-23: the maintainer reported no fault. Which cases were tried is not
+  recorded.
 - Checks: `ProfileStoreTest`, `WalletFolderTest`, `WalletEraserTest` (real files and documents),
   `ProfileDatabaseContextTest` (upstream's database through Room),
   `AllWalletsResetControllerTest`, `ProfileSwitcherImplTest`, `BrowserListRefillImplTest`,
