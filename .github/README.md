@@ -54,8 +54,8 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   flavour keep upstream's name, "EUDI Wallet DEMO-...".
 - **"Explain what just happened"** (our flavour only; "Wallet setup", My data) says in plain words
   what became of the newest request for your data: who asked and how sure the wallet is of that,
-  what was sent, what the wallet could have sent and did not, and what the organisation can do now.
-  "Other requests" lists all of them, also those you refused. It says only what the history proves
+  what was sent, what was asked for and not sent, and what the organisation can do now.
+  "Other requests" lists those in the history, also the ones you refused. It says only what the history proves
   ([ADR-0015](../grnetlab/docs/adr/0015-explain-a-request.md)).
 - **"What they know about me"** (our flavour only; "Wallet setup", My data) lists the organisations
   that received data from the open profile's wallet: which data, when last, why they asked, and

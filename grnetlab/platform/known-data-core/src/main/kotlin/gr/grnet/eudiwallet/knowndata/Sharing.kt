@@ -31,14 +31,14 @@ data class Sharing(
     val recognition: Recognition = if (claims.identifyOnePerson()) Recognition.YES else Recognition.POSSIBLY
 }
 
-/** Who received the data. */
+/** Who asked for the data. */
 data class Party(
     val name: String?,
     val registeredId: RegisteredId?,
     val identity: Identity,
 )
 
-/** What the wallet could tell about who the party was when it shared the data. */
+/** What the wallet could tell about who the party was when it asked. */
 enum class Identity {
     /** Its registration was verified: the name and the identifier are its own. */
     REGISTERED,

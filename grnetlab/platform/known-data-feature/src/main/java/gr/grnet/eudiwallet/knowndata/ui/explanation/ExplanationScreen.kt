@@ -77,7 +77,7 @@ fun ExplanationScreen(
             Content(
                 explanation = state.explanation,
                 onDetails = { viewModel.setEvent(Event.DetailsSelected(it.requestId)) },
-                // The list leads to the others, which need no way back to it.
+                // Only the newest: the list leads to the others, which need no way back to it.
                 onOthers = if (requestId == null) {
                     { viewModel.setEvent(Event.OthersSelected) }
                 } else {
@@ -123,6 +123,13 @@ private fun Content(
         if (explanation == null) {
             NoRequest()
         } else {
+            if (onOthers != null) {
+                Text(
+                    text = stringResource(R.string.grnetlab_explain_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Explanation(explanation)
             WrapCard(modifier = Modifier.fillMaxWidth()) {
                 KnownDataRow(
@@ -176,18 +183,25 @@ private fun Section(section: ExplanationSectionUi) {
                 .semantics(mergeDescendants = true) { heading() },
             text = section.title,
         )
-        section.items.forEach { item ->
-            Text(
-                text = item,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        section.text?.let { text ->
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = with(MaterialTheme.colorScheme) { if (section.isWarning) error else onSurfaceVariant },
-            )
+        WrapCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(SPACING_MEDIUM.dp),
+                verticalArrangement = Arrangement.spacedBy(SPACING_SMALL.dp),
+            ) {
+                section.items.forEach { item ->
+                    Text(
+                        text = item,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+                section.text?.let { text ->
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = with(MaterialTheme.colorScheme) { if (section.isWarning) error else onSurfaceVariant },
+                    )
+                }
+            }
         }
     }
 }

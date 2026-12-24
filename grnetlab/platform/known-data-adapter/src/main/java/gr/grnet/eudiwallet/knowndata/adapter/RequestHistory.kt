@@ -30,14 +30,15 @@ import gr.grnet.eudiwallet.knowndata.Party
 import gr.grnet.eudiwallet.knowndata.RegisteredId
 import gr.grnet.eudiwallet.knowndata.SharedClaim
 
-/** Every time a party asked the open wallet for data, whatever became of it. */
+/** The times a party asked the open wallet for data, whatever became of it. */
 interface RequestHistory {
     suspend fun read(): List<DataRequest>
 }
 
 /**
  * Upstream's history, which the open profile's wallet keeps. wallet-core records a request when it
- * arrives, with the data the wallet had of it, so a request the user refused is there too.
+ * arrives, with the data the wallet had of it, so one the user refused or upstream blocked after
+ * that is there too. A request wallet-core refuses at once, as from an untrusted party online, is not.
  */
 class RequestHistoryImpl(
     private val transactionLog: WalletCoreTransactionLogController,
