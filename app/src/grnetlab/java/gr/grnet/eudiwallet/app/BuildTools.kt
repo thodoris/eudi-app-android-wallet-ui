@@ -35,6 +35,11 @@ internal val buildTools = SetupTools(
             title = SetupR.string.grnetlab_setup_my_data,
             tools = listOf(
                 SetupTool(
+                    title = KnownDataR.string.grnetlab_explain_title,
+                    text = KnownDataR.string.grnetlab_explain_tool,
+                    route = KnownDataScreens.LatestExplanation.screenRoute,
+                ),
+                SetupTool(
                     title = KnownDataR.string.grnetlab_known_data_title,
                     text = KnownDataR.string.grnetlab_known_data_tool,
                     route = KnownDataScreens.Parties.screenRoute,

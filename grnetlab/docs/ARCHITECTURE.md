@@ -9,13 +9,14 @@ covers only what this fork adds. Decisions are in [adr/](adr/); commit and PR ru
 upstream's (ADR-0011), our build rules, hooks H1 to H5, the wiring point, the first platform
 modules, key protection (ADR-0006), the setup screen with its Settings entry, the stop for a
 stored profile this build does not have (ADR-0007), a wallet for each profile and the switch
-between them (ADR-0012), "What they know about me" (ADR-0013), the app's language and diagnostics
-in the menu "Wallet setup" (ADR-0014), "Upstream dev" (ADR-0008), the trust modules and the
-choices of a profile that is a context of its own (ADR-0010), the first pilot's profile, "WE
-BUILD", which uses them, and the port routine exist; the default profile, "Upstream demo",
-changes nothing of upstream's configuration but the place of its files, and that only on a phone
-where an earlier build switched to another profile (ADR-0012). This file describes the structure
-every change must follow from the first module on. "Planned" marks what is not built.
+between them (ADR-0012), "What they know about me" (ADR-0013), "Explain what just happened"
+(ADR-0015), the app's language and diagnostics in the menu "Wallet setup" (ADR-0014), "Upstream
+dev" (ADR-0008), the trust modules and the choices of a profile that is a context of its own
+(ADR-0010), the first pilot's profile, "WE BUILD", which uses them, and the port routine exist;
+the default profile, "Upstream demo", changes nothing of upstream's configuration but the place
+of its files, and that only on a phone where an earlier build switched to another profile
+(ADR-0012). This file describes the structure every change must follow from the first module on.
+"Planned" marks what is not built.
 
 ## Principles
 1. **Upstream stays upstream.** Upstream's code and its `demo` configuration compile unchanged.
@@ -144,12 +145,14 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
   binding has three layers: key protection around the profile around upstream's. Key protection
   acts only on upstream's StrongBox policy `IfSupported` and wallet-core's default DPoP;
   `UpstreamKeySettingsTest` in `app/src/testGrnetlab/` fails at a port that changes them.
-- `:grnetlab-known-data-core` (ADR-0013): which data each organisation received, computed from
-  sharings (`byParty`), and whether it could recognise the user again.
-- `:grnetlab-known-data-adapter` (ADR-0013): `SharingHistory`, upstream's transaction history read
-  as those sharings.
-- `:grnetlab-known-data-feature` (ADR-0013): the screens "What they know about me"
-  (`GRNETLAB_KNOWN_DATA`, `GRNETLAB_KNOWN_DATA_PARTY`), which open upstream's transaction details.
+- `:grnetlab-known-data-core` (ADR-0013, ADR-0015): one request for data and what became of it
+  (`DataRequest`); which data each organisation received, computed from the requests that sent some
+  (`byParty`), and whether it could recognise the user again.
+- `:grnetlab-known-data-adapter`: upstream's transaction history read as those requests
+  (`RequestHistory`) and sharings (`SharingHistory`).
+- `:grnetlab-known-data-feature`: the screens "What they know about me" (`GRNETLAB_KNOWN_DATA`,
+  `GRNETLAB_KNOWN_DATA_PARTY`) and "Explain what just happened" (`GRNETLAB_LATEST_EXPLANATION`,
+  `GRNETLAB_REQUESTS`, `GRNETLAB_EXPLANATION`), which open upstream's transaction details.
 - `:grnetlab-setup-feature`: our platform screens. Built: the start gate
   (`StartGateSplashInteractor`, which replaces upstream's `SplashInteractor` binding: key
   protection's first-start wait, ADR-0006, and the stop for an unknown stored profile, ADR-0007);
