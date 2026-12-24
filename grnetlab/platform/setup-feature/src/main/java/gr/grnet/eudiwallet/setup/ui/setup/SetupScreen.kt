@@ -89,13 +89,13 @@ private fun Content(
                 )
             }
         }
-        if (menu.tools.isNotEmpty()) {
+        menu.sections.forEach { section ->
             SectionTitle(
                 modifier = Modifier.fillMaxWidth(),
-                text = stringResource(R.string.grnetlab_setup_tools),
+                text = stringResource(section.title),
             )
             WrapCard(modifier = Modifier.fillMaxWidth()) {
-                menu.tools.forEach { tool ->
+                section.tools.forEach { tool ->
                     MenuRow(
                         title = stringResource(tool.title),
                         detail = stringResource(tool.text),

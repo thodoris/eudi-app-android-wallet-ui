@@ -66,9 +66,10 @@ class GrnetlabGraphsTest {
 
     @Test
     fun everyToolsRouteLeadsToAScreen() {
-        assertEquals(listOf(KnownDataScreens.Parties.screenRoute), buildTools.all.map { it.route })
+        val tools = buildTools.sections.flatMap { it.tools }
+        assertEquals(listOf(KnownDataScreens.Parties.screenRoute), tools.map { it.route })
 
-        buildTools.all.forEach { tool ->
+        tools.forEach { tool ->
             navController.navigate(tool.route)
 
             assertEquals(tool.route, navController.currentDestination?.route)

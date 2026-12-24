@@ -58,12 +58,12 @@ class ProfilesScreenTest {
         composeRule.setContent { ProfilesScreen(navController, viewModel) }
     }
 
-    /** The active profile's row carries the "Active" label and cannot be selected. */
+    /** The active profile's row is marked "In use" and cannot be selected. */
     @Test
     fun `the active profile cannot be selected`() {
         showScreen()
 
-        composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_profile_active)).assertIsNotEnabled()
+        composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_in_use)).assertIsNotEnabled()
     }
 
     /** No sheet and no PIN: nothing is deleted, and the app starts again locked. */

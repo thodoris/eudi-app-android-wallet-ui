@@ -30,7 +30,7 @@ sealed interface ProfileSwitchPartialState {
     data class Failure(val error: String) : ProfileSwitchPartialState
 }
 
-/** The profile switch, as the setup screen and the blocking screen offer it. */
+/** The profile switch, as the profiles screen and the blocking screen offer it. */
 interface ProfileSwitchInteractor {
     /** Switches to the profile [profileId] names (ProfileSwitcher.switchTo). */
     suspend fun switchTo(profileId: String): ProfileSwitchPartialState

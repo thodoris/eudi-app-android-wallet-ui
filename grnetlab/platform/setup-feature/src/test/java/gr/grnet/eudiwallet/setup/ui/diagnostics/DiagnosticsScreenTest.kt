@@ -52,6 +52,7 @@ class DiagnosticsScreenTest {
     private val navController = mock<NavController>()
     private val store = ViewModelStore()
 
+    private val logTitle get() = composeRule.onNodeWithText(application.getString(R.string.grnetlab_setup_log))
     private val logRow get() =
         composeRule.onNodeWithText(application.getString(UpstreamR.string.settings_screen_option_retrieve_logs))
 
@@ -69,6 +70,7 @@ class DiagnosticsScreenTest {
         interactor.about = AboutWalletPartialState.Failure("broken")
         showScreen()
         composeRule.onNodeWithText("broken").assertIsDisplayed()
+        logTitle.assertIsDisplayed()
         logRow.assertIsDisplayed()
 
         interactor.about = AboutWalletPartialState.Success(card())
@@ -102,6 +104,7 @@ class DiagnosticsScreenTest {
         showScreen()
         composeRule.onNodeWithText("https://issuer.example").assertExists()
 
+        logTitle.assertDoesNotExist()
         logRow.assertDoesNotExist()
     }
 

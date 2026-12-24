@@ -22,7 +22,7 @@ import gr.grnet.eudiwallet.profile.Profile
 import gr.grnet.eudiwallet.profile.ProfileId
 import gr.grnet.eudiwallet.setup.FakeAppLanguage
 import gr.grnet.eudiwallet.setup.R
-import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.TOOL
+import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.SECTION
 import gr.grnet.eudiwallet.setup.ui.setup.model.SetupMenuUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.SetupTools
 import org.junit.Assert.assertEquals
@@ -40,12 +40,12 @@ class SetupInteractorImplTest {
 
     private fun interactor(
         active: ActiveProfile = ActiveProfile.Known(Profile(id = ProfileId("second"), name = "Second")),
-    ) = SetupInteractorImpl(active, language, SetupTools(listOf(TOOL)), resources)
+    ) = SetupInteractorImpl(active, language, SetupTools(listOf(SECTION)), resources)
 
     @Test
     fun `the menu names the active profile and has the app's tools`() {
         assertEquals(
-            SetupMenuUi(profile = "Second", language = "The phone's language", tools = listOf(TOOL)),
+            SetupMenuUi(profile = "Second", language = "The phone's language", sections = listOf(SECTION)),
             interactor().getMenu(),
         )
     }

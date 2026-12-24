@@ -20,10 +20,11 @@ import gr.grnet.eudiwallet.setup.R
 import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
 import gr.grnet.eudiwallet.setup.ui.setup.model.SetupMenuUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.SetupTool
+import gr.grnet.eudiwallet.setup.ui.setup.model.ToolSection
 
 /** The menu's interactor for its tests. */
 class FakeSetupInteractor(
-    var shown: SetupMenuUi = SetupMenuUi(profile = "First", language = "English", tools = listOf(TOOL)),
+    var shown: SetupMenuUi = SetupMenuUi(profile = "First", language = "English", sections = listOf(SECTION)),
 ) : SetupInteractor {
     override fun getMenu(): SetupMenuUi = shown
 
@@ -34,5 +35,7 @@ class FakeSetupInteractor(
             text = R.string.grnetlab_profile_blocked_switch,
             route = "TOOL_ROUTE",
         )
+
+        val SECTION = ToolSection(title = R.string.grnetlab_profile_blocked_close, tools = listOf(TOOL))
     }
 }

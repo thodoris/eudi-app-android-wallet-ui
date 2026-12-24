@@ -40,7 +40,7 @@ class SetupInteractorImpl(
     override fun getMenu() = SetupMenuUi(
         profile = active.shownName,
         language = if (appLanguage.translated().isEmpty()) null else languageName(),
-        tools = tools.all,
+        sections = tools.sections,
     )
 
     private fun languageName(): String =
