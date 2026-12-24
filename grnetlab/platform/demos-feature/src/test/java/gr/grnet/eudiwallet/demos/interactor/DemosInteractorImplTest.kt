@@ -29,6 +29,7 @@ import gr.grnet.eudiwallet.demos.DemoDocument
 import gr.grnet.eudiwallet.demos.DemoStep
 import gr.grnet.eudiwallet.demos.LocalText
 import gr.grnet.eudiwallet.demos.R
+import gr.grnet.eudiwallet.demos.WalletDocument
 import gr.grnet.eudiwallet.demos.WalletNow
 import gr.grnet.eudiwallet.demos.WalletScreen
 import gr.grnet.eudiwallet.demos.adapter.WalletState
@@ -69,6 +70,7 @@ class DemosInteractorImplTest {
     private val second = Profile(id = ProfileId("two"), name = "Second")
     private val card = DemoDocument(
         type = "card",
+        details = setOf("name"),
         name = LocalText("A card", "Μια κάρτα"),
         howToAdd = LocalText("Ask for one", "Ζητήστε μία"),
     )
@@ -106,8 +108,8 @@ class DemosInteractorImplTest {
         )
     }
 
-    private suspend fun demoIn(profile: Profile, vararg documents: String): DemoUi {
-        val interactor = interactor { WalletNow(profile.id, documents.toSet()) }
+    private suspend fun demoIn(profile: Profile, vararg types: String): DemoUi {
+        val interactor = interactor { WalletNow(profile.id, types.map { WalletDocument(it, setOf("name")) }) }
         return (interactor.getDemo("show-a-card") as DemoPartialState.Success).demo
     }
 
@@ -167,7 +169,7 @@ class DemosInteractorImplTest {
                     help = text(R.string.grnetlab_demos_profile_help),
                     button = DemoButtonUi("Open the profiles", DemoTarget.Screen("PROFILES")),
                 ),
-                PreparationUi(name = "A card", status = "After the profile", isReady = false),
+                PreparationUi(name = "A card", status = "Profile first", isReady = false),
             ),
             demoIn(first, "card").preparations,
         )
@@ -176,14 +178,14 @@ class DemosInteractorImplTest {
     @Test
     @Config(qualifiers = "el")
     fun `in Greek the demo and our words around it are Greek`() = runTest {
-        val interactor = interactor(Locale.forLanguageTag("el-GR")) { WalletNow(second.id, emptySet()) }
+        val interactor = interactor(Locale.forLanguageTag("el-GR")) { WalletNow(second.id, emptyList()) }
 
         assertEquals(
             listOf(DemoRowUi(id = "show-a-card", title = "Δείξτε μια κάρτα", shows = "Αρκεί")),
             interactor.getDemos(),
         )
         val shown = (interactor.getDemo("show-a-card") as DemoPartialState.Success).demo
-        assertEquals(listOf("Προφίλ “Second”", "Μια κάρτα"), shown.preparations.map { it.name })
+        assertEquals(listOf("Προφίλ «Second»", "Μια κάρτα"), shown.preparations.map { it.name })
         assertEquals(listOf("Έτοιμο", "Εκκρεμεί"), shown.preparations.map { it.status })
         assertEquals("1. Ζητήστε", shown.steps.first().text)
     }

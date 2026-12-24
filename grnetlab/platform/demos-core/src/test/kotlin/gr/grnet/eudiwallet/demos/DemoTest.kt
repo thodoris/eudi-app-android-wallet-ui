@@ -24,8 +24,8 @@ import kotlin.test.assertNull
 
 class DemoTest {
     private val text = LocalText("text", "κείμενο")
-    private val card = DemoDocument(type = "card", name = text, howToAdd = text)
-    private val pass = DemoDocument(type = "pass", name = text, howToAdd = text)
+    private val card = DemoDocument(type = "card", details = setOf("name", "age"), name = text, howToAdd = text)
+    private val pass = DemoDocument(type = "pass", details = setOf("name"), name = text, howToAdd = text)
     private val demo = Demo(
         id = "show-a-card",
         title = text,
@@ -75,7 +75,7 @@ class DemoTest {
                 isProfileOpen = true,
                 documents = mapOf(card to DocumentState.READY, pass to DocumentState.MISSING),
             ),
-            demo.readiness(WalletNow(profile = ProfileId("one"), documentTypes = setOf("card", "other"))),
+            demo.readiness(now("one", WalletDocument("card", setOf("name", "age", "town")))),
         )
     }
 
@@ -86,7 +86,27 @@ class DemoTest {
                 isProfileOpen = false,
                 documents = mapOf(card to DocumentState.UNKNOWN, pass to DocumentState.UNKNOWN),
             ),
-            demo.readiness(WalletNow(profile = ProfileId("two"), documentTypes = setOf("card", "pass"))),
+            demo.readiness(now("two", WalletDocument("card", setOf("name", "age")))),
         )
     }
+
+    /** The request would fail before the audience, so it must not be ticked. */
+    @Test
+    fun `a document that lacks a detail does not serve, another of its type that has it does`() {
+        val without = WalletDocument("card", setOf("name"))
+        val with = WalletDocument("card", setOf("name", "age"))
+
+        assertEquals(DocumentState.MISSING, demo.readiness(now("one", without)).documents[card])
+        assertEquals(DocumentState.READY, demo.readiness(now("one", without, with)).documents[card])
+    }
+
+    @Test
+    fun `details spread over two documents do not make one that serves`() {
+        val now = now("one", WalletDocument("card", setOf("name")), WalletDocument("card", setOf("age")))
+
+        assertEquals(DocumentState.MISSING, demo.readiness(now).documents[card])
+    }
+
+    private fun now(profile: String, vararg documents: WalletDocument) =
+        WalletNow(profile = ProfileId(profile), documents = documents.toList())
 }

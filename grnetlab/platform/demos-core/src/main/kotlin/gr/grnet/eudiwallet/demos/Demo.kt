@@ -42,8 +42,18 @@ data class Demo(
     }
 }
 
-/** A document the demo needs: its [type] (an mdoc's docType or an SD-JWT VC's vct), and [howToAdd] it. */
-data class DemoDocument(val type: String, val name: LocalText, val howToAdd: LocalText)
+/** A document the demo needs, and [howToAdd] it. */
+data class DemoDocument(
+    /** An mdoc's docType or an SD-JWT VC's vct. */
+    val type: String,
+    /**
+     * The details the steps ask for, by their names in the document. An issuer can leave out one that
+     * is optional, and a wallet refuses a request for a detail its document lacks.
+     */
+    val details: Set<String>,
+    val name: LocalText,
+    val howToAdd: LocalText,
+)
 
 /** One step: what the presenter does, what the audience should [notice] then, and the button for it. */
 data class DemoStep(val text: LocalText, val notice: LocalText? = null, val action: DemoAction? = null)

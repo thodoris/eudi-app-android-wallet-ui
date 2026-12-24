@@ -19,10 +19,10 @@ package gr.grnet.eudiwallet.demos
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
 
 /**
- * The demos on the EU's test servers, for people who know little about wallets. A name in “ ” is a
- * button or a label: of the EU's verifier page, which is in English only, or of this wallet in the
- * text's own language (BuildDemosTest in the app checks those against the screens). The steps name
- * what to choose on the page, not each tap, since the page is not ours and changes.
+ * The demos on the EU's test servers, for people who know little about wallets. A name in quotes is a
+ * button or a label: of the EU's pages, which are in English only (read in `eudi-web-verifier` v0.13.1
+ * and in the issuer's form, 2026-12-24), or of this wallet in the text's own language (BuildDemosTest
+ * in the app checks those against the screens).
  */
 object EuTestDemos {
     /** The EU's test verifier. If it moves, this is the one line to change. */
@@ -31,29 +31,37 @@ object EuTestDemos {
     /** Of the profile's issuers, the one whose form takes any invented person. */
     private const val ISSUER = "https://issuer.eudiw.dev"
 
+    private const val ADD_FROM_ISSUER =
+        "In the list, choose the one under $ISSUER. On its pages choose “Country Selection”, then “FormEU”, and " +
+            "fill in the form with invented data."
+    private const val ADD_FROM_ISSUER_GREEK =
+        "Στη λίστα επιλέξτε αυτήν κάτω από το $ISSUER. Στις σελίδες του επιλέξτε «Country Selection», μετά " +
+            "«FormEU», και συμπληρώστε τη φόρμα με φανταστικά στοιχεία."
+
     private const val PID_PAGE_NAME = "Person Identification Data (PID)"
     private const val LICENCE_PAGE_NAME = "Mobile Driving Licence (MDL)"
 
+    /** The issuer's form asks for all these details of every ID. */
     private val pid = DemoDocument(
         type = "eu.europa.ec.eudi.pid.1",
+        details = setOf("family_name", "given_name", "birth_date", "nationality"),
         name = LocalText("Digital ID (PID)", "Ψηφιακή ταυτότητα (PID)"),
         howToAdd = LocalText(
-            "Choose it under $ISSUER and fill in the form with invented data. It can take a minute or two: " +
-                "add it before the audience is there.",
-            "Επιλέξτε την κάτω από το $ISSUER και συμπληρώστε τη φόρμα με φανταστικά στοιχεία. Μπορεί να " +
-                "πάρει ένα-δύο λεπτά: προσθέστε την πριν έρθει το κοινό.",
+            "$ADD_FROM_ISSUER It can take a minute or two: add it before the audience is there.",
+            "$ADD_FROM_ISSUER_GREEK Μπορεί να πάρει ένα-δύο λεπτά: προσθέστε την πριν έρθει το κοινό.",
         ),
     )
 
+    /** In the issuer's form “over 18” is optional, and is not worked out from the date of birth. */
     private val licence = DemoDocument(
         type = "org.iso.18013.5.1.mDL",
-        name = LocalText("Driving licence", "Άδεια οδήγησης"),
+        details = setOf("age_over_18"),
+        name = LocalText("Driving licence that says “over 18”", "Άδεια οδήγησης που λέει «άνω των 18»"),
         howToAdd = LocalText(
-            "Choose it under $ISSUER and fill in the form with invented data. Give a date of birth more than " +
-                "18 years ago: the issuer works out from it whether you are over 18.",
-            "Επιλέξτε την κάτω από το $ISSUER και συμπληρώστε τη φόρμα με φανταστικά στοιχεία. Βάλτε " +
-                "ημερομηνία γέννησης πριν από περισσότερα από 18 χρόνια: από αυτήν υπολογίζει ο εκδότης αν " +
-                "είστε άνω των 18.",
+            "$ADD_FROM_ISSUER In the form, press “Add Optional Attributes”, add “Age Over 18” and switch it on: " +
+                "without it the licence does not serve this demo.",
+            "$ADD_FROM_ISSUER_GREEK Στη φόρμα πατήστε «Add Optional Attributes», προσθέστε το «Age Over 18» και " +
+                "ενεργοποιήστε το: χωρίς αυτό η άδεια δεν κάνει για αυτή την επίδειξη.",
         ),
     )
 
@@ -67,7 +75,7 @@ object EuTestDemos {
         profile = BuiltInProfiles.UPSTREAM_DEMO.id,
         documents = listOf(pid),
         steps = listOf(
-            ask(PID_PAGE_NAME, "“Family name”", "“Birthdate”"),
+            ask(PID_PAGE_NAME, "Family name", "Birthdate"),
             openInWallet(
                 notice = LocalText(
                     "The wallet says who asks and lists what they want, before anything is sent.",
@@ -76,10 +84,10 @@ object EuTestDemos {
             ),
             share(
                 notice = LocalText(
-                    "The website got the two details. The rest of the ID, such as the address and the photo, " +
-                        "stayed in the wallet. With a photocopy it would have everything.",
-                    "Ο ιστότοπος πήρε τα δύο στοιχεία. Τα υπόλοιπα της ταυτότητας, όπως η διεύθυνση και η " +
-                        "φωτογραφία, έμειναν στο πορτοφόλι. Με μια φωτοτυπία θα τα είχε όλα.",
+                    "The website got the two details. The rest of the ID, such as the given name and the " +
+                        "nationality, stayed in the wallet. With a photocopy it would have everything.",
+                    "Ο ιστότοπος πήρε τα δύο στοιχεία. Τα υπόλοιπα της ταυτότητας, όπως το όνομα και η " +
+                        "ιθαγένεια, έμειναν στο πορτοφόλι. Με μια φωτοτυπία θα τα είχε όλα.",
                 ),
             ),
             explain(
@@ -103,7 +111,7 @@ object EuTestDemos {
         profile = BuiltInProfiles.UPSTREAM_DEMO.id,
         documents = listOf(licence),
         steps = listOf(
-            ask(LICENCE_PAGE_NAME, "“Age over 18”"),
+            ask(LICENCE_PAGE_NAME, "Age over 18"),
             openInWallet(
                 notice = LocalText(
                     "The website asks one question with a yes or no answer. It does not ask for the date of birth.",
@@ -139,7 +147,7 @@ object EuTestDemos {
         profile = BuiltInProfiles.UPSTREAM_DEMO.id,
         documents = listOf(pid),
         steps = listOf(
-            ask(PID_PAGE_NAME, "“Family name”", "“Birthdate”", "“Nationality”"),
+            ask(PID_PAGE_NAME, "Family name", "Birthdate", "Nationality"),
             openInWallet(
                 notice = LocalText(
                     "Up to here the website has asked, but has received no data.",
@@ -147,10 +155,12 @@ object EuTestDemos {
                 ),
             ),
             DemoStep(
-                text = LocalText("Press “Cancel”.", "Πατήστε “Ακύρωση”."),
+                text = LocalText("Press “Cancel”.", "Πατήστε «Ακύρωση»."),
                 notice = LocalText(
-                    "The wallet does not tell the website that you refused: its page just keeps waiting.",
-                    "Το πορτοφόλι δεν λέει στον ιστότοπο ότι αρνηθήκατε: η σελίδα του απλώς περιμένει.",
+                    "The wallet does not tell the website that you refused. On a computer its page waits for two " +
+                        "minutes and then says that no answer came.",
+                    "Το πορτοφόλι δεν λέει στον ιστότοπο ότι αρνηθήκατε. Σε υπολογιστή, η σελίδα του περιμένει " +
+                        "δύο λεπτά και μετά λέει ότι δεν ήρθε απάντηση.",
                 ),
             ),
             explain(
@@ -172,15 +182,15 @@ object EuTestDemos {
         profile = BuiltInProfiles.UPSTREAM_DEMO.id,
         documents = listOf(pid),
         steps = listOf(
-            ask(PID_PAGE_NAME, "“Nationality”"),
+            ask(PID_PAGE_NAME, "Nationality"),
             openInWallet(),
             share(
                 notice = LocalText(
-                    "One detail, and a harmless one.",
-                    "Ένα στοιχείο, και μάλιστα ακίνδυνο.",
+                    "One detail, and it seems harmless.",
+                    "Ένα στοιχείο, και μοιάζει ακίνδυνο.",
                 ),
             ),
-            ask(PID_PAGE_NAME, "“Given name”"),
+            ask(PID_PAGE_NAME, "Given name"),
             openInWallet(),
             share(
                 notice = LocalText(
@@ -190,8 +200,8 @@ object EuTestDemos {
             ),
             DemoStep(
                 text = LocalText(
-                    "Open the list and choose the website.",
-                    "Ανοίξτε τη λίστα και επιλέξτε τον ιστότοπο.",
+                    "Come back here, open the list and choose the first name: whoever received data last.",
+                    "Επιστρέψτε εδώ, ανοίξτε τη λίστα και επιλέξτε το πρώτο όνομα: όποιος έλαβε στοιχεία τελευταίος.",
                 ),
                 notice = LocalText(
                     "The list adds up all that this website received, in your other demos too. It comes from the " +
@@ -210,30 +220,34 @@ object EuTestDemos {
     private fun ask(document: String, vararg attributes: String) = DemoStep(
         text = LocalText(
             "Open $VERIFIER on a computer, or here with the button. Choose “$document”, “Specific attributes” " +
-                "and “mso_mdoc”. Under “Select Attributes” tick only ${attributes.joinToString()}. " +
-                "Then press “Submit”.",
-            "Ανοίξτε το $VERIFIER σε υπολογιστή, ή εδώ με το κουμπί. Επιλέξτε “$document”, “Specific attributes” " +
-                "και “mso_mdoc”. Στο “Select Attributes” επιλέξτε μόνο ${attributes.joinToString()}. " +
-                "Μετά πατήστε “Submit”.",
+                "and “mso_mdoc”, then “Next”. Press “Select Attributes”, tick only " +
+                "${attributes.joinToString { "“$it”" }}, and press “Select”, “Next” and “Submit”.",
+            "Ανοίξτε το $VERIFIER σε υπολογιστή, ή εδώ με το κουμπί. Επιλέξτε «$document», «Specific attributes» " +
+                "και «mso_mdoc», μετά «Next». Πατήστε «Select Attributes», επιλέξτε μόνο " +
+                "${attributes.joinToString { "«$it»" }}, και πατήστε «Select», «Next» και «Submit».",
         ),
         action = DemoAction.OpenPage(VERIFIER),
     )
 
     private fun openInWallet(notice: LocalText? = null) = DemoStep(
         text = LocalText(
-            "On a computer: scan its QR code from the wallet's home screen, “Authenticate”, “Online”. " +
-                "On this phone: press “OPEN WITH YOUR WALLET”, and choose this wallet if Android asks.",
-            "Σε υπολογιστή: σαρώστε τον κωδικό QR από την αρχική οθόνη του πορτοφολιού, “Ταυτοποίηση”, " +
-                "“Διαδικτυακά”. Σε αυτό το τηλέφωνο: πατήστε “OPEN WITH YOUR WALLET” και επιλέξτε αυτό το " +
-                "πορτοφόλι, αν ρωτήσει το Android.",
+            "On a computer: scan its QR code from the wallet's home screen, “Authenticate”, “Online”. The page " +
+                "waits for two minutes; if it gives up, reload it. On this phone: press “OPEN WITH YOUR WALLET”, " +
+                "and choose this wallet if Android asks. Then tap the document to see what is asked.",
+            "Σε υπολογιστή: σαρώστε τον κωδικό QR από την αρχική οθόνη του πορτοφολιού, «Ταυτοποίηση», " +
+                "«Διαδικτυακά». Η σελίδα περιμένει δύο λεπτά· αν σταματήσει, φορτώστε την ξανά. Σε αυτό το " +
+                "τηλέφωνο: πατήστε «OPEN WITH YOUR WALLET» και επιλέξτε αυτό το πορτοφόλι, αν ρωτήσει το " +
+                "Android. Μετά πατήστε στο έγγραφο για να δείτε τι ζητείται.",
         ),
         notice = notice,
     )
 
     private fun share(notice: LocalText) = DemoStep(
         text = LocalText(
-            "Press “Share” and confirm. On the page, “View Content” shows what arrived.",
-            "Πατήστε “Κοινοποίηση” και επιβεβαιώστε. Στη σελίδα, το “View Content” δείχνει τι έφτασε.",
+            "Press “Share” and confirm, then “Close”, which on this phone opens the result page. On that page, " +
+                "“View Content” shows what arrived.",
+            "Πατήστε «Κοινοποίηση» και επιβεβαιώστε, μετά «Κλείσιμο», που σε αυτό το τηλέφωνο ανοίγει τη σελίδα " +
+                "με το αποτέλεσμα. Εκεί, το «View Content» δείχνει τι έφτασε.",
         ),
         notice = notice,
     )

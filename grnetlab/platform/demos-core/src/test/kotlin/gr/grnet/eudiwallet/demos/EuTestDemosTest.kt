@@ -44,40 +44,48 @@ class EuTestDemosTest {
         }
     }
 
-    /** The page is in English only, so both languages quote the same labels, in “ ”. */
+    /** The page is in English only, so both languages quote the same labels. */
     @Test
     fun `the steps on the verifier's page name the same choices in both languages`() {
-        val steps = demos.flatMap { it.steps }.filter { it.action is DemoAction.OpenPage }
-        assertEquals(demos.size + 1, steps.size)
+        demos.forEach { demo ->
+            assertTrue(demo.steps.any { it.action is DemoAction.OpenPage }, "${demo.id} opens no page")
+        }
 
-        steps.forEach { step ->
+        demos.flatMap { it.steps }.filter { it.action is DemoAction.OpenPage }.forEach { step ->
             assertEquals(quoted(step.text.english), quoted(step.text.greek))
             assertTrue(step.text.greek.contains(EuTestDemos.VERIFIER), step.text.greek)
         }
     }
 
+    /** The issuer's form does not ask for it, so the wallet must check that the licence has it. */
     @Test
-    fun `the proof of age asks a licence for one detail only`() {
+    fun `the proof of age needs a licence that has the one detail it asks for`() {
         val demo = EuTestDemos.PROVE_YOUR_AGE
 
-        assertEquals(listOf("org.iso.18013.5.1.mDL"), demo.documents.map { it.type })
+        assertEquals(
+            listOf("org.iso.18013.5.1.mDL" to setOf("age_over_18")),
+            demo.documents.map { it.type to it.details },
+        )
         assertEquals(
             listOf(
                 "Mobile Driving Licence (MDL)",
                 "Specific attributes",
                 "mso_mdoc",
+                "Next",
                 "Select Attributes",
                 "Age over 18",
+                "Select",
+                "Next",
                 "Submit",
             ),
             quoted(demo.steps.first().text.english),
         )
     }
 
-    private fun quoted(text: String): List<String> = QUOTED.findAll(text).map { it.groupValues[1] }.toList()
+    private fun quoted(text: String): List<String> = QUOTED.findAll(text).map { it.value.drop(1).dropLast(1) }.toList()
 
     private companion object {
         val GREEK_LETTERS = 'Ͱ'..'Ͽ'
-        val QUOTED = Regex("“([^”]+)”")
+        val QUOTED = Regex("“[^”]+”|«[^»]+»")
     }
 }

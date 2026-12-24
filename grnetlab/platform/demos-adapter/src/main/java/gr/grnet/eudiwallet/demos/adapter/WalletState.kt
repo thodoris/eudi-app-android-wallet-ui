@@ -17,8 +17,10 @@
 package gr.grnet.eudiwallet.demos.adapter
 
 import eu.europa.ec.corelogic.controller.WalletCoreDocumentsController
+import eu.europa.ec.corelogic.extension.identifierString
 import eu.europa.ec.corelogic.model.toDocumentIdentifier
 import eu.europa.ec.eudi.wallet.document.IssuedDocument
+import gr.grnet.eudiwallet.demos.WalletDocument
 import gr.grnet.eudiwallet.demos.WalletNow
 import gr.grnet.eudiwallet.profile.ActiveProfile
 
@@ -34,10 +36,14 @@ class WalletStateImpl(
 ) : WalletState {
     override suspend fun read() = WalletNow(
         profile = active.id,
-        documentTypes = documents.getAllIssuedDocuments()
+        documents = documents.getAllIssuedDocuments()
             .filter { it.canBeShown() }
-            .map { it.toDocumentIdentifier().formatType }
-            .toSet(),
+            .map { document ->
+                WalletDocument(
+                    type = document.toDocumentIdentifier().formatType,
+                    details = document.data.claims.map { it.identifierString }.toSet(),
+                )
+            },
     )
 
     /** It has a credential that is valid now and not used up, and it is neither revoked nor suspended. */
