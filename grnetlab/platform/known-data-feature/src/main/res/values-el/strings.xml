@@ -44,7 +44,7 @@
     <string name="grnetlab_explain_empty">Το ιστορικό δεν δείχνει κανένα αίτημα για στοιχεία σας.</string>
     <string name="grnetlab_explain_outcome_sent">Στις %1$s αυτή η υπηρεσία ζήτησε στοιχεία σας και της στείλατε όσα φαίνονται παρακάτω.</string>
     <string name="grnetlab_explain_outcome_possibly">Στις %1$s αυτή η υπηρεσία ζήτησε στοιχεία σας. Το πορτοφόλι ετοίμασε απάντηση, αλλά το ιστορικό δεν δείχνει ότι ολοκληρώθηκε. Η υπηρεσία μπορεί να έλαβε τα στοιχεία.</string>
-    <string name="grnetlab_explain_outcome_nothing">Στις %1$s αυτή η υπηρεσία ζήτησε στοιχεία σας. Το ιστορικό δεν δείχνει να στάλθηκε κάτι. Έτσι φαίνεται όταν αρνείστε, όταν το πορτοφόλι εμποδίζει την κοινοποίηση ή όταν η διαδικασία σταματά πριν ολοκληρωθεί.</string>
+    <string name="grnetlab_explain_outcome_nothing">Στις %1$s αυτή η υπηρεσία ζήτησε στοιχεία σας. Το ιστορικό δεν δείχνει να στάλθηκε κάτι. Έτσι φαίνεται όταν αρνείστε, όταν το πορτοφόλι δεν έχει τα στοιχεία ή εμποδίζει την κοινοποίηση, ή όταν η διαδικασία σταματά πριν ολοκληρωθεί.</string>
     <string name="grnetlab_explain_outcome_incomplete">Στις %1$s αυτή η υπηρεσία ζήτησε στοιχεία σας. Το πορτοφόλι έστειλε απάντηση, αλλά το ιστορικό δεν λέει τι περιείχε.</string>
     <string name="grnetlab_explain_who">Ποιος τα ζήτησε</string>
     <string name="grnetlab_explain_who_registered">Το πορτοφόλι επιβεβαίωσε την εγγραφή της υπηρεσίας.</string>
@@ -63,14 +63,14 @@
     <string name="grnetlab_explain_can">Τι μπορεί να κάνει τώρα</string>
     <string name="grnetlab_explain_can_text">Μπορεί να χρησιμοποιήσει όσα έλαβε και το πορτοφόλι δεν μπορεί να τα πάρει πίσω. Μπορείτε να ζητήσετε από την υπηρεσία να τα διαγράψει. Αν το ιστορικό έχει τρόπο επικοινωνίας μαζί της, μπορείτε να το κάνετε από τις λεπτομέρειες παρακάτω.</string>
     <string name="grnetlab_explain_can_text_if">Αν έλαβε τα στοιχεία, μπορεί να τα χρησιμοποιήσει και το πορτοφόλι δεν μπορεί να τα πάρει πίσω. Μπορείτε να ζητήσετε από την υπηρεσία να τα διαγράψει. Αν το ιστορικό έχει τρόπο επικοινωνίας μαζί της, μπορείτε να το κάνετε από τις λεπτομέρειες παρακάτω.</string>
-    <string name="grnetlab_explain_recognition_yes_if">Αν έλαβε τα στοιχεία, ναι: κάποια από αυτά ανήκουν μόνο σε εσάς.</string>
+    <string name="grnetlab_explain_recognition_yes_if">Αν έλαβε τα στοιχεία, ναι: αρκούν για να σας ξεχωρίσει από άλλους.</string>
     <string name="grnetlab_explain_recognition_possibly_if">Αν έλαβε τα στοιχεία, ίσως: ένα έγγραφο μπορεί να έχει τα ίδια τεχνικά χαρακτηριστικά κάθε φορά που το δείχνετε.</string>
     <string name="grnetlab_explain_cannot">Τι δεν μπορεί να κάνει</string>
     <string name="grnetlab_explain_cannot_text">Δεν μπορεί να δει μέσα στο πορτοφόλι σας. Για να πάρει στοιχεία από αυτό, πρέπει να τα ζητήσει ξανά και να το εγκρίνετε.</string>
     <string name="grnetlab_explain_details">Λεπτομέρειες</string>
     <string name="grnetlab_explain_details_text">Όλα όσα κατέγραψε το πορτοφόλι για αυτό το αίτημα</string>
     <string name="grnetlab_explain_others">Άλλα αιτήματα</string>
-    <string name="grnetlab_explain_others_text">Τα αιτήματα για στοιχεία σας στο ιστορικό, ακόμη και όταν δεν στάλθηκε τίποτα</string>
+    <string name="grnetlab_explain_others_text">Τα αιτήματα για στοιχεία σας στο ιστορικό, ακόμη και όταν δεν δείχνει να στάλθηκε κάτι</string>
     <string name="grnetlab_explain_note">Από το ιστορικό του ενεργού προφίλ, μόνο σε αυτό το τηλέφωνο. Το ιστορικό κρατά ποια στοιχεία στάλθηκαν, όχι το περιεχόμενό τους. Αν η υπηρεσία ζήτησε στοιχεία που το πορτοφόλι δεν είχε, το ιστορικό δεν τα δείχνει. Ένα αίτημα που το πορτοφόλι απέρριψε αμέσως μπορεί να μην υπάρχει καθόλου εδώ.</string>
     <string name="grnetlab_explain_requests">Αιτήματα για στοιχεία σας</string>
     <string name="grnetlab_explain_row_sent">%1$s: στάλθηκαν στοιχεία</string>

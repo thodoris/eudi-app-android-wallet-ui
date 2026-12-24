@@ -139,7 +139,7 @@ class ExplanationInteractorImplTest {
         )
     }
 
-    /** Refused, or stopped: the party has nothing, so nothing is said of what it can do with it. */
+    /** The history shows nothing sent, so nothing is said of what the party can do with it. */
     @Test
     fun `a request that sent nothing says so, with what was asked for`() = runTest {
         val explanation = explain(request(sent = emptySet(), isCompleted = false))

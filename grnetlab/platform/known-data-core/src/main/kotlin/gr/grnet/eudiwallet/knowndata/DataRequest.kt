@@ -29,7 +29,10 @@ enum class Outcome {
      */
     POSSIBLY_RECEIVED,
 
-    /** The history has no data sent: the user refused, the wallet blocked the request, or it stopped. */
+    /**
+     * The history has no data sent: the user refused, the wallet did not have the data or blocked
+     * the request, or it stopped.
+     */
     NOTHING_SENT,
 
     /** An answer left the wallet, and the history does not say what it held. */
