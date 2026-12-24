@@ -20,6 +20,8 @@ import android.app.Application
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.createGraph
+import gr.grnet.eudiwallet.demos.WalletScreen
+import gr.grnet.eudiwallet.demos.navigation.DemoScreens
 import gr.grnet.eudiwallet.knowndata.navigation.KnownDataScreens
 import gr.grnet.eudiwallet.setup.navigation.GRNETLAB_SETUP_GRAPH
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
@@ -68,7 +70,8 @@ class GrnetlabGraphsTest {
     fun everyToolsRouteLeadsToAScreen() {
         val tools = buildTools.sections.flatMap { it.tools }
         assertEquals(
-            listOf(KnownDataScreens.LatestExplanation, KnownDataScreens.Parties).map { it.screenRoute },
+            listOf(KnownDataScreens.LatestExplanation, KnownDataScreens.Parties, DemoScreens.All)
+                .map { it.screenRoute },
             tools.map { it.route },
         )
 
@@ -93,6 +96,19 @@ class GrnetlabGraphsTest {
 
         navController.navigate("GRNETLAB_EXPLANATION?requestId=one")
         assertEquals(KnownDataScreens.Explanation.screenRoute, navController.currentDestination?.route)
+    }
+
+    @Test
+    fun aDemoHasItsScreenAndEachScreenItLeadsToExists() {
+        navController.navigate("GRNETLAB_DEMO?demoId=say-no")
+        assertEquals(DemoScreens.One.screenRoute, navController.currentDestination?.route)
+
+        val routes = WalletScreen.entries.map { demoLinks.linkTo(it).route } + demoLinks.profilesRoute
+        routes.forEach { route ->
+            navController.navigate(route)
+
+            assertEquals(route, navController.currentDestination?.route)
+        }
     }
 
     @Test
