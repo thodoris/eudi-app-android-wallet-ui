@@ -103,5 +103,5 @@ private fun ClaimRefDomain.names(): List<String> {
 private val POSITION = Regex("""\d+|null""")
 private const val AGE_LIMITS = "age_equal_or_over"
 
-/** What wallet-core 1.0.0 records as the name of a party that gave none (`PresentationLogBuilder`). */
+/** What wallet-core 2.0.0 records as the name of a party that gave none (`PresentationLogBuilder`). */
 internal const val NO_NAME = "Unidentified Relying Party"
