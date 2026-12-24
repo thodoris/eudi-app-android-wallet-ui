@@ -178,6 +178,9 @@ A new, renamed, removed or reworded upstream text fails `IdentitySourcesTest`, w
 one: translate it in our flavour's Greek file and copy upstream's texts again, as
 `grnetlab/docs/greek.md`, "A new or changed upstream text", says (Patch id `greek-upstream`).
 
+In every port, `.github/README.md` gets the new release: the branch and the tag in "What works
+today", and the `git switch` in "Build it yourself" (Patch id `meta-devbox`). No check asks.
+
 ## Publish
 `publish` (by the copy, like every command from the move on) runs the proofs again, checks
 that origin's old release branch has not moved since the start, and prints the steps:
@@ -189,6 +192,19 @@ that origin's old release branch has not moved since the start, and prints the s
    with the ruleset's bypass, after `build-and-test` and `guard-pr` pass and a phone check
    (the APK of the `port/` branch's CI run). `guard-base` cannot pass on a port's pull request:
    it runs the base branch's guard, and the new release branch, at upstream's tag, has none.
+   **More than 100 commits** (`git rev-list --count <tag>..port/<version>`): GitHub's "Rebase
+   and merge" stops at 100 (its documentation, "Repository limits"), and the ruleset allows no
+   other kind. Once CI, the phone check and `guard.py` pass on the whole `port/<version>`,
+   merge it as two pull requests, both with the bypass:
+   - `port/<version>-1`, a branch at a commit near the middle. It need not build, and
+     `guard-pr` fails on it: its base file still names the old release.
+   - The merge gives its commits new ids, so `port/<version>-2` is the rest, moved onto them:
+     `git fetch origin`, `git switch -c port/<version>-2 port/<version>`, then
+     `git rebase --onto origin/grnetlab/<version> port/<version>-1`.
+   - The session's push hook asks for a reviewer's report for the tip of each half, as neither is
+     the commit reviewed in step 3: a short one, that its commits are those of `port/<version>`.
+   - After both merges and a `git fetch origin`,
+     `git diff port/<version> origin/grnetlab/<version>` shows nothing.
 5. **(maintainer)** Create the tag `grnetlab/<version>-r1`, switch the default branch, and set
    the branch rule of the environment `grnetlab-pr` (COMMITS.md).
 6. Run `check --late` (by the copy). It lists anything merged into the old release after the
