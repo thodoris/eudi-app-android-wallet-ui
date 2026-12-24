@@ -22,6 +22,8 @@ import gr.grnet.eudiwallet.profile.ProfileCatalog
 import gr.grnet.eudiwallet.profile.ProfileId
 import gr.grnet.eudiwallet.profile.ProfileStore
 import gr.grnet.eudiwallet.profile.ProfileSwitchRule
+import gr.grnet.eudiwallet.upstream.restart.CleanRestart
+import gr.grnet.eudiwallet.upstream.restart.RecordingRestarter
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -54,23 +56,18 @@ class ProfileSwitcherImplTest {
         active = active,
         store = ProfileStore(storage, catalog),
         rule = ProfileSwitchRule(catalog),
-        stopBackgroundWork = {
-            stopWork().also { events += "work stopped" }
-        },
         browserList = { browserList },
-        restarter = object : AppRestarter {
-            override fun restart() {
-                events += "restart"
-            }
-
-            override fun end() {
-                events += "end"
-            }
-        },
+        restart = CleanRestart(
+            stopBackgroundWork = {
+                stopWork().also { events += "work stopped" }
+            },
+            restarter = RecordingRestarter(events),
+            logController = mock(),
+            workWait = 5.seconds,
+        ),
         logController = mock(),
         scope = backgroundScope,
         dispatcher = StandardTestDispatcher(testScheduler),
-        workWait = 5.seconds,
         listWait = 2.seconds,
     )
 
