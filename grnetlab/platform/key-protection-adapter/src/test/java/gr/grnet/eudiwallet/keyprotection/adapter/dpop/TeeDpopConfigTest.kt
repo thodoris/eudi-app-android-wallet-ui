@@ -45,7 +45,7 @@ class TeeDpopConfigTest {
     private val offered = listOf(Algorithm.ES256, Algorithm.ESP256)
     private val ours = teeDpopConfig(TeeDpopSecureArea { error("not made in this test") }, challenge)
 
-    /** `DPopConfig.Default.make` is internal: on the JVM it is `make$wallet_core` (wallet-core 1.0.0). */
+    /** `DPopConfig.Default.make` is internal: on the JVM it is `make$wallet_core` (wallet-core 2.0.0). */
     private suspend fun walletCoreDefault(): DPopConfig.Custom {
         val make = DPopConfig.Default::class.java.getMethod(
             "make\$wallet_core",

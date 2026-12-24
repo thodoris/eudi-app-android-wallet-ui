@@ -72,10 +72,10 @@ class WalletFolder(private val context: Context) {
     )
 
     companion object {
-        /** wallet-core 1.0.0: EudiWallet.Builder.defaultStoragePath. */
+        /** wallet-core 2.0.0: EudiWallet.Builder.defaultStoragePath. */
         const val DOCUMENTS = "${EudiWalletConfig.DEFAULT_DOCUMENT_MANAGER_IDENTIFIER}.db"
 
-        /** wallet-core 1.0.0: EudiWallet.Builder.build, where the configuration names no storage. */
+        /** wallet-core 2.0.0: EudiWallet.Builder.build, where the configuration names no storage. */
         const val ISSUANCE = "issuance_metadata.db"
 
         /** A profile's id has lowercase words and hyphens only (ProfileCatalog), so never a dot. */
