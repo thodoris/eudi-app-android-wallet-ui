@@ -30,10 +30,11 @@ reset.
 | | What happens on a wallet already set up | Check first |
 | --- | --- | --- |
 | Wallet provider | The next document is issued with the new one. The wallet asks it at each issuance and stores nothing from it; documents stay. | Its certificate is on WE BUILD's list of wallet providers (below). It signs for the wallet's client id, `eudiw-abca` (upstream's; `BuildProfilesConfigTest` holds it), and for the wallet name on the list, "GRNET Wallet", which the test bed compares. |
-| Issuer | Documents from the old address stay and can be shown, but the wallet cannot renew them. One still waiting there never arrives. Offers from an issuer that the profile does not list are refused. | Its metadata is signed with an access certificate under one of the five access CAs, and its `credential_issuer` is our line letter by letter; otherwise its documents are missing from "Add document" without a message while the other issuer answers. Its authorization server takes wallet attestations: its metadata names `attest_jwt_client_auth` and, for the attestation and for its proof, the signing algorithms, with the wallet's among them (both issuers: ES256); otherwise issuing fails. |
+| Issuer | Documents from the old address stay and can be shown, but the wallet cannot renew them. One still waiting there never arrives. Offers from an issuer that the profile does not list are refused. | Its metadata is signed with an access certificate under one of the five access CAs, and its `credential_issuer` is our line letter by letter; otherwise its documents are missing from "Add document" without a message while the other issuer answers. Its authorization server takes wallet attestations: its metadata names `attest_jwt_client_auth` and, for the attestation and for its proof, the signing algorithms, with the wallet's among them (both issuers: ES256); otherwise issuing fails. That server's metadata also names a `pushed_authorization_request_endpoint`, or the profile states the exception ("Limits"). |
 
 **One issuer more**, after the same checks: its address in `WeBuildServers.kt`, one more entry in the
-profile's `issuers` (the order is the one the wallet shows), a rule for each of its types or a place among
+profile's `issuers` (the order is the one the wallet shows; `PushedRequestsChoice.IfSupported` only
+for a server without PAR, see "Limits"), a rule for each of its types or a place among
 those without (next section), and for the tests a file in `issuers/`, a line in `IssuerMetadata.kt` and its
 name in the two tests that use those.
 
@@ -143,6 +144,13 @@ in December 2026), not yet seen on a phone:
   they have no rule. That is right by WE BUILD's lists.
 
 In general:
+- Moldova's authorization server offers no pushed authorization requests (PAR): its metadata,
+  `https://wallet.staging.egov.md/.well-known/oauth-authorization-server/sandbox`, names no
+  `pushed_authorization_request_endpoint` (read 2026-12-25). The ARF asks for them (annex 2.02, ISSU_01:
+  OpenID4VCI as HAIP 1.0, section 4, profiles it), and upstream's `main` requires them (2026-12-25). For
+  this one issuer the profile says `PushedRequestsChoice.IfSupported`, so that "Add document" does not stop
+  there for this reason. Once that metadata names the endpoint, the wallet uses it by itself; then take the
+  exception out of `WeBuildProfiles.kt` and its test.
 - A participant whose own certificate is on a list without the CA that issued it is not trusted. Each list
   but the one for non-qualified attestations had one or two of those on 2026-12-16, among them one verifier.
 - A verifier whose access certificate leads to none of the five CAs is refused. A nearby reader (NFC,
