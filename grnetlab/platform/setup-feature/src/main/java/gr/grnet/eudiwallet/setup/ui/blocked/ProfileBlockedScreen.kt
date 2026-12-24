@@ -45,7 +45,7 @@ import eu.europa.ec.uilogic.component.wrap.WrapButton
 import eu.europa.ec.uilogic.component.wrap.WrapCard
 import eu.europa.ec.uilogic.extension.finish
 import gr.grnet.eudiwallet.setup.R
-import gr.grnet.eudiwallet.setup.ui.setup.ProfileRow
+import gr.grnet.eudiwallet.setup.ui.component.ChoiceRow
 
 /**
  * Shown instead of login, so a locked wallet stays here (our ConfigUILogic counts it as a login
@@ -117,7 +117,11 @@ private fun Content(
         )
         WrapCard(modifier = Modifier.fillMaxWidth()) {
             state.profiles.forEach { profile ->
-                ProfileRow(profile, onSelect = { onEventSend(Event.ProfileSelected(profile)) })
+                ChoiceRow(
+                    name = profile.name,
+                    isActive = profile.isActive,
+                    onSelect = { onEventSend(Event.ProfileSelected(profile)) },
+                )
             }
         }
     }

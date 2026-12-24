@@ -16,109 +16,33 @@
 
 package gr.grnet.eudiwallet.setup.interactor
 
-import androidx.annotation.StringRes
-import eu.europa.ec.businesslogic.controller.log.LogController
-import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.resourceslogic.provider.ResourceProvider
-import gr.grnet.eudiwallet.keyprotection.KeyProtectionRule
-import gr.grnet.eudiwallet.keyprotection.KeyStorage
-import gr.grnet.eudiwallet.keyprotection.adapter.check.StrongBoxCheck
 import gr.grnet.eudiwallet.profile.ActiveProfile
-import gr.grnet.eudiwallet.profile.Profile
 import gr.grnet.eudiwallet.setup.R
-import gr.grnet.eudiwallet.setup.ui.setup.model.AboutWalletUi
-import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
-import gr.grnet.eudiwallet.setup.ui.setup.model.SetupTool
+import gr.grnet.eudiwallet.setup.ui.language.model.ownName
+import gr.grnet.eudiwallet.setup.ui.profiles.model.shownName
+import gr.grnet.eudiwallet.setup.ui.setup.model.SetupMenuUi
 import gr.grnet.eudiwallet.setup.ui.setup.model.SetupTools
-import gr.grnet.eudiwallet.setup.ui.setup.model.toUi
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import gr.grnet.eudiwallet.upstream.language.AppLanguage
 
-sealed interface AboutWalletPartialState {
-    data class Success(val about: AboutWalletUi) : AboutWalletPartialState
-    data class Failure(val error: String) : AboutWalletPartialState
+/** What the menu "Wallet setup" shows. */
+interface SetupInteractor {
+    fun getMenu(): SetupMenuUi
 }
 
-/** What the setup screen shows, and the profile switch. */
-interface SetupInteractor : ProfileSwitchInteractor {
-    /** The profiles of this build, in their order, the active one marked. */
-    fun getProfiles(): List<ProfileUi>
-
-    /** The tools of this build, in their order. */
-    fun getTools(): List<SetupTool>
-
-    /** The card "About this wallet", read from the configuration the wallet uses. */
-    suspend fun getAboutWallet(): AboutWalletPartialState
-
-    /**
-     * "Check again": runs the StrongBox check again and returns the card once it has finished.
-     * Leaving the screen stops only the wait; the check itself finishes in its own scope.
-     */
-    suspend fun checkKeysAgain(): AboutWalletPartialState
-}
-
-/**
- * [profiles] and [tools]: those compiled into the app; [active]: the one this process runs with;
- * [walletCoreConfig]: our one binding (key protection around the profile around upstream's), so
- * the card shows what the wallet uses. Reads the check's record off the main thread. A card that
- * cannot be read goes to [logController] with its stack trace (upstream's LogController.e(Throwable)
- * keeps only the message).
- */
+/** [active]: the profile this process runs with; [tools]: those compiled into the app. */
 class SetupInteractorImpl(
     private val active: ActiveProfile,
-    private val profiles: List<Profile>,
+    private val appLanguage: AppLanguage,
     private val tools: SetupTools,
-    private val walletCoreConfig: WalletCoreConfig,
-    private val strongBoxCheck: StrongBoxCheck,
     private val resourceProvider: ResourceProvider,
-    private val logController: LogController,
-    switch: ProfileSwitchInteractor,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
-) : SetupInteractor, ProfileSwitchInteractor by switch {
-    override fun getProfiles(): List<ProfileUi> = profiles.toUi(active)
+) : SetupInteractor {
+    override fun getMenu() = SetupMenuUi(
+        profile = active.shownName,
+        language = if (appLanguage.translated().isEmpty()) null else languageName(),
+        sections = tools.sections,
+    )
 
-    override fun getTools(): List<SetupTool> = tools.all
-
-    override suspend fun getAboutWallet(): AboutWalletPartialState = withContext(dispatcher) {
-        runCatching { readAboutWallet() }.fold(
-            onSuccess = { AboutWalletPartialState.Success(it) },
-            onFailure = { error ->
-                if (error is CancellationException) throw error
-                logController.e {
-                    "grnetlab: the card \"About this wallet\" could not be read: ${error.stackTraceToString()}"
-                }
-                AboutWalletPartialState.Failure(
-                    "${resourceProvider.genericErrorMessage()} (${error::class.simpleName}: ${error.message})",
-                )
-            },
-        )
-    }
-
-    override suspend fun checkKeysAgain(): AboutWalletPartialState {
-        strongBoxCheck.start(again = true).join()
-        return getAboutWallet()
-    }
-
-    private fun readAboutWallet(): AboutWalletUi {
-        val keys = strongBoxCheck.state
-        return AboutWalletUi(
-            activeProfile = profiles.find { it.id == active.id }?.name ?: active.id.value,
-            issuers = walletCoreConfig.issuersConfig.sortedBy { it.order }.map { it.issuerUrl },
-            walletProviderHost = walletCoreConfig.walletProviderHost,
-            newKeys = resourceProvider.getString(KeyProtectionRule.storage(keys).text),
-            canCheckKeysAgain = keys.strongBoxDeclared,
-        )
-    }
-
-    @get:StringRes
-    private val KeyStorage.text: Int
-        get() = when (this) {
-            KeyStorage.STRONGBOX -> R.string.grnetlab_setup_keys_strongbox
-            KeyStorage.STRONGBOX_CHECK_INCONCLUSIVE -> R.string.grnetlab_setup_keys_strongbox_inconclusive
-            KeyStorage.TEE_CHECK_FAILED -> R.string.grnetlab_setup_keys_tee_check_failed
-            KeyStorage.TEE_NOT_CHECKED_YET -> R.string.grnetlab_setup_keys_tee_not_checked_yet
-            KeyStorage.TEE_NO_STRONGBOX -> R.string.grnetlab_setup_keys_tee_no_strongbox
-        }
+    private fun languageName(): String =
+        appLanguage.chosen()?.ownName ?: resourceProvider.getString(R.string.grnetlab_setup_language_phone)
 }

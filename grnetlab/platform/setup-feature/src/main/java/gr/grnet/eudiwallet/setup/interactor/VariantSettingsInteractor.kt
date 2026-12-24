@@ -29,12 +29,14 @@ import eu.europa.ec.uilogic.component.ListItemTrailingContentDataUi
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.setup.R
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
+import gr.grnet.eudiwallet.setup.ui.profiles.model.shownName
 
 /**
  * Upstream's Settings with our entry (hook H5): the item "Wallet setup" just before "Reset
  * wallet" (at the end if upstream ever drops that item), opening our setup screen and naming the
  * open profile. "Reset wallet" says that it is for every profile (ADR-0012), which upstream's own
- * question does not. Everything else is upstream's [base].
+ * question does not. "Retrieve logs" is not here: our diagnostics screen has it (ADR-0014).
+ * Everything else is upstream's [base].
  */
 class VariantSettingsInteractor(
     val base: SettingsInteractor,
@@ -44,7 +46,9 @@ class VariantSettingsInteractor(
     override fun getVariantSetupRoute(): String = GrnetlabScreens.Setup.screenRoute
 
     override suspend fun getSettingsItemsUi(changelogUrl: String?): List<SettingsItemUi> {
-        val items = base.getSettingsItemsUi(changelogUrl).map { if (it.type.isReset) it.forEveryProfile() else it }
+        val items = base.getSettingsItemsUi(changelogUrl)
+            .filterNot { it.type == SettingsMenuItemType.RETRIEVE_LOGS }
+            .map { if (it.type.isReset) it.forEveryProfile() else it }
         val reset = items.indexOfFirst { it.type.isReset }
         return items.toMutableList().apply { add(if (reset >= 0) reset else size, setupItem()) }
     }
@@ -69,7 +73,7 @@ class VariantSettingsInteractor(
                 text = resourceProvider.getString(R.string.grnetlab_setup_title),
             ),
             supportingContentData = ListItemSupportingContentDataUi.Text(
-                text = (active as? ActiveProfile.Known)?.profile?.name ?: active.id.value,
+                text = active.shownName,
             ),
             leadingContentData = ListItemLeadingContentDataUi.Icon(iconData = AppIcons.Settings),
             trailingContentData = ListItemTrailingContentDataUi.Icon(iconData = AppIcons.KeyboardArrowRight),

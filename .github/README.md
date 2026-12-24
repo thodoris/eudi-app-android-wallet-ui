@@ -28,23 +28,31 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   ([ADR-0006](../grnetlab/docs/adr/0006-key-protection.md)). Upstream's `demo` and `dev` flavours
   are unchanged.
 - **Settings, "Wallet setup"** (our flavour only, just before "Reset wallet") names the open
-  profile and lists them all. Tap another one to switch: the app starts again with it (a few
-  seconds later if a document is being renewed) and you unlock it as usual. Nothing is deleted:
-  each profile keeps its own documents and history on the phone, and going back shows them again
-  ([ADR-0012](../grnetlab/docs/adr/0012-a-wallet-for-each-profile.md)). A profile is empty the
-  first time it is opened. The PIN and the settings are shared. "Reset wallet" deletes the
-  documents of every profile. A closed profile's documents are not renewed or checked until it is
-  opened. If the app is sent to the background during the switch, it closes and opens with the new
-  profile the next time it is shown. If a switch fails, the screen says so and closing it closes
-  the app. The screen also shows what the wallet uses: the active profile, the issuers, the wallet
-  provider and where new keys are made (StrongBox or the TEE, and why). On a phone that declares
-  StrongBox, "Check again" repeats the StrongBox check. A check that did not pass is also repeated
-  by itself at later starts of the app, once after an hour and once more after a day. A new result
-  applies to the issuers' DPoP keys from the next document issued and to the documents' keys from
-  the next start of the app; the result and its reason go to the app's log (Settings, "Retrieve
-  logs", in builds that keep a log). Logs exported from our flavour keep upstream's name, "EUDI
-  Wallet DEMO-...".
-- **"What they know about me"** (our flavour only; "Wallet setup", Tools) lists the organisations
+  profile and opens a menu: Profiles, Language, "What they know about me" and Diagnostics
+  ([ADR-0014](../grnetlab/docs/adr/0014-setup-menu-and-language.md)).
+- **Profiles** ("Wallet setup") lists them all. Tap another one to switch: the app starts again
+  with it (a few seconds later if a document is being renewed) and you unlock it as usual. Nothing
+  is deleted: each profile keeps its own documents and history on the phone, and going back shows
+  them again ([ADR-0012](../grnetlab/docs/adr/0012-a-wallet-for-each-profile.md)). A profile is
+  empty the first time it is opened. The PIN and the settings are shared. "Reset wallet" deletes
+  the documents of every profile. A closed profile's documents are not renewed or checked until it
+  is opened. If the app is sent to the background during the switch, it closes and opens with the
+  new profile the next time it is shown. If a switch fails, the screen says so and closing it
+  closes the app.
+- **Language** ("Wallet setup", Android 13 and later): English, Greek or the phone's language. It
+  is the setting Android itself shows for the app (Android Settings, Apps, the wallet, Language).
+  The app starts again in the new language, as after a switch of profile (a few seconds later if a
+  document is being renewed; from the background, the next time it is shown), and you unlock it.
+  Nothing is deleted.
+- **Diagnostics** ("Wallet setup") has "Retrieve logs", which upstream keeps in Settings, and shows
+  what the wallet uses: the active profile, the issuers, the wallet provider and where new keys are
+  made (StrongBox or the TEE, and why). On a phone that declares StrongBox, "Check again" repeats
+  the StrongBox check. A check that did not pass is also repeated by itself at later starts of the
+  app, once after an hour and once more after a day. A new result applies to the issuers' DPoP keys
+  from the next document issued and to the documents' keys from the next start of the app; the
+  result and its reason go to the app's log (in builds that keep one). Logs exported from our
+  flavour keep upstream's name, "EUDI Wallet DEMO-...".
+- **"What they know about me"** (our flavour only; "Wallet setup", My data) lists the organisations
   that received data from the open profile's wallet: which data, when last, why they asked, and
   whether they could recognise you again. Each sharing opens upstream's own details; the deletion
   request and the report there need the organisation's registration certificate, and so does why
@@ -52,12 +60,12 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   by default. A name that comes from a registration the wallet did not verify is marked. It is
   computed from upstream's history, so an entry you delete there no longer counts, and nothing new
   is stored ([ADR-0013](../grnetlab/docs/adr/0013-what-each-organisation-received.md)).
-- **Greek** (our flavour only): Android 13 and later offers English and Greek for the app (Android
-  Settings, Apps, the wallet, Language). Greek covers our screens ("Wallet setup", "What they know
-  about me", "This app cannot open this wallet") and upstream's. Text written in upstream's code
-  (not in its resources), an error's own message, the names and fields that issuers send with a
-  document, and the profiles' names stay English. On Android 10 to 12, Greek shows only when the
-  phone's language is Greek ([ADR-0009](../grnetlab/docs/adr/0009-our-identity.md),
+- **Greek** (our flavour only; to choose it, see Language above). Greek covers our screens ("Wallet
+  setup", "What they know about me", "This app cannot open this wallet") and upstream's. Text
+  written in upstream's code (not in its resources), an error's own message, the names and fields
+  that issuers send with a document, and the profiles' names stay English. On Android 10 to 12,
+  Greek shows only when the phone's language is Greek
+  ([ADR-0009](../grnetlab/docs/adr/0009-our-identity.md),
   [ADR-0011](../grnetlab/docs/adr/0011-greek-for-upstreams-screens.md); terms:
   [greek.md](../grnetlab/docs/greek.md)).
 - **The Trust Mark** on the first start and under "About EUDI Wallet" is upstream's demo content,

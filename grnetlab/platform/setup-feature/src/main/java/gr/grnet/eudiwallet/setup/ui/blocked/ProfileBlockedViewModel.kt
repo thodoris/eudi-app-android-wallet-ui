@@ -23,7 +23,7 @@ import eu.europa.ec.uilogic.mvi.ViewSideEffect
 import eu.europa.ec.uilogic.mvi.ViewState
 import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractor
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchPartialState
-import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
+import gr.grnet.eudiwallet.setup.ui.profiles.model.ProfileUi
 import kotlinx.coroutines.launch
 
 data class State(

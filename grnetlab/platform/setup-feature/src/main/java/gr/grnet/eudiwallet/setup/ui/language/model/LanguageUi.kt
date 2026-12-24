@@ -14,16 +14,17 @@
  * governing permissions and limitations under the Licence.
  */
 
-package gr.grnet.eudiwallet.setup.ui.setup.model
+package gr.grnet.eudiwallet.setup.ui.language.model
 
-/** The card "About this wallet": what the wallet of this build uses. */
-data class AboutWalletUi(
-    val activeProfile: String,
-    /** The issuers the wallet offers, in upstream's order. */
-    val issuers: List<String>,
-    val walletProviderHost: String,
-    /** Where new keys are made, and why. */
-    val newKeys: String,
-    /** "Check again" is offered only on a phone that declares StrongBox. */
-    val canCheckKeysAgain: Boolean,
+import java.util.Locale
+
+/** One choice on the language screen; without a [locale], the phone's language. */
+data class LanguageUi(
+    val locale: Locale?,
+    val name: String,
+    val isActive: Boolean,
 )
+
+/** The language's name in itself, as someone who reads only that language looks for it. */
+internal val Locale.ownName: String
+    get() = getDisplayName(this).replaceFirstChar { it.titlecase(this) }

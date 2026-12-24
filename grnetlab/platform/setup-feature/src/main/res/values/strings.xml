@@ -22,9 +22,19 @@
     <string name="grnetlab_settings_reset_note">Deletes the documents of every profile</string>
     <string name="grnetlab_setup_profiles">Profiles</string>
     <string name="grnetlab_setup_profiles_note">Tap a profile to switch to it: the app starts again and you unlock it. Each profile keeps its own documents and history; the PIN and the settings are shared. \"Reset wallet\" deletes the documents of every profile.</string>
-    <string name="grnetlab_setup_profile_active">Active</string>
+    <string name="grnetlab_setup_in_use">In use</string>
 
-    <string name="grnetlab_setup_tools">Tools</string>
+    <string name="grnetlab_setup_language">Language</string>
+    <string name="grnetlab_setup_language_phone">The phone\'s language</string>
+    <string name="grnetlab_setup_language_note">Tap a language to change to it: the app starts again and you unlock it. Nothing is deleted. Some texts stay in English, and so may what issuers wrote in your documents.</string>
+    <string name="grnetlab_setup_language_failed">The language was not changed.</string>
+
+    <string name="grnetlab_setup_my_data">My data</string>
+
+    <string name="grnetlab_setup_diagnostics">Diagnostics</string>
+    <string name="grnetlab_setup_diagnostics_text">What to look at when something goes wrong</string>
+    <string name="grnetlab_setup_log">Log</string>
+    <string name="grnetlab_setup_try_again">Try again</string>
 
     <string name="grnetlab_setup_about">About this wallet</string>
     <string name="grnetlab_setup_about_profile">Profile</string>

@@ -21,3 +21,4 @@ that keeps the decision (a budget set, a consequence seen in practice) is a date
 | [0011](0011-greek-for-upstreams-screens.md) | Greek for upstream's screens, from our flavour | accepted |
 | [0012](0012-a-wallet-for-each-profile.md) | Each profile keeps its own wallet on the phone, and a switch deletes nothing | accepted |
 | [0013](0013-what-each-organisation-received.md) | What each organisation received is computed from upstream's history; the setup screen lists this build's tools | accepted |
+| [0014](0014-setup-menu-and-language.md) | "Wallet setup" is a menu; the app's language changes there, with a restart | accepted |

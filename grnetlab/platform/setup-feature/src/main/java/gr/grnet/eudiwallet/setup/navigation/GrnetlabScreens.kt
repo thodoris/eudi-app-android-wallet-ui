@@ -23,7 +23,14 @@ import eu.europa.ec.uilogic.navigation.Screen
  * never meet one of upstream's (grnetlab/docs/ARCHITECTURE.md, "One wiring point").
  */
 sealed class GrnetlabScreens {
+    /** The menu "Wallet setup", which leads to the next three and to this build's tools. */
     data object Setup : Screen(name = "GRNETLAB_SETUP")
+
+    data object Profiles : Screen(name = "GRNETLAB_PROFILES")
+
+    data object Language : Screen(name = "GRNETLAB_LANGUAGE")
+
+    data object Diagnostics : Screen(name = "GRNETLAB_DIAGNOSTICS")
 
     /** Where the start gate stops a wallet set up with a profile this build does not have. */
     data object ProfileBlocked : Screen(name = "GRNETLAB_PROFILE_BLOCKED")
