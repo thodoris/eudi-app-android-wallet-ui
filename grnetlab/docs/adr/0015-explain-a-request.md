@@ -6,7 +6,7 @@
 ## Context
 - Upstream's details of a transaction list facts: a status, names of data, an identifier. They do not say what they
   mean for the user: what was not sent, or what the organisation can do now.
-- Read in wallet-core 1.0.0 (`PresentationLogBuilder`, `PresentationLogListener`):
+- Read in wallet-core 1.0.0, and again in 2.0.0 (`PresentationLogBuilder`, `PresentationLogListener`):
   - A request is recorded when it arrives, with the data the wallet had of it. So the history also has one that the
     user refused, and one that upstream blocks after that (an untrusted reader in person, a signature it cannot show,
     revoked documents), all without data sent and alike. One for which the wallet had nothing is there without data.
@@ -14,7 +14,9 @@
   - "Claims requested" are those the wallet had. The rest of the request is not recorded.
   - "Claims presented" are read from the answer itself, without the technical ones of an SD-JWT VC.
   - An entry is completed when the answer left the wallet. If recording the answer fails, it can be completed and have
-    no claims presented. The same would follow if upstream began to call wallet-core's `rejectRemotePresentation()`.
+    no claims presented.
+  - A refusal online is sent to the verifier (`declineRequest`, upstream's release after tag 44). Upstream ends the
+    session first, so the entry stays not completed, without claims presented, like any other refusal.
   - An entry with claims presented and not completed had an error, was stopped, or lost its last event.
   - The type recorded for a requested document is the first one the request names, not always the one sent.
 - ARF v3.0.0: the wallet shows data only after the user approves (annex 2, RPA_07), and the log keeps no values
