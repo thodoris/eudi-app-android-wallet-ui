@@ -58,7 +58,7 @@ class VariantSettingsInteractorTest {
         val interactor = VariantSettingsInteractor(
             upstream(
                 SettingsMenuItemType.REGISTRATION_CHECK,
-                SettingsMenuItemType.RETRIEVE_LOGS,
+                SettingsMenuItemType.CHANGELOG,
                 SettingsMenuItemType.RESET_WALLET,
             ),
             active,
@@ -68,7 +68,7 @@ class VariantSettingsInteractorTest {
         assertEquals(
             listOf(
                 SettingsMenuItemType.REGISTRATION_CHECK,
-                SettingsMenuItemType.RETRIEVE_LOGS,
+                SettingsMenuItemType.CHANGELOG,
                 SettingsMenuItemType.VARIANT_SETUP,
                 SettingsMenuItemType.RESET_WALLET,
             ),
@@ -77,11 +77,25 @@ class VariantSettingsInteractorTest {
     }
 
     @Test
-    fun `without Reset wallet our entry comes last`() = runTest {
-        val interactor = VariantSettingsInteractor(upstream(SettingsMenuItemType.RETRIEVE_LOGS), active, resources)
+    fun `the log is not here, as the diagnostics screen has it`() = runTest {
+        val interactor = VariantSettingsInteractor(
+            upstream(SettingsMenuItemType.RETRIEVE_LOGS, SettingsMenuItemType.RESET_WALLET),
+            active,
+            resources,
+        )
 
         assertEquals(
-            listOf(SettingsMenuItemType.RETRIEVE_LOGS, SettingsMenuItemType.VARIANT_SETUP),
+            listOf(SettingsMenuItemType.VARIANT_SETUP, SettingsMenuItemType.RESET_WALLET),
+            typesOf(interactor),
+        )
+    }
+
+    @Test
+    fun `without Reset wallet our entry comes last`() = runTest {
+        val interactor = VariantSettingsInteractor(upstream(SettingsMenuItemType.CHANGELOG), active, resources)
+
+        assertEquals(
+            listOf(SettingsMenuItemType.CHANGELOG, SettingsMenuItemType.VARIANT_SETUP),
             typesOf(interactor),
         )
     }
@@ -102,7 +116,7 @@ class VariantSettingsInteractorTest {
     @Test
     fun `our entry names the open profile, and Reset wallet says it is for every one`() = runTest {
         val interactor = VariantSettingsInteractor(
-            upstream(SettingsMenuItemType.RETRIEVE_LOGS, SettingsMenuItemType.RESET_WALLET),
+            upstream(SettingsMenuItemType.CHANGELOG, SettingsMenuItemType.RESET_WALLET),
             active,
             resources,
         )
@@ -113,7 +127,7 @@ class VariantSettingsInteractorTest {
 
         assertEquals(
             mapOf(
-                SettingsMenuItemType.RETRIEVE_LOGS to null,
+                SettingsMenuItemType.CHANGELOG to null,
                 SettingsMenuItemType.VARIANT_SETUP to "Upstream dev",
                 SettingsMenuItemType.RESET_WALLET to "every profile",
             ),
