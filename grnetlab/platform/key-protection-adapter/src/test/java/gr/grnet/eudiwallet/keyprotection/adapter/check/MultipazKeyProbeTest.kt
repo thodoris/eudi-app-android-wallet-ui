@@ -39,9 +39,10 @@ import org.mockito.kotlin.verifyBlocking
 import org.multipaz.crypto.Algorithm
 import org.multipaz.crypto.Crypto
 import org.multipaz.crypto.EcCurve
-import org.multipaz.crypto.EcPublicKey
 import org.multipaz.crypto.EcPublicKeyDoubleCoordinate
 import org.multipaz.crypto.EcSignature
+import org.multipaz.crypto.PublicKey
+import org.multipaz.crypto.Signature
 import org.multipaz.crypto.SignatureVerificationException
 import org.multipaz.securearea.AndroidKeystoreCreateKeySettings
 import org.multipaz.securearea.CreateKeySettings
@@ -54,7 +55,7 @@ class MultipazKeyProbeTest {
     private val keyInfo = object : KeyInfo("probe-key", Algorithm.ESP256, publicKey, KeyAttestation(publicKey, null)) {}
     private val signature = EcSignature(ByteArray(32), ByteArray(32))
     private val secureArea = mock<SecureArea>()
-    private val verified = mutableListOf<Pair<EcPublicKey, EcSignature>>()
+    private val verified = mutableListOf<Pair<PublicKey, Signature>>()
     private var verifyError: Throwable? = null
     private val probe = MultipazKeyProbe(secureArea) { key, _, signed ->
         verified += key to signed
