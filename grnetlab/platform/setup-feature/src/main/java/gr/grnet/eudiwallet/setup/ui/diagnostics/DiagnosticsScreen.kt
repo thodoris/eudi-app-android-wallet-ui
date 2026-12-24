@@ -73,6 +73,7 @@ fun DiagnosticsScreen(
                 WrapCard(modifier = Modifier.fillMaxWidth()) {
                     MenuRow(
                         title = stringResource(UpstreamR.string.settings_screen_option_retrieve_logs),
+                        detail = stringResource(R.string.grnetlab_setup_log_note),
                         onClick = { viewModel.setEvent(Event.ShareLog) },
                     )
                 }
