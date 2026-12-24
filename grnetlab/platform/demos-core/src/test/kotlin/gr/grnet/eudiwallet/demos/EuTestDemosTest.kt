@@ -57,6 +57,15 @@ class EuTestDemosTest {
         }
     }
 
+    /** On a phone the page's window for choosing the details did not show its button (seen 2026-12-24). */
+    @Test
+    fun `each step on the verifier's page says to open it on a computer`() {
+        demos.flatMap { it.steps }.filter { it.action is DemoAction.OpenPage }.forEach { step ->
+            assertTrue("on a computer" in step.text.english, step.text.english)
+            assertTrue("σε υπολογιστή" in step.text.greek, step.text.greek)
+        }
+    }
+
     /** The issuer's form does not ask for it, so the wallet must check that the licence has it. */
     @Test
     fun `the proof of age needs a licence that has the one detail it asks for`() {

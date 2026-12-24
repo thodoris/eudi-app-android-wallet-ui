@@ -32,11 +32,12 @@ object EuTestDemos {
     private const val ISSUER = "https://issuer.eudiw.dev"
 
     private const val ADD_FROM_ISSUER =
-        "In the list, choose the one under $ISSUER. On its pages choose “Country Selection”, then “FormEU”, with " +
-            "“Submit” after each, and fill in the form with invented data."
+        "In the list, choose the one under $ISSUER. On its pages choose “FormEU” (if “Country Selection” comes " +
+            "first, choose that), with “Submit” after each, and fill in the form with invented data."
     private const val ADD_FROM_ISSUER_GREEK =
-        "Στη λίστα επιλέξτε αυτήν κάτω από το $ISSUER. Στις σελίδες του επιλέξτε «Country Selection», μετά " +
-            "«FormEU», πατώντας «Submit» μετά από κάθε επιλογή, και συμπληρώστε τη φόρμα με φανταστικά στοιχεία."
+        "Στη λίστα επιλέξτε αυτήν κάτω από το $ISSUER. Στις σελίδες του επιλέξτε «FormEU» (αν προηγείται το " +
+            "«Country Selection», επιλέξτε πρώτα αυτό), πατώντας «Submit» μετά από κάθε επιλογή, και " +
+            "συμπληρώστε τη φόρμα με φανταστικά στοιχεία."
 
     private const val PID_PAGE_NAME = "Person Identification Data (PID)"
     private const val LICENCE_PAGE_NAME = "Mobile Driving Licence (MDL)"
@@ -220,10 +221,12 @@ object EuTestDemos {
     /** [document] and [attributes]: as the page names them. */
     private fun ask(document: String, vararg attributes: String) = DemoStep(
         text = LocalText(
-            "Open $VERIFIER on a computer, or here with the button. Choose “$document”, “Specific attributes” " +
+            "Open $VERIFIER on a computer. The button opens it here, but on a phone the page may not show all " +
+                "its buttons. Choose “$document”, “Specific attributes” " +
                 "and “mso_mdoc”, then “Next”. Press “Select Attributes”, tick only " +
                 "${attributes.joinToString { "“$it”" }}, and press “Select”, “Next” and “Submit”.",
-            "Ανοίξτε το $VERIFIER σε υπολογιστή, ή εδώ με το κουμπί. Επιλέξτε «$document», «Specific attributes» " +
+            "Ανοίξτε το $VERIFIER σε υπολογιστή. Το κουμπί το ανοίγει εδώ, αλλά σε τηλέφωνο η σελίδα ίσως δεν " +
+                "δείχνει όλα τα κουμπιά της. Επιλέξτε «$document», «Specific attributes» " +
                 "και «mso_mdoc», μετά «Next». Πατήστε «Select Attributes», επιλέξτε μόνο " +
                 "${attributes.joinToString { "«$it»" }}, και πατήστε «Select», «Next» και «Submit».",
         ),

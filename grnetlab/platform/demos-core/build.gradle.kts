@@ -14,7 +14,7 @@
  * governing permissions and limitations under the Licence.
  */
 
-// grnetlab: the demos of the menu "Wallet setup" as data (package gr.grnet.eudiwallet.demos): the
+// grnetlab: the demos of the wallet's menu as data (package gr.grnet.eudiwallet.demos): the
 // steps a presenter follows and what the audience should notice, in our two languages, and what the
 // wallet must have first (grnetlab/docs/adr/0016-*). :grnetlab-demos-adapter reads the wallet.
 plugins {
