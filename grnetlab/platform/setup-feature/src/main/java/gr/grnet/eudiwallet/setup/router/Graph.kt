@@ -22,27 +22,31 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import gr.grnet.eudiwallet.setup.navigation.GRNETLAB_SETUP_GRAPH
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
+import gr.grnet.eudiwallet.setup.ui.about.AboutScreen
+import gr.grnet.eudiwallet.setup.ui.advanced.AdvancedScreen
 import gr.grnet.eudiwallet.setup.ui.blocked.ProfileBlockedScreen
 import gr.grnet.eudiwallet.setup.ui.diagnostics.DiagnosticsScreen
 import gr.grnet.eudiwallet.setup.ui.language.LanguageScreen
 import gr.grnet.eudiwallet.setup.ui.profiles.ProfilesScreen
-import gr.grnet.eudiwallet.setup.ui.setup.SetupScreen
 import org.koin.androidx.compose.koinViewModel
 
 /** Our screens' navigation graph, as upstream's feature graphs are made (`featureStartupGraph`). */
 fun NavGraphBuilder.grnetlabSetupGraph(navController: NavController) {
     navigation(
-        startDestination = GrnetlabScreens.Setup.screenRoute,
+        startDestination = GrnetlabScreens.Profiles.screenRoute,
         route = GRNETLAB_SETUP_GRAPH,
     ) {
-        composable(route = GrnetlabScreens.Setup.screenRoute) {
-            SetupScreen(navController, koinViewModel())
-        }
         composable(route = GrnetlabScreens.Profiles.screenRoute) {
             ProfilesScreen(navController, koinViewModel())
         }
+        composable(route = GrnetlabScreens.About.screenRoute) {
+            AboutScreen(navController, koinViewModel())
+        }
         composable(route = GrnetlabScreens.Language.screenRoute) {
             LanguageScreen(navController, koinViewModel())
+        }
+        composable(route = GrnetlabScreens.Advanced.screenRoute) {
+            AdvancedScreen(navController, koinViewModel())
         }
         composable(route = GrnetlabScreens.Diagnostics.screenRoute) {
             DiagnosticsScreen(navController, koinViewModel())
