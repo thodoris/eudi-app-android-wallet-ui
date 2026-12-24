@@ -18,8 +18,8 @@ package gr.grnet.eudiwallet.setup.interactor
 
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.Profile
-import gr.grnet.eudiwallet.setup.ui.setup.model.ProfileUi
-import gr.grnet.eudiwallet.setup.ui.setup.model.toUi
+import gr.grnet.eudiwallet.setup.ui.profiles.model.ProfileUi
+import gr.grnet.eudiwallet.setup.ui.profiles.model.toUi
 
 /** What the blocking screen shows, and its way out: a switch, for which the wallet stays locked. */
 interface ProfileBlockedInteractor : ProfileSwitchInteractor {

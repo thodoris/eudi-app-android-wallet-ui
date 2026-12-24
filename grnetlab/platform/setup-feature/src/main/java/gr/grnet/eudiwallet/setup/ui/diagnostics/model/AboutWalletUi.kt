@@ -14,19 +14,16 @@
  * governing permissions and limitations under the Licence.
  */
 
-package gr.grnet.eudiwallet.setup.ui.setup.model
+package gr.grnet.eudiwallet.setup.ui.diagnostics.model
 
-import gr.grnet.eudiwallet.profile.ActiveProfile
-import gr.grnet.eudiwallet.profile.Profile
-
-/** One profile of this build, as the setup screen and the blocking screen list it. */
-data class ProfileUi(
-    val id: String,
-    val name: String,
-    val isActive: Boolean,
+/** The card "About this wallet": what the wallet of this build uses. */
+data class AboutWalletUi(
+    val activeProfile: String,
+    /** The issuers the wallet offers, in upstream's order. */
+    val issuers: List<String>,
+    val walletProviderHost: String,
+    /** Where new keys are made, and why. */
+    val newKeys: String,
+    /** "Check again" is offered only on a phone that declares StrongBox. */
+    val canCheckKeysAgain: Boolean,
 )
-
-/** The profiles in their order, the [active] one marked; under an unknown one, none is. */
-internal fun List<Profile>.toUi(active: ActiveProfile): List<ProfileUi> = map { profile ->
-    ProfileUi(id = profile.id.value, name = profile.name, isActive = profile.id == active.id)
-}

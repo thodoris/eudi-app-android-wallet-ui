@@ -26,7 +26,16 @@
     <string name="grnetlab_setup_profiles_note">Πατήστε ένα προφίλ για να αλλάξετε σε αυτό: η εφαρμογή ξεκινά ξανά και την ξεκλειδώνετε. Κάθε προφίλ κρατά τα δικά του έγγραφα και το δικό του ιστορικό. Το PIN και οι ρυθμίσεις είναι κοινά. Η «Επαναφορά πορτοφολιού» διαγράφει τα έγγραφα όλων των προφίλ.</string>
     <string name="grnetlab_setup_profile_active">Ενεργό</string>
 
-    <string name="grnetlab_setup_tools">Εργαλεία</string>
+    <string name="grnetlab_setup_language">Γλώσσα</string>
+    <string name="grnetlab_setup_language_phone">Η γλώσσα του τηλεφώνου</string>
+    <string name="grnetlab_setup_language_note">Πατήστε μια γλώσσα για να αλλάξετε σε αυτή: η εφαρμογή ξεκινά ξανά και την ξεκλειδώνετε. Δεν διαγράφεται τίποτα. Κάποια κείμενα μένουν στα αγγλικά, όπως ίσως και όσα έγραψαν οι εκδότες στα έγγραφά σας.</string>
+    <string name="grnetlab_setup_language_failed">Η γλώσσα δεν άλλαξε.</string>
+
+    <string name="grnetlab_setup_tools">Τα δεδομένα μου</string>
+
+    <string name="grnetlab_setup_diagnostics">Διαγνωστικά</string>
+    <string name="grnetlab_setup_diagnostics_text">Το αρχείο καταγραφής, ο έλεγχος κλειδιών και τι χρησιμοποιεί αυτό το πορτοφόλι</string>
+    <string name="grnetlab_setup_try_again">Νέα προσπάθεια</string>
 
     <string name="grnetlab_setup_about">Σχετικά με αυτό το πορτοφόλι</string>
     <string name="grnetlab_setup_about_profile">Προφίλ</string>

@@ -5,11 +5,12 @@ own architecture is described in its [README](../../README.md) and [wiki](../../
 covers only what this fork adds. Decisions are in [adr/](adr/); commit and PR rules in
 [COMMITS.md](COMMITS.md).
 
-**State (2026-12-23):** the flavour `grnetlab`, its icon and logos, Greek for our screens and
+**State (2026-12-24):** the flavour `grnetlab`, its icon and logos, Greek for our screens and
 upstream's (ADR-0011), our build rules, hooks H1 to H5, the wiring point, the first platform
 modules, key protection (ADR-0006), the setup screen with its Settings entry, the stop for a
 stored profile this build does not have (ADR-0007), a wallet for each profile and the switch
-between them (ADR-0012), "What they know about me" (ADR-0013), "Upstream dev" (ADR-0008), the
+between them (ADR-0012), "What they know about me" (ADR-0013), the app's language and diagnostics in the menu "Wallet
+setup" (ADR-0014), "Upstream dev" (ADR-0008), the
 trust modules and the choices of a profile that is a context of its own (ADR-0010), the first
 pilot's profile, "WE BUILD", which uses them, and the port routine exist; the default profile,
 "Upstream demo", changes nothing of upstream's configuration but the place of its files, and that
@@ -129,7 +130,7 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
   `ProfileConfigLogic` (the signing services), `CauseLoggingWalletCoreLogController` (Wallet
   Core's errors logged with their causes, ADR-0005), the profile switch (`ProfileSwitcherImpl`,
   `AndroidAppRestarter`, and `BrowserListRefill` for the documents Android offers to websites,
-  ADR-0012) and `upstreamAdapterModule`, which binds the active profile, the place of its wallet
+  ADR-0012), the app's own language (`AppLanguage`, ADR-0014) and `upstreamAdapterModule`, which binds the active profile, the place of its wallet
   and the switcher and replaces upstream's `WalletCoreConfig` (upstream's under the active
   profile, under key protection), `ConfigLogic`, `WalletCoreLogController`, and the binding
   through which WorkManager makes each of upstream's workers: upstream's own worker under a known
@@ -151,8 +152,10 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
 - `:grnetlab-setup-feature`: our platform screens. Built: the start gate
   (`StartGateSplashInteractor`, which replaces upstream's `SplashInteractor` binding: key
   protection's first-start wait, ADR-0006, and the stop for an unknown stored profile, ADR-0007);
-  the setup screen `GRNETLAB_SETUP` (the profiles, where tapping one switches to it, this build's
-  tools, and the card "About this wallet", with "Check again"); its Settings entry
+  the menu "Wallet setup", `GRNETLAB_SETUP`, with this build's tools, and its three screens (ADR-0014):
+  the profiles, where tapping one switches to it (`GRNETLAB_PROFILES`), the app's language
+  (`GRNETLAB_LANGUAGE`), and the log with the card "About this wallet" and "Check again"
+  (`GRNETLAB_DIAGNOSTICS`); its Settings entry
   (`VariantSettingsInteractor`, hook H5, which replaces upstream's `SettingsInteractor` binding);
   the blocking screen `GRNETLAB_PROFILE_BLOCKED`; and `VariantConfigUILogic`, which replaces
   upstream's `ConfigUILogic` binding so that a locked wallet stays on the blocking screen.

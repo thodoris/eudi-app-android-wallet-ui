@@ -33,8 +33,9 @@ import org.robolectric.annotation.Config
 
 /**
  * Hook H4: MainActivity adds each contribution's graphs to upstream's. Settings navigates to the
- * setup screen, that one to each tool, and the splash to the blocking screen; a route missing from the graph ours adds
- * crashes the app there, under an unknown profile at every start.
+ * setup menu, that one to its own screens and to each tool, and the splash to the blocking screen;
+ * a route missing from the graph ours adds crashes the app there, under an unknown profile at every
+ * start.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -50,10 +51,17 @@ class GrnetlabGraphsTest {
     }
 
     @Test
-    fun theSetupRouteLeadsToTheSetupScreen() {
-        navController.navigate(GrnetlabScreens.Setup.screenRoute)
+    fun theRoutesOfTheSetupScreensLeadToThem() {
+        listOf(
+            GrnetlabScreens.Setup,
+            GrnetlabScreens.Profiles,
+            GrnetlabScreens.Language,
+            GrnetlabScreens.Diagnostics,
+        ).forEach { screen ->
+            navController.navigate(screen.screenRoute)
 
-        assertEquals(GrnetlabScreens.Setup.screenRoute, navController.currentDestination?.route)
+            assertEquals(screen.screenRoute, navController.currentDestination?.route)
+        }
     }
 
     @Test
