@@ -366,7 +366,11 @@ ours = "the header logo our art replaces by name (ADR-0009)"
 
 [[watch]]
 path = "gradle/libs.versions.toml"
-ours = "wallet-core's version: our trust settings rely on the order in which wallet-core 1.0.0 looks for a trust source, and RecordedTrust (the trust adapter's tests) repeats how it decides; read both again (ADR-0010). WalletFolder repeats the names of its documents and issuance files (ADR-0012). known-data takes the name 'Unidentified Relying Party' from it (RequestHistory, ADR-0013)"
+ours = "wallet-core's version: our trust settings rely on the order in which wallet-core 2.0.0 looks for a trust source, and RecordedTrust (the trust adapter's tests) repeats how it decides; read both again (ADR-0010). WalletFolder repeats the names of its documents and issuance files (ADR-0012). known-data takes the name 'Unidentified Relying Party' from it (RequestHistory, ADR-0013)"
+
+[[watch]]
+path = "core-logic/src/main/java/eu/europa/ec/corelogic/controller/WalletCorePresentationController.kt"
+ours = "what a refusal sends and how it is recorded: the demo \"Say no\" and the explanation say it (ADR-0015, ADR-0016)"
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/controller/WalletCoreTransactionLogController.kt"
