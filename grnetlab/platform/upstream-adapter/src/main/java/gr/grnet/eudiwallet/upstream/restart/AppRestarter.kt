@@ -79,9 +79,8 @@ class AndroidAppRestarter(
             .getOrThrow()
     }
 
-    private fun log(write: LogController.() -> Unit) {
-        runCatching { logController.write() }
-    }
+    /** A log that fails stops nothing. */
+    private fun log(write: LogController.() -> Unit) = runCatching { logController.write() }.getOrDefault(Unit)
 }
 
 /** A visible activity of this process is in the foreground. */
