@@ -28,10 +28,12 @@ import eu.europa.ec.eudi.wallet.issue.openid4vci.OpenId4VciManager
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.AddressMoves
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
+import gr.grnet.eudiwallet.profile.Issuer
 import gr.grnet.eudiwallet.profile.IssuersChoice
 import gr.grnet.eudiwallet.profile.PidUseChoice
 import gr.grnet.eudiwallet.profile.Profile
 import gr.grnet.eudiwallet.profile.ProfileId
+import gr.grnet.eudiwallet.profile.PushedRequestsChoice
 import gr.grnet.eudiwallet.profile.TrustChoice
 import gr.grnet.eudiwallet.profile.WalletProviderHostChoice
 import gr.grnet.eudiwallet.profile.wallet.WalletFiles
@@ -124,7 +126,8 @@ class ProfileWalletCoreConfigTest {
 
     @Test
     fun `replaced issuers get upstream's settings, in the profile's order, with logos of their own`() {
-        val replaced = IssuersChoice.Replace(listOf("https://pilot.example/issuer", "https://other.example"))
+        val replaced =
+            IssuersChoice.Replace(listOf(Issuer("https://pilot.example/issuer"), Issuer("https://other.example")))
         val config = ProfileWalletCoreConfig(upstream(), active(issuers = replaced)) { throw it }
 
         assertEquals(
@@ -133,6 +136,28 @@ class ProfileWalletCoreConfigTest {
                 VciConfig(issuerUrl = "https://other.example", config = openId4VciConfig, order = 1),
             ),
             config.issuersConfig,
+        )
+    }
+
+    @Test
+    fun `pushed requests are only 'if supported' where the profile says so, also when upstream requires them`() {
+        val required = OpenId4VciManager.Config(
+            clientAuthenticationType = OpenId4VciManager.ClientAuthenticationType.None("client"),
+            authFlowRedirectionURI = "app://return",
+            parUsage = OpenId4VciManager.Config.ParUsage.REQUIRED,
+        )
+        val upstream = mock<WalletCoreConfig> {
+            on { issuersConfig } doReturn listOf(VciConfig("https://a", required, order = 0))
+        }
+        val replaced = IssuersChoice.Replace(
+            listOf(Issuer("https://pilot.example"), Issuer("https://other.example", PushedRequestsChoice.IfSupported)),
+        )
+
+        val issuers = ProfileWalletCoreConfig(upstream, active(issuers = replaced)) { throw it }.issuersConfig
+
+        assertEquals(
+            listOf(required, required.copy(parUsage = OpenId4VciManager.Config.ParUsage.IF_SUPPORTED)),
+            issuers.map { it.config },
         )
     }
 
