@@ -33,6 +33,7 @@ import org.robolectric.annotation.Config
 import java.util.Locale
 import eu.europa.ec.resourceslogic.R as UpstreamR
 import gr.grnet.eudiwallet.demos.R as DemosR
+import gr.grnet.eudiwallet.knowndata.R as KnownDataR
 import gr.grnet.eudiwallet.setup.R as SetupR
 
 /** The demos of this build beside the profiles and the screens they name. */
@@ -69,6 +70,7 @@ class BuildDemosTest {
             assertNames(screens, UpstreamR.string.home_screen_authenticate, steps)
             assertNames(screens, UpstreamR.string.home_screen_add_document_option_online, steps)
             assertNames(screens, UpstreamR.string.request_sticky_button_text, steps)
+            assertNames(screens, UpstreamR.string.document_success_sticky_button_text, steps)
             assertNames(screens, UpstreamR.string.request_cancel_button_text, refusal)
         }
     }
@@ -91,8 +93,21 @@ class BuildDemosTest {
         },
     )
 
-    private fun assertNames(screens: Context, label: Int, texts: List<String>) {
-        val quoted = "“${screens.getString(label)}”"
-        assertTrue("$quoted is in none of $texts", texts.any { quoted in it })
+    /** The explanation opens with that word. */
+    @Test
+    fun theProofOfAgeQuotesTheExplanationsAnswer() {
+        listOf("en", "el").forEach { language ->
+            val answer = screensIn(language).getString(KnownDataR.string.grnetlab_known_data_recognition_possibly)
+            val notices = EuTestDemos.PROVE_YOUR_AGE.steps.mapNotNull { it.notice?.inLanguage(language) }
+
+            assertQuoted(answer.substringBefore('.'), notices)
+        }
     }
+
+    private fun assertNames(screens: Context, label: Int, texts: List<String>) =
+        assertQuoted(screens.getString(label), texts)
+
+    /** In quotes, as each language writes them. */
+    private fun assertQuoted(label: String, texts: List<String>) =
+        assertTrue("$label is not quoted in $texts", texts.any { "“$label”" in it || "«$label»" in it })
 }

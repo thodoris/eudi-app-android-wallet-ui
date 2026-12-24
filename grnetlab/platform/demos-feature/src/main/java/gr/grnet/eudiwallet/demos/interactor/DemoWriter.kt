@@ -56,7 +56,7 @@ class DemoWriter(
     )
 
     private fun profilePreparation(demo: Demo, isOpen: Boolean): PreparationUi {
-        val name = profiles.profiles.find { it.id == demo.profile }?.name ?: demo.profile.value
+        val name = profiles.find(demo.profile.value)?.name ?: demo.profile.value
         val shownName = resourceProvider.getString(R.string.grnetlab_demos_profile, name)
         return if (isOpen) {
             ready(shownName)
