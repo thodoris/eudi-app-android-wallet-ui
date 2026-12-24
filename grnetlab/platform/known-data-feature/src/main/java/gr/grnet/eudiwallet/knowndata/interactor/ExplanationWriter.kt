@@ -22,6 +22,7 @@ import gr.grnet.eudiwallet.knowndata.DataRequest
 import gr.grnet.eudiwallet.knowndata.Identity
 import gr.grnet.eudiwallet.knowndata.Outcome
 import gr.grnet.eudiwallet.knowndata.R
+import gr.grnet.eudiwallet.knowndata.Recognition
 import gr.grnet.eudiwallet.knowndata.SharedClaim
 import gr.grnet.eudiwallet.knowndata.model.ExplanationSectionUi
 import gr.grnet.eudiwallet.knowndata.model.ExplanationUi
@@ -52,7 +53,7 @@ internal class ExplanationWriter(
             whatWasNotSent(),
             approval(),
             recognition(),
-            sharing?.let { section(R.string.grnetlab_explain_can, R.string.grnetlab_explain_can_text) },
+            whatItCanDo(),
             section(R.string.grnetlab_explain_cannot, R.string.grnetlab_explain_cannot_text),
         ),
     )
@@ -83,24 +84,37 @@ internal class ExplanationWriter(
     }
 
     /**
-     * By the names shown, as the PID names some data differently as mdoc and as SD-JWT VC: what was
-     * sent under one of them is not listed under the other. An answer the history does not know is
-     * not judged.
+     * What was asked for and not sent. By the names shown, as the PID names some data differently
+     * as mdoc and as SD-JWT VC: what was sent under one of them is not listed under the other. An
+     * answer the history does not know is not judged.
      */
     private fun DataRequest.whatWasNotSent(): ExplanationSectionUi? {
         val sentNames = sent.map { texts.names.claim(it.path) }
         val items = notSent.filterNot { texts.names.claim(it.path) in sentNames }.toSet().byDocument()
-        val text = when (outcome) {
+        return when (outcome) {
             Outcome.NOT_RECORDED -> null
-            Outcome.NOTHING_SENT if items.isEmpty() -> R.string.grnetlab_explain_not_sent_none
-            Outcome.NOTHING_SENT -> R.string.grnetlab_explain_not_sent_any
-            else -> R.string.grnetlab_explain_not_sent_rest.takeIf { items.isNotEmpty() }
+            Outcome.NOTHING_SENT if items.isEmpty() ->
+                section(R.string.grnetlab_explain_asked, R.string.grnetlab_explain_asked_unknown)
+            Outcome.NOTHING_SENT ->
+                section(R.string.grnetlab_explain_asked, R.string.grnetlab_explain_asked_text, items)
+            Outcome.SENT, Outcome.POSSIBLY_RECEIVED -> if (items.isEmpty()) {
+                null
+            } else {
+                section(R.string.grnetlab_explain_not_sent, R.string.grnetlab_explain_not_sent_rest, items)
+            }
         }
-        return text?.let { section(R.string.grnetlab_explain_not_sent, text = it, items = items) }
     }
 
+    /** Never that the user approved: it can belong to a document that was not the one chosen. */
     private fun DataRequest.approval(): ExplanationSectionUi? = if (asksApproval) {
-        section(R.string.grnetlab_explain_approval, R.string.grnetlab_explain_approval_text)
+        section(
+            title = R.string.grnetlab_explain_approval,
+            text = if (outcome == Outcome.NOTHING_SENT) {
+                R.string.grnetlab_explain_approval_text
+            } else {
+                R.string.grnetlab_explain_approval_text_sent
+            },
+        )
     } else {
         null
     }
@@ -108,8 +122,18 @@ internal class ExplanationWriter(
     private fun DataRequest.recognition(): ExplanationSectionUi? = sharing?.let {
         ExplanationSectionUi(
             title = string(R.string.grnetlab_known_data_recognition),
-            text = texts.recognition(it.recognition),
+            text = when {
+                outcome == Outcome.SENT -> texts.recognition(it.recognition)
+                it.recognition == Recognition.YES -> string(R.string.grnetlab_explain_recognition_yes_if)
+                else -> string(R.string.grnetlab_explain_recognition_possibly_if)
+            },
         )
+    }
+
+    private fun DataRequest.whatItCanDo(): ExplanationSectionUi? = when (outcome) {
+        Outcome.SENT -> section(R.string.grnetlab_explain_can, R.string.grnetlab_explain_can_text)
+        Outcome.POSSIBLY_RECEIVED -> section(R.string.grnetlab_explain_can, R.string.grnetlab_explain_can_text_if)
+        Outcome.NOTHING_SENT, Outcome.NOT_RECORDED -> null
     }
 
     /** One line for each document, with its data: "Driving licence: Family name, Photo". */

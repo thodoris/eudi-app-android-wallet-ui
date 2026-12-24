@@ -7,23 +7,29 @@
 - Upstream's details of a transaction list facts: a status, names of data, an identifier. They do not say what they
   mean for the user: what was not sent, or what the organisation can do now.
 - Read in wallet-core 1.0.0 (`PresentationLogBuilder`, `PresentationLogListener`):
-  - A request is recorded when it arrives, so a refused one is in the history, without data sent.
-  - "Claims requested" are those the wallet had and offered. The rest of the request is not recorded.
+  - A request is recorded when it arrives, with the data the wallet had of it. So the history also has one that the
+    user refused, and one that upstream blocks after that (an untrusted reader in person, a signature it cannot show,
+    revoked documents), all without data sent and alike.
+  - A request that wallet-core refuses at once, as from an untrusted party online, is not recorded.
+  - "Claims requested" are those the wallet had. The rest of the request is not recorded.
   - "Claims presented" are read from the answer itself, without the technical ones of an SD-JWT VC.
   - An entry is completed when the answer left the wallet. If recording the answer fails, it can be completed and have
-    no claims presented.
+    no claims presented. The same would follow if upstream began to call wallet-core's `rejectRemotePresentation()`.
+  - An entry with claims presented and not completed had an error, was stopped, or lost its last event.
   - The type recorded for a requested document is the first one the request names, not always the one sent.
 - ARF v3.0.0: the wallet shows data only after the user approves (annex 2, RPA_07), and the log keeps no values
   (DASH_03a).
 
 ## Decision
 - **After the event, from the history** (`RequestHistory`), like ADR-0013: computed at each reading, nothing stored.
-- **"Explain what just happened"** opens on the newest request; its list has all of them, refused ones too.
-- **No text says more than the history proves.** `Outcome` has four values: sent, possibly received (data and an error),
-  nothing sent, and not recorded. "Not sent" is only what the wallet offered; a note says that the history does not
-  have the rest. Data counts as sent if any document sent it, a part of it or the whole it belongs to.
+- **"Explain what just happened"** opens on the newest request in the history; a list has the others, refused ones too.
+- **No text says more than the history proves.** `Outcome` has four values: sent, possibly received (data, and not
+  completed), nothing sent, and not recorded. The texts name the history as their source where it can be incomplete.
+  They do not say which reason stopped a request, only the possible ones, nor that the user approved a signature. A
+  note says what the history does not have. Data counts as sent if any document sent it, a part of it or the whole it
+  belongs to.
 - **Who asked** has the three levels of ADR-0013, and "Could it recognise you again?" its rule, for this request alone.
-- **Presentations only.** Issuing, deleting and signing are in upstream's details.
+- **Presentations only.** Issuing, deleting and signing with a service are in upstream's details.
 - **For a screen reader:** whole sentences, and the section titles are headings.
 - The modules `known-data-*` have both sets of screens: one adapter reads the history as requests, and a sharing is a
   request that sent data.

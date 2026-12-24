@@ -23,10 +23,13 @@ enum class Outcome {
     /** The answer left the wallet, with the data in [DataRequest.sent]. */
     SENT,
 
-    /** There was an answer with data, and then an error: the party may have received it. */
+    /**
+     * There was an answer with data, and the history does not show that it was completed: an error,
+     * or it stopped. The party may have received it.
+     */
     POSSIBLY_RECEIVED,
 
-    /** The history has no data sent, for example because the user refused. */
+    /** The history has no data sent: the user refused, the wallet blocked the request, or it stopped. */
     NOTHING_SENT,
 
     /** An answer left the wallet, and the history does not say what it held. */
@@ -40,13 +43,16 @@ data class DataRequest(
     val party: Party,
     /** Why the party asked, as its registration says. */
     val purpose: String?,
-    /** The data asked for that the wallet had. The history does not have the rest of the request. */
+    /**
+     * The data asked for that the wallet had, also when it would not send it. The history does not
+     * have the rest of the request.
+     */
     val offered: Set<SharedClaim>,
-    /** All the data in the wallet's answer. */
+    /** The data in the wallet's answer, as far as the history shows. */
     val sent: Set<SharedClaim>,
-    /** Whether the answer left the wallet without an error. */
+    /** Whether the history shows that the answer left the wallet. */
     val isCompleted: Boolean,
-    /** Whether it also asked the user to approve something, such as a signature. */
+    /** Whether the request also held something to approve, such as a signature. */
     val asksApproval: Boolean,
 ) {
     val outcome: Outcome = when {

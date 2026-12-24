@@ -14,7 +14,8 @@
  * governing permissions and limitations under the Licence.
  */
 
-// grnetlab: which data each organisation received from this wallet, computed from its history
+// grnetlab: the requests for data this wallet received, what became of each
+// (grnetlab/docs/adr/0015-*), and which data each organisation has by now, computed from its history
 // (grnetlab/docs/adr/0013-*). :grnetlab-known-data-adapter reads the history.
 plugins {
     id("project.jvm.library")

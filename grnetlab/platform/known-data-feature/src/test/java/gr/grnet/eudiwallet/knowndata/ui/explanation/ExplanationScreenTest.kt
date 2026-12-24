@@ -66,6 +66,7 @@ class ExplanationScreenTest {
     fun `the screen shows who asked, what happened, and each section under a heading`() {
         showScreen()
 
+        composeRule.onNodeWithText(context.getString(R.string.grnetlab_explain_title)).assertExists()
         listOf("Shop", "It asked and you sent", "My ID: Given name", "And no more", "Nobody knows")
             .forEach { composeRule.onNodeWithText(it).assertExists() }
         composeRule.onNodeWithText("Sent").assert(isHeading())
@@ -96,6 +97,7 @@ class ExplanationScreenTest {
         composeRule.onNodeWithText("Shop").assertExists()
 
         composeRule.onNodeWithText(context.getString(R.string.grnetlab_explain_others)).assertDoesNotExist()
+        composeRule.onNodeWithText(context.getString(R.string.grnetlab_explain_title)).assertDoesNotExist()
     }
 
     @Test

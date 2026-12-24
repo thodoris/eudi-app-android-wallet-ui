@@ -91,6 +91,9 @@ class ExplanationInteractorImplTest {
 
     private fun ExplanationUi.section(title: Int): ExplanationSectionUi? = sections.find { it.title == text(title) }
 
+    private fun ExplanationUi.itemsByTitle(): Map<String, List<String>> =
+        sections.filter { it.items.isNotEmpty() }.associate { it.title to it.items }
+
     @Test
     fun `without an id the newest request is explained`() = runTest {
         val interactor = interactor(request(day = 10), request(day = 12), request(day = 11))
@@ -109,7 +112,7 @@ class ExplanationInteractorImplTest {
         val explanation = explain(request())
 
         assertEquals("Shop", explanation.name)
-        assertTrue(explanation.outcome, explanation.outcome.endsWith("asked for your data, and you sent it."))
+        assertTrue(explanation.outcome, explanation.outcome.endsWith("and you sent what is listed below."))
         assertTrue(explanation.outcome, explanation.outcome.contains("12 Dec 2026"))
         assertEquals(
             listOf(
@@ -138,45 +141,57 @@ class ExplanationInteractorImplTest {
 
     /** Refused, or stopped: the party has nothing, so nothing is said of what it can do with it. */
     @Test
-    fun `a request that sent nothing says so, with what it could have received`() = runTest {
+    fun `a request that sent nothing says so, with what was asked for`() = runTest {
         val explanation = explain(request(sent = emptySet(), isCompleted = false))
 
-        assertTrue(explanation.outcome, explanation.outcome.endsWith("The history shows nothing sent."))
+        assertTrue(explanation.outcome, explanation.outcome.contains("The history shows nothing sent."))
         assertEquals(
             listOf(
                 R.string.grnetlab_explain_who,
-                R.string.grnetlab_explain_not_sent,
+                R.string.grnetlab_explain_asked,
                 R.string.grnetlab_explain_cannot,
             ).map(::text),
             explanation.sections.map { it.title },
         )
-        val notSent = explanation.section(R.string.grnetlab_explain_not_sent)
-        assertEquals(listOf("Digital ID (PID): Given name, Sex"), notSent?.items)
-        assertEquals(text(R.string.grnetlab_explain_not_sent_any), notSent?.text)
+        val asked = explanation.section(R.string.grnetlab_explain_asked)
+        assertEquals(listOf("Digital ID (PID): Given name, Sex"), asked?.items)
+        assertEquals(text(R.string.grnetlab_explain_asked_text), asked?.text)
     }
 
     @Test
-    fun `a request the wallet had nothing for says so`() = runTest {
+    fun `a request without any data in the history says so`() = runTest {
         val explanation = explain(request(offered = emptySet(), sent = emptySet(), isCompleted = false))
 
         assertEquals(
             ExplanationSectionUi(
-                title = text(R.string.grnetlab_explain_not_sent),
-                text = text(R.string.grnetlab_explain_not_sent_none),
+                title = text(R.string.grnetlab_explain_asked),
+                text = text(R.string.grnetlab_explain_asked_unknown),
             ),
-            explanation.section(R.string.grnetlab_explain_not_sent),
+            explanation.section(R.string.grnetlab_explain_asked),
         )
     }
 
     @Test
-    fun `after an error the party may have received the data`() = runTest {
+    fun `after an answer that was not completed, nothing is said as certain`() = runTest {
         val explanation = explain(request(isCompleted = false))
+        val withPhoto = explain(request(sent = pid("portrait"), isCompleted = false))
 
         assertTrue(explanation.outcome, explanation.outcome.endsWith("may have received the data."))
         assertNull(explanation.section(R.string.grnetlab_explain_sent))
         assertEquals(
             listOf("Digital ID (PID): Given name"),
             explanation.section(R.string.grnetlab_explain_possibly_received)?.items,
+        )
+        assertEquals(
+            listOf(
+                text(R.string.grnetlab_explain_recognition_possibly_if),
+                text(R.string.grnetlab_explain_recognition_yes_if),
+            ),
+            listOf(explanation, withPhoto).map { it.section(R.string.grnetlab_known_data_recognition)?.text },
+        )
+        assertEquals(
+            text(R.string.grnetlab_explain_can_text_if),
+            explanation.section(R.string.grnetlab_explain_can)?.text,
         )
     }
 
@@ -221,14 +236,33 @@ class ExplanationInteractorImplTest {
     }
 
     @Test
-    fun `a purpose and a request for approval have their own sections`() = runTest {
+    fun `a purpose and something to approve have their own sections`() = runTest {
         val explanation = explain(request().copy(purpose = "Age check", asksApproval = true))
+        val refused = explain(request(sent = emptySet(), isCompleted = false).copy(asksApproval = true))
 
         assertEquals(listOf("Age check"), explanation.section(R.string.grnetlab_known_data_purposes)?.items)
         assertEquals(
-            text(R.string.grnetlab_explain_approval_text),
-            explanation.section(R.string.grnetlab_explain_approval)?.text,
+            listOf(R.string.grnetlab_explain_approval_text_sent, R.string.grnetlab_explain_approval_text).map(::text),
+            listOf(explanation, refused).map { it.section(R.string.grnetlab_explain_approval)?.text },
         )
+    }
+
+    @Test
+    @Config(qualifiers = "el")
+    fun `in Greek a sharing and a refusal are explained in Greek`() = runTest {
+        val sent = explain(request())
+        val refused = explain(request(sent = emptySet(), isCompleted = false))
+
+        assertTrue(sent.outcome, sent.outcome.endsWith("και της στείλατε όσα φαίνονται παρακάτω."))
+        assertEquals(
+            mapOf(
+                "Τι στάλθηκε" to listOf("Ψηφιακή ταυτότητα (PID): Όνομα"),
+                "Τι δεν στάλθηκε" to listOf("Ψηφιακή ταυτότητα (PID): Φύλο"),
+            ),
+            sent.itemsByTitle(),
+        )
+        assertTrue(refused.outcome, refused.outcome.contains("Το ιστορικό δεν δείχνει να στάλθηκε κάτι."))
+        assertEquals(mapOf("Τι ζήτησε" to listOf("Ψηφιακή ταυτότητα (PID): Όνομα, Φύλο")), refused.itemsByTitle())
     }
 
     @Test
@@ -245,7 +279,7 @@ class ExplanationInteractorImplTest {
             rows.requests.map { it.name to it.warning },
         )
         assertEquals(
-            listOf("answered", "nothing sent", "data may have been sent", "data sent"),
+            listOf("answered", "the history shows nothing sent", "data may have been sent", "data sent"),
             rows.requests.map { it.summary.substringAfterLast(": ") },
         )
         assertEquals(
