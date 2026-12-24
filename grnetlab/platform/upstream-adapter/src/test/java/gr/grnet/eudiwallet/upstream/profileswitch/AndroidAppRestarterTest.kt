@@ -14,7 +14,7 @@
  * governing permissions and limitations under the Licence.
  */
 
-package gr.grnet.eudiwallet.upstream.restart
+package gr.grnet.eudiwallet.upstream.profileswitch
 
 import android.app.Application
 import android.content.ActivityNotFoundException
@@ -23,6 +23,7 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.content.IntentFilter
 import eu.europa.ec.businesslogic.controller.log.LogController
+import gr.grnet.eudiwallet.upstream.restart.AndroidAppRestarter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
