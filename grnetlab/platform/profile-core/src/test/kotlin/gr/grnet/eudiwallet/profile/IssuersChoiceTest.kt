@@ -31,7 +31,7 @@ class IssuersChoiceTest {
             "https://slash.example/issuer/",
         )
 
-        assertEquals(issuers, IssuersChoice.Replace(issuers).issuers)
+        assertEquals(issuers, IssuersChoice.Replace(issuers.map(::Issuer)).issuers.map { it.identifier })
     }
 
     @Test
@@ -47,9 +47,7 @@ class IssuersChoiceTest {
             "",
         )
         malformed.forEach { address ->
-            val error = assertFailsWith<IllegalArgumentException>(address) {
-                IssuersChoice.Replace(listOf("https://good.example", address))
-            }
+            val error = assertFailsWith<IllegalArgumentException>(address) { Issuer(address) }
             assertTrue("[$address]" in error.message.orEmpty(), error.message)
         }
     }
@@ -58,7 +56,22 @@ class IssuersChoiceTest {
     fun `no issuers, or one named twice, is refused`() {
         assertFailsWith<IllegalArgumentException> { IssuersChoice.Replace(emptyList()) }
         assertFailsWith<IllegalArgumentException> {
-            IssuersChoice.Replace(listOf("https://a.example", "https://b.example", "https://a.example"))
+            IssuersChoice.Replace(listOf("https://a.example", "https://b.example", "https://a.example").map(::Issuer))
         }
+    }
+
+    @Test
+    fun `an issuer named twice is refused also when only one of the two states something itself`() {
+        val error = assertFailsWith<IllegalArgumentException> {
+            IssuersChoice.Replace(
+                listOf(Issuer("https://a.example"), Issuer("https://a.example", PushedRequestsChoice.IfSupported)),
+            )
+        }
+        assertTrue("https://a.example" in error.message.orEmpty(), error.message)
+    }
+
+    @Test
+    fun `an issuer that states nothing sends its requests as upstream does`() {
+        assertEquals(PushedRequestsChoice.Inherit, Issuer("https://a.example").pushedRequests)
     }
 }
