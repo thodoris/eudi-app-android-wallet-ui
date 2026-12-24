@@ -18,7 +18,14 @@
 <!-- Our screens' texts. Every name starts with grnetlab_: the app merges all modules' resources
      into one table, so a name of upstream's would replace its text. -->
 <resources>
-    <string name="grnetlab_setup_title">Wallet setup</string>
+    <string name="grnetlab_menu_profile">Profile</string>
+
+    <string name="grnetlab_about_trust_mark">Trust mark and certification</string>
+    <string name="grnetlab_about_trust_mark_note">What the EU says about certified wallets</string>
+    <string name="grnetlab_about_changelog_note">The releases of the EU\'s app, on GitHub</string>
+    <string name="grnetlab_about_page_not_opened">No app on this phone could open %1$s.</string>
+
+    <string name="grnetlab_settings_biometrics_note">Fingerprint or face instead of the PIN</string>
     <string name="grnetlab_settings_reset_note">Deletes the documents of every profile</string>
     <string name="grnetlab_setup_profiles">Profiles</string>
     <string name="grnetlab_setup_profiles_note">Tap a profile to switch to it: the app starts again and you unlock it. Each profile keeps its own documents and history; the PIN and the settings are shared. \"Reset wallet\" deletes the documents of every profile.</string>
@@ -29,7 +36,9 @@
     <string name="grnetlab_setup_language_note">Tap a language to change to it: the app starts again and you unlock it. Nothing is deleted. Some texts stay in English, and so may what issuers wrote in your documents.</string>
     <string name="grnetlab_setup_language_failed">The language was not changed.</string>
 
-    <string name="grnetlab_setup_my_data">My data</string>
+    <string name="grnetlab_advanced_title">Advanced</string>
+    <string name="grnetlab_advanced_note">For tests, and for when something goes wrong</string>
+    <string name="grnetlab_advanced_after_restart">Applies after you restart the app</string>
 
     <string name="grnetlab_setup_diagnostics">Diagnostics</string>
     <string name="grnetlab_setup_diagnostics_text">What to look at when something goes wrong</string>

@@ -23,12 +23,16 @@ import eu.europa.ec.uilogic.navigation.Screen
  * never meet one of upstream's (grnetlab/docs/ARCHITECTURE.md, "One wiring point").
  */
 sealed class GrnetlabScreens {
-    /** The menu "Wallet setup", which leads to the next three and to this build's tools. */
-    data object Setup : Screen(name = "GRNETLAB_SETUP")
-
+    /** From the menu, as is [About]. */
     data object Profiles : Screen(name = "GRNETLAB_PROFILES")
 
+    /** Between the menu's "About EUDI Wallet" and upstream's page of the Trust Mark. */
+    data object About : Screen(name = "GRNETLAB_ABOUT")
+
+    /** From Settings, as is [Advanced], which leads to [Diagnostics]. */
     data object Language : Screen(name = "GRNETLAB_LANGUAGE")
+
+    data object Advanced : Screen(name = "GRNETLAB_ADVANCED")
 
     data object Diagnostics : Screen(name = "GRNETLAB_DIAGNOSTICS")
 
