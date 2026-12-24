@@ -6,12 +6,12 @@ covers only what this fork adds. Decisions are in [adr/](adr/); commit and PR ru
 [COMMITS.md](COMMITS.md).
 
 **State (2026-12-24):** the flavour `grnetlab`, its icon and logos, Greek for our screens and
-upstream's (ADR-0011), our build rules, hooks H1 to H5, the wiring point, the first platform
-modules, key protection (ADR-0006), the setup screen with its Settings entry, the stop for a
+upstream's (ADR-0011), our build rules, hooks H1 to H6, the wiring point, the first platform
+modules, key protection (ADR-0006), the menus (ADR-0017), the stop for a
 stored profile this build does not have (ADR-0007), a wallet for each profile and the switch
 between them (ADR-0012), "What they know about me" (ADR-0013), "Explain what just happened"
-(ADR-0015), the demos (ADR-0016), the app's language and diagnostics in the menu "Wallet setup"
-(ADR-0014), "Upstream dev" (ADR-0008), the trust modules and the choices of a profile that is a context of its own
+(ADR-0015), the demos (ADR-0016), the app's language and diagnostics (ADR-0014), "Upstream dev"
+(ADR-0008), the trust modules and the choices of a profile that is a context of its own
 (ADR-0010), the first pilot's profile, "WE BUILD", which uses them, and the port routine exist;
 the default profile, "Upstream demo", changes nothing of upstream's configuration but the place
 of its files, and that only on a phone where an earlier build switched to another profile
@@ -87,7 +87,7 @@ the series.
 | Kind | What | Where | Active | Commit lines |
 | --- | --- | --- | --- | --- |
 | Hooks | the few lines in upstream files | listed in [`upstream-paths.toml`](../upstream-paths.toml) | always | `Hook:`, `Upstream-Status:` |
-| Platform | profiles, profile switch, setup screen, trust building blocks, diagnostics | `grnetlab/platform/` | always | `Patch:` |
+| Platform | profiles, profile switch, menus, trust building blocks, diagnostics | `grnetlab/platform/` | always | `Patch:` |
 | Pilots | profiles and adapters for a Large Scale Pilot | `grnetlab/pilots/<name>/` | only in that pilot's profile | `Patch:` |
 | Derived | features re-built from a study of another fork | `grnetlab/derived/<feature>/` | per profile or setting | `Patch:`, `Origin:` |
 | Lab | experiments | `grnetlab/lab/<experiment>/` | only in the Lab profile | `Patch:`, `Experiment:` |
@@ -161,11 +161,13 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
 - `:grnetlab-setup-feature`: our platform screens. Built: the start gate
   (`StartGateSplashInteractor`, which replaces upstream's `SplashInteractor` binding: key
   protection's first-start wait, ADR-0006, and the stop for an unknown stored profile, ADR-0007);
-  the menu "Wallet setup", `GRNETLAB_SETUP`, with this build's tools, and its three screens
-  (ADR-0014): the profiles, where tapping one switches to it (`GRNETLAB_PROFILES`), the app's
-  language (`GRNETLAB_LANGUAGE`), and the log with the card "About this wallet" and "Check again"
-  (`GRNETLAB_DIAGNOSTICS`); its Settings entry (`VariantSettingsInteractor`, hook H5, which
-  replaces upstream's `SettingsInteractor` binding); the blocking screen
+  the two menus (ADR-0017): what upstream's side menu lists (`VariantDashboardInteractor`, hook H6)
+  and its Settings (`VariantSettingsInteractor`, hook H5), which replace upstream's
+  `DashboardInteractor` and `SettingsInteractor` bindings; the screens they lead to: the profiles,
+  where tapping one switches to it (`GRNETLAB_PROFILES`), "About EUDI Wallet" (`GRNETLAB_ABOUT`),
+  the app's language (`GRNETLAB_LANGUAGE`, ADR-0014), Advanced (`GRNETLAB_ADVANCED`), and from there
+  the log with the card "About this wallet" and "Check again" (`GRNETLAB_DIAGNOSTICS`); the blocking
+  screen
   `GRNETLAB_PROFILE_BLOCKED`; and `VariantConfigUILogic`, which replaces upstream's
   `ConfigUILogic` binding so that a locked wallet stays on the blocking screen.
 
@@ -181,8 +183,8 @@ Our build logic fails the build on any other dependency (`ModuleRules.kt`, ADR-0
 - Upstream's recipes add `:common-feature` to adapters and screens, and `:test-feature` to
   screens' tests; adapters must not use `:common-feature` (A2).
 - Our platform screen modules may also use two upstream screen modules, to wrap an interactor
-  next to the screen it leads to: `:dashboard-feature` (the Settings entry wraps
-  `SettingsInteractor`, hook H5) and `:startup-feature` (the start gate wraps
+  next to the screen it leads to: `:dashboard-feature` (the menus wrap
+  `DashboardInteractor`, hook H6, and `SettingsInteractor`, hook H5) and `:startup-feature` (the start gate wraps
   `SplashInteractor`). Pilot, derived and lab screens may not (ADR-0002, update 2026-12-08).
 - Pilots, derived and lab → platform → upstream. A pilot, derived feature or experiment uses
   only platform modules and its own unit's. Nothing but the app depends on pilot or lab code.
@@ -198,14 +200,14 @@ Our Koin modules are listed in one place, in a fixed order: `GrnetlabContributio
 H3 loads them after upstream's; upstream's demo and dev name no contribution. A test in
 `app/src/testGrnetlab/` checks that the flavour names exactly this one. This build's profiles are
 listed beside it, in `BuildProfiles.kt`: the platform's, then each pilot's; so are the tools of
-the setup screen, in `BuildTools.kt` (ADR-0013), and the demos, in `BuildDemos.kt` (ADR-0016).
+the side menu, in `BuildTools.kt` (ADR-0013, ADR-0017), and the demos, in `BuildDemos.kt` (ADR-0016).
 Contributors to lists (navigation graphs,
 Settings entries) have an explicit order and names; our routes start with `GRNETLAB_`. The
 composition test (A5, `CompositionTest` in `app/src/testGrnetlab/`) starts the graph through
 upstream's `setupKoin` with H3, checks that our modules are loaded and resolve, and lists the
 exact upstream bindings we replace (now `WalletCoreConfig`, `ConfigLogic`,
 `WalletCoreLogController`, `WalletCoreResetController`, `DatabaseService`, `SplashInteractor`,
-`SettingsInteractor`, `ConfigUILogic` and each worker's `ListenableWorker`); any other fails it,
+`DashboardInteractor`, `SettingsInteractor`, `ConfigUILogic` and each worker's `ListenableWorker`); any other fails it,
 and so does an upstream worker that no binding of ours covers. Where our wrappers reach upstream's
 database (SQLCipher, which cannot load there) or its encrypted preferences, it uses inert
 stand-ins: the documents and history controllers, the workers' DAOs, `ConfigLogic` and
@@ -221,10 +223,11 @@ and anchors, is [`upstream-paths.toml`](../upstream-paths.toml).
 | H2 | `app/build.gradle.kts`, in `plugins { }` | name our plugin `grnetlab.app` (the flavour) | in |
 | H3 | `AssemblyModule.kt` | a small contract (Koin modules, navigation graphs) found through `ServiceLoader`; load the contributed Koin modules after upstream's, inside `startKoin { }` | in |
 | H4 | `MainActivity.kt` | after upstream's graphs, one line that adds each contribution's navigation graphs | in |
-| H5 | Settings (`SettingsItemUi`, `SettingsInteractor`, `SettingsViewModel`) | one enum value `VARIANT_SETUP`, one default method `getVariantSetupRoute()` (null upstream), one `when` branch that emits `SwitchScreen` with that route; `VariantSettingsInteractor` wraps upstream's interactor | in |
+| H5 | Settings (`SettingsItemUi`, `SettingsViewModel`, `SettingsScreen`) | a row may have a `route` (null upstream) and the kind `VARIANT`; a tap on it opens the route; `VariantSettingsInteractor` says which rows there are | in |
+| H6 | the side menu (`SideMenuItemUi`, `DashboardViewModel`, `SideMenuScreen`) | the same for its items, and `endsGroup`, a stronger line after an item; `VariantDashboardInteractor` says which items there are | in |
 
-Designs and budgets: ADR-0001, "Update 2026-12-06"; H4 and H5 as built: its update of
-2026-12-08.
+Designs and budgets: ADR-0001, "Update 2026-12-06"; H4 as built: its update of
+2026-12-08; H5 and H6: its update of 2026-12-24.
 
 Hook rules (check G1):
 - add lines, don't edit them; next to the anchor in `upstream-paths.toml`, a whole line that
@@ -232,10 +235,10 @@ Hook rules (check G1):
 - one marker comment `grnetlab:H<n>` on each changed block;
 - within the line budget in `upstream-paths.toml`, raised only through an ADR;
 - a lost hook fails: G1 refuses a hook marked `in` whose file has no line with its marker; a
-  broken one breaks the build (H1, H2, H5's exhaustive `when`) or a test (H3: the composition
-  test; H5: `SettingsHookTest` in `app/src/testGrnetlab/`). A broken H4 crashes the app when
-  it navigates to one of our routes: "Wallet setup" in Settings, and under an unknown profile
-  every start. `GrnetlabGraphsTest` checks the graph our contribution adds, not MainActivity's
+  broken one breaks the build (H1, H2, the exhaustive `when` of H5 and H6) or a test (H3: the composition
+  test; H5 and H6: `SettingsHookTest` and `SideMenuHookTest` in `app/src/testGrnetlab/`, and
+  `UpstreamSettingsTapTest`; the tap in the side menu only the phone shows). A broken H4 crashes the app when it navigates to one of
+  our routes: from the menus, and under an unknown profile every start. `GrnetlabGraphsTest` checks the graph our contribution adds, not MainActivity's
   call; that shows on the phone.
 
 ## Upstream paths
