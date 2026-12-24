@@ -35,7 +35,7 @@ data class KnownParty(val sharings: List<Sharing>) {
     val purposes: List<String> = sharings.mapNotNull { it.purpose }.distinct()
 
     val recognition: Recognition =
-        if (sharings.any { it.claims.identifyOnePerson() }) Recognition.YES else Recognition.POSSIBLY
+        if (sharings.any { it.recognition == Recognition.YES }) Recognition.YES else Recognition.POSSIBLY
 }
 
 /**
@@ -54,7 +54,7 @@ fun List<Sharing>.byParty(): List<KnownParty> =
 private fun Party.key(): Any = registeredId?.takeIf { identity == Identity.REGISTERED } ?: (name to identity)
 
 /** Data that is one person's alone, or the family name with the date of birth, in one sharing. */
-private fun Set<SharedClaim>.identifyOnePerson(): Boolean {
+internal fun Set<SharedClaim>.identifyOnePerson(): Boolean {
     val names = mapNotNull { it.path.firstOrNull() }.toSet()
     return names.any { it in ONE_PERSONS } || (FAMILY_NAME in names && names.any { it in BIRTH_DATE })
 }

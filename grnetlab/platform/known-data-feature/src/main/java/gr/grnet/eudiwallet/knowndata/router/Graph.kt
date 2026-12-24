@@ -24,12 +24,15 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
 import gr.grnet.eudiwallet.knowndata.navigation.GRNETLAB_KNOWN_DATA_GRAPH
 import gr.grnet.eudiwallet.knowndata.navigation.KnownDataScreens
+import gr.grnet.eudiwallet.knowndata.navigation.REQUEST_ID
 import gr.grnet.eudiwallet.knowndata.navigation.SHARING_ID
+import gr.grnet.eudiwallet.knowndata.ui.explanation.ExplanationScreen
 import gr.grnet.eudiwallet.knowndata.ui.parties.KnownPartiesScreen
 import gr.grnet.eudiwallet.knowndata.ui.party.KnownPartyScreen
+import gr.grnet.eudiwallet.knowndata.ui.requests.RequestsScreen
 import org.koin.androidx.compose.koinViewModel
 
-/** The navigation graph of "What they know about me". */
+/** The navigation graph of "What they know about me" and "Explain what just happened". */
 fun NavGraphBuilder.grnetlabKnownDataGraph(navController: NavController) {
     navigation(
         startDestination = KnownDataScreens.Parties.screenRoute,
@@ -46,6 +49,22 @@ fun NavGraphBuilder.grnetlabKnownDataGraph(navController: NavController) {
                 navController = navController,
                 viewModel = koinViewModel(),
                 sharingId = entry.arguments?.getString(SHARING_ID).orEmpty(),
+            )
+        }
+        composable(route = KnownDataScreens.LatestExplanation.screenRoute) {
+            ExplanationScreen(navController, koinViewModel(), requestId = null)
+        }
+        composable(route = KnownDataScreens.Requests.screenRoute) {
+            RequestsScreen(navController, koinViewModel())
+        }
+        composable(
+            route = KnownDataScreens.Explanation.screenRoute,
+            arguments = listOf(navArgument(REQUEST_ID) { type = NavType.StringType }),
+        ) { entry ->
+            ExplanationScreen(
+                navController = navController,
+                viewModel = koinViewModel(),
+                requestId = entry.arguments?.getString(REQUEST_ID).orEmpty(),
             )
         }
     }
