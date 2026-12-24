@@ -20,6 +20,9 @@ import androidx.annotation.Keep
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import eu.europa.ec.assemblylogic.di.AppContribution
+import gr.grnet.eudiwallet.demos.adapter.di.demosAdapterModule
+import gr.grnet.eudiwallet.demos.di.demosFeatureModule
+import gr.grnet.eudiwallet.demos.router.grnetlabDemosGraph
 import gr.grnet.eudiwallet.keyprotection.adapter.di.keyProtectionAdapterModule
 import gr.grnet.eudiwallet.knowndata.adapter.di.knownDataAdapterModule
 import gr.grnet.eudiwallet.knowndata.di.knownDataFeatureModule
@@ -34,24 +37,28 @@ import org.koin.core.module.Module
  * The fork's one wiring point (grnetlab/docs/ARCHITECTURE.md, "One wiring point"). Hook H3
  * finds it through META-INF/services in this flavour only and loads [modules] after upstream's,
  * in this order; hook H4 adds [graphs] after upstream's navigation graphs. Our Koin modules and
- * graphs are listed here and nowhere else, and this build's profiles and tools beside it, in
- * BuildProfiles.kt and BuildTools.kt.
+ * graphs are listed here and nowhere else, and this build's profiles, tools and demos beside it, in
+ * BuildProfiles.kt, BuildTools.kt and BuildDemos.kt.
  */
 @Keep
 class GrnetlabContribution : AppContribution {
     override val modules: List<Module> = listOf(
         buildProfilesModule,
         buildToolsModule,
+        buildDemosModule,
         upstreamAdapterModule,
         profileWalletAdapterModule,
         keyProtectionAdapterModule,
         knownDataAdapterModule,
+        demosAdapterModule,
         setupFeatureModule,
         knownDataFeatureModule,
+        demosFeatureModule,
     )
 
     override fun NavGraphBuilder.graphs(navController: NavController) {
         grnetlabSetupGraph(navController)
         grnetlabKnownDataGraph(navController)
+        grnetlabDemosGraph(navController)
     }
 }
