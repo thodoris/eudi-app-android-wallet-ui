@@ -43,6 +43,7 @@
     <string name="grnetlab_setup_diagnostics">Diagnostics</string>
     <string name="grnetlab_setup_diagnostics_text">What to look at when something goes wrong</string>
     <string name="grnetlab_setup_log">Log</string>
+    <string name="grnetlab_setup_log_note">The log holds data from the documents of every profile: send it only to someone you trust. \"Reset wallet\" deletes it, together with the documents.</string>
     <string name="grnetlab_setup_try_again">Try again</string>
 
     <string name="grnetlab_setup_about">About this wallet</string>

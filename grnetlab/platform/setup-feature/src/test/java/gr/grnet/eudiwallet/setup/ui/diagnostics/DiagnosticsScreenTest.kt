@@ -55,6 +55,7 @@ class DiagnosticsScreenTest {
     private val logTitle get() = composeRule.onNodeWithText(application.getString(R.string.grnetlab_setup_log))
     private val logRow get() =
         composeRule.onNodeWithText(application.getString(UpstreamR.string.settings_screen_option_retrieve_logs))
+    private val logNote get() = composeRule.onNodeWithText(application.getString(R.string.grnetlab_setup_log_note))
 
     @After
     fun after() = store.clear()
@@ -82,6 +83,15 @@ class DiagnosticsScreenTest {
         composeRule.onNodeWithText("https://issuer.example").assertExists()
     }
 
+    /** The log is one for all profiles and holds documents' data, which its name does not tell. */
+    @Test
+    fun `the log says what it holds before it is shared`() {
+        showScreen()
+
+        logRow.assertIsDisplayed()
+        logNote.assertIsDisplayed()
+    }
+
     @Test
     fun `tapping the log offers its files to other apps`() {
         val file = Uri.parse("content://log/0")
@@ -106,6 +116,7 @@ class DiagnosticsScreenTest {
 
         logTitle.assertDoesNotExist()
         logRow.assertDoesNotExist()
+        logNote.assertDoesNotExist()
     }
 
     /** On a phone that declares StrongBox, the card explains the check's result and offers "Check again". */
