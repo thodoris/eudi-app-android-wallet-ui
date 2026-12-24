@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (c) 2026 GRNET
+  ~
+  ~ Licensed under the EUPL, Version 1.2 or - as soon they will be approved by the European
+  ~ Commission - subsequent versions of the EUPL (the "Licence"); You may not use this work
+  ~ except in compliance with the Licence.
+  ~
+  ~ You may obtain a copy of the Licence at:
+  ~ https://joinup.ec.europa.eu/software/page/eupl
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software distributed under
+  ~ the Licence is distributed on an "AS IS" basis, WITHOUT WARRANTIES OR CONDITIONS OF
+  ~ ANY KIND, either express or implied. See the Licence for the specific language
+  ~ governing permissions and limitations under the Licence.
+  -->
+
+<!-- The demos' screens. The demos' own texts are in :grnetlab-demos-core (LocalText). The labels named in
+     grnetlab_demos_come_back are checked against the screens by the app's BuildDemosTest. -->
+<resources>
+    <string name="grnetlab_demos_section">Demos</string>
+    <string name="grnetlab_demos_title">Show the wallet to others</string>
+    <string name="grnetlab_demos_tool">Ready scripts: what to prepare, what to press, and what the audience should notice</string>
+    <string name="grnetlab_demos_note">Each demo is for you, who present it. Use invented data only: the test servers are not private.</string>
+
+    <string name="grnetlab_demos_prepare">Before the audience is there</string>
+    <string name="grnetlab_demos_profile">Profile “%1$s”</string>
+    <string name="grnetlab_demos_profile_help">Tap it in the list. The app starts again: then come back here.</string>
+    <string name="grnetlab_demos_open_profiles">Open the profiles</string>
+    <string name="grnetlab_demos_add_document">Add this document</string>
+    <string name="grnetlab_demos_ready">Ready</string>
+    <string name="grnetlab_demos_to_do">To do</string>
+    <string name="grnetlab_demos_profile_first">After the profile</string>
+
+    <string name="grnetlab_demos_show">The demo</string>
+    <string name="grnetlab_demos_come_back">Each request, and each new document, brings the wallet to its home screen. To come back here, open the menu, then “Settings”, “Wallet setup”, “Show the wallet to others”.</string>
+    <string name="grnetlab_demos_notice">What to point out</string>
+    <string name="grnetlab_demos_open_page">Open the page here</string>
+    <string name="grnetlab_demos_page_not_opened">No app on this phone could open %1$s. You can open it on a computer.</string>
+</resources>
