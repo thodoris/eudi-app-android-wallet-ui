@@ -26,7 +26,7 @@ import kotlin.time.Duration.Companion.seconds
  * It first runs [stopBackgroundWork], upstream's own for its reset, which waits for a renewal of a
  * document that is running; cut off between the issuer's new token and its save, that document
  * would need a login again. At most [workWait]. The dashboard schedules the work again after the
- * unlock. Like every step before a restart, it never stops the restart.
+ * unlock. If this fails or takes too long, the app restarts all the same.
  */
 class CleanRestart(
     private val stopBackgroundWork: suspend () -> Boolean,
@@ -36,7 +36,10 @@ class CleanRestart(
 ) {
     private val bestEffort = BestEffort(logController)
 
-    /** [change] is what was changed, for the log; [lastSteps] run once the work has stopped. */
+    /**
+     * [change] is what was changed, for the log. [lastSteps] run once the work has stopped, each in
+     * [BestEffort.attempt]: one that throws outside it would stop the restart.
+     */
     internal suspend fun run(change: String, lastSteps: suspend BestEffort.() -> Unit = {}) {
         bestEffort.attempt("the background work did not stop", workWait) { stopBackgroundWork() }
         bestEffort.lastSteps()
