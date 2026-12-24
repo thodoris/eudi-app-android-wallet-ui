@@ -48,7 +48,7 @@ internal fun ChoiceRow(name: String, isActive: Boolean, onSelect: () -> Unit) {
         )
         if (isActive) {
             Text(
-                text = stringResource(R.string.grnetlab_setup_profile_active),
+                text = stringResource(R.string.grnetlab_setup_in_use),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )

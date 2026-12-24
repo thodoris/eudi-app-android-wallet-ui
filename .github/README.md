@@ -41,7 +41,9 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   closes the app.
 - **Language** ("Wallet setup", Android 13 and later): English, Greek or the phone's language. It
   is the setting Android itself shows for the app (Android Settings, Apps, the wallet, Language).
-  The app starts again in the new language and you unlock it; nothing is deleted.
+  The app starts again in the new language, as after a switch of profile (a few seconds later if a
+  document is being renewed; from the background, the next time it is shown), and you unlock it.
+  Nothing is deleted.
 - **Diagnostics** ("Wallet setup") has "Retrieve logs", which upstream keeps in Settings, and shows
   what the wallet uses: the active profile, the issuers, the wallet provider and where new keys are
   made (StrongBox or the TEE, and why). On a phone that declares StrongBox, "Check again" repeats

@@ -66,6 +66,10 @@ fun DiagnosticsScreen(
     ) { paddingValues ->
         SetupPage(title = stringResource(R.string.grnetlab_setup_diagnostics), paddingValues = paddingValues) {
             if (state.keepsLog) {
+                SectionTitle(
+                    modifier = Modifier.fillMaxWidth(),
+                    text = stringResource(R.string.grnetlab_setup_log),
+                )
                 WrapCard(modifier = Modifier.fillMaxWidth()) {
                     MenuRow(
                         title = stringResource(UpstreamR.string.settings_screen_option_retrieve_logs),

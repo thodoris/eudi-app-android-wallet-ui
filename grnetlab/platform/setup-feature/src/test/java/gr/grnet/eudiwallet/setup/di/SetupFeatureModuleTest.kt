@@ -48,6 +48,7 @@ import gr.grnet.eudiwallet.setup.config.VariantConfigUILogic
 import gr.grnet.eudiwallet.setup.interactor.DiagnosticsInteractor
 import gr.grnet.eudiwallet.setup.interactor.DiagnosticsInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.LanguageInteractor
+import gr.grnet.eudiwallet.setup.interactor.LanguageInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractor
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractor
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractorImpl
@@ -56,7 +57,7 @@ import gr.grnet.eudiwallet.setup.interactor.SetupInteractor
 import gr.grnet.eudiwallet.setup.interactor.StartGateSplashInteractor
 import gr.grnet.eudiwallet.setup.interactor.VariantSettingsInteractor
 import gr.grnet.eudiwallet.setup.navigation.GrnetlabScreens
-import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.TOOL
+import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.SECTION
 import gr.grnet.eudiwallet.setup.ui.setup.model.SetupTools
 import gr.grnet.eudiwallet.upstream.language.AppLanguage
 import gr.grnet.eudiwallet.upstream.profileswitch.BrowserListRefill
@@ -91,7 +92,7 @@ class SetupFeatureModuleTest {
                 single<StrongBoxCheck> { mock() }
                 single<ActiveProfile> { ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO) }
                 single { catalog }
-                single { SetupTools(listOf(TOOL)) }
+                single { SetupTools(listOf(SECTION)) }
                 single<ProfileSwitcher> { FakeProfileSwitcher() }
                 single<BrowserListRefill> { mock() }
                 single<AppLanguage> { FakeAppLanguage() }
@@ -161,12 +162,12 @@ class SetupFeatureModuleTest {
         val menu = app.koin.get<SetupInteractor>().getMenu()
 
         assertEquals(BuiltInProfiles.UPSTREAM_DEMO.name, menu.profile)
-        assertEquals(listOf(TOOL), menu.tools)
+        assertEquals(listOf(SECTION), menu.sections)
     }
 
     @Test
     fun `the language and diagnostics screens have their interactors`() {
-        assertEquals(3, app.koin.get<LanguageInteractor>().getLanguages().size)
+        assertTrue(app.koin.get<LanguageInteractor>() is LanguageInteractorImpl)
         assertTrue(app.koin.get<DiagnosticsInteractor>() is DiagnosticsInteractorImpl)
     }
 

@@ -23,5 +23,5 @@ data class SetupMenuUi(
     /** The language in use; null where Android keeps no language per app, and then there is no row for it. */
     val language: String?,
     /** The tools of this build, in their order. */
-    val tools: List<SetupTool>,
+    val sections: List<ToolSection>,
 )

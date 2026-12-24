@@ -26,7 +26,9 @@ import androidx.lifecycle.ViewModelStore
 import androidx.navigation.NavController
 import androidx.test.core.app.ApplicationProvider
 import gr.grnet.eudiwallet.setup.R
+import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.SECTION
 import gr.grnet.eudiwallet.setup.ui.setup.FakeSetupInteractor.Companion.TOOL
+import gr.grnet.eudiwallet.setup.ui.setup.model.ToolSection
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -90,11 +92,13 @@ class SetupScreenTest {
     }
 
     @Test
-    fun `a build without tools has no section for them`() {
-        interactor.shown = interactor.shown.copy(tools = emptyList())
+    fun `each section of tools shows its own title`() {
+        interactor.shown = interactor.shown.copy(
+            sections = listOf(SECTION, ToolSection(R.string.grnetlab_setup_about, tools = emptyList())),
+        )
         showScreen()
-        composeRule.onNodeWithText("First").assertExists()
 
-        composeRule.onNodeWithText(text(R.string.grnetlab_setup_tools)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(SECTION.title)).assertExists()
+        composeRule.onNodeWithText(text(R.string.grnetlab_setup_about)).assertExists()
     }
 }
