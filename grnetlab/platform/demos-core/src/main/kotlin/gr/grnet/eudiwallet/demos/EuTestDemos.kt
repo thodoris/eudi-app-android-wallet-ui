@@ -32,11 +32,11 @@ object EuTestDemos {
     private const val ISSUER = "https://issuer.eudiw.dev"
 
     private const val ADD_FROM_ISSUER =
-        "In the list, choose the one under $ISSUER. On its pages choose “Country Selection”, then “FormEU”, and " +
-            "fill in the form with invented data."
+        "In the list, choose the one under $ISSUER. On its pages choose “Country Selection”, then “FormEU”, with " +
+            "“Submit” after each, and fill in the form with invented data."
     private const val ADD_FROM_ISSUER_GREEK =
         "Στη λίστα επιλέξτε αυτήν κάτω από το $ISSUER. Στις σελίδες του επιλέξτε «Country Selection», μετά " +
-            "«FormEU», και συμπληρώστε τη φόρμα με φανταστικά στοιχεία."
+            "«FormEU», πατώντας «Submit» μετά από κάθε επιλογή, και συμπληρώστε τη φόρμα με φανταστικά στοιχεία."
 
     private const val PID_PAGE_NAME = "Person Identification Data (PID)"
     private const val LICENCE_PAGE_NAME = "Mobile Driving Licence (MDL)"
@@ -56,7 +56,7 @@ object EuTestDemos {
     private val licence = DemoDocument(
         type = "org.iso.18013.5.1.mDL",
         details = setOf("age_over_18"),
-        name = LocalText("Driving licence that says “over 18”", "Άδεια οδήγησης που λέει «άνω των 18»"),
+        name = LocalText("Driving licence with the “over 18” detail", "Άδεια οδήγησης με το στοιχείο «άνω των 18»"),
         howToAdd = LocalText(
             "$ADD_FROM_ISSUER In the form, press “Add Optional Attributes”, add “Age Over 18” and switch it on: " +
                 "without it the licence does not serve this demo.",
@@ -200,8 +200,9 @@ object EuTestDemos {
             ),
             DemoStep(
                 text = LocalText(
-                    "Come back here, open the list and choose the first name: whoever received data last.",
-                    "Επιστρέψτε εδώ, ανοίξτε τη λίστα και επιλέξτε το πρώτο όνομα: όποιος έλαβε στοιχεία τελευταίος.",
+                    "Come back here, open the list and choose the one at the top: whoever received data last.",
+                    "Επιστρέψτε εδώ, ανοίξτε τη λίστα και επιλέξτε την υπηρεσία που είναι στην κορυφή: " +
+                        "αυτήν που έλαβε στοιχεία τελευταία.",
                 ),
                 notice = LocalText(
                     "The list adds up all that this website received, in your other demos too. It comes from the " +
@@ -244,10 +245,11 @@ object EuTestDemos {
 
     private fun share(notice: LocalText) = DemoStep(
         text = LocalText(
-            "Press “Share” and confirm, then “Close”, which on this phone opens the result page. On that page, " +
-                "“View Content” shows what arrived.",
-            "Πατήστε «Κοινοποίηση» και επιβεβαιώστε, μετά «Κλείσιμο», που σε αυτό το τηλέφωνο ανοίγει τη σελίδα " +
-                "με το αποτέλεσμα. Εκεί, το «View Content» δείχνει τι έφτασε.",
+            "Press “Share” and confirm, then “Close”. If you asked from this phone, that opens the result page. " +
+                "On the page, here or on the computer, “View Content” shows what arrived.",
+            "Πατήστε «Κοινοποίηση» και επιβεβαιώστε, μετά «Κλείσιμο». Αν ζητήσατε από αυτό το τηλέφωνο, ανοίγει " +
+                "η σελίδα με το αποτέλεσμα. Στη σελίδα, εδώ ή στον υπολογιστή, το «View Content» δείχνει " +
+                "τι έφτασε.",
         ),
         notice = notice,
     )
