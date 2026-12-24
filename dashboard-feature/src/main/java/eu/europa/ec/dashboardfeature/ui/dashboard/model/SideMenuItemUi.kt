@@ -20,10 +20,13 @@ import eu.europa.ec.uilogic.component.ListItemDataUi
 
 data class SideMenuItemUi(
     val type: SideMenuTypeUi,
+    val route: String? = null, // grnetlab:H6 a variant's screen, opened instead of what the type does
+    val endsGroup: Boolean = false, // grnetlab:H6 a stronger line after it
     val data: ListItemDataUi,
 )
 
 enum class SideMenuTypeUi(val itemId: String) {
+    VARIANT("variantId"), // grnetlab:H6 an item of a variant, opened by its route
     CHANGE_PIN("changePinId"),
     SETTINGS("settingsId"),
     ABOUT("aboutId"),

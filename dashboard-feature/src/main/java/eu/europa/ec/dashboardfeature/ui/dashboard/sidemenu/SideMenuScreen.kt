@@ -111,12 +111,14 @@ private fun SideMenuOptions(
                 item = menuOption.data,
                 colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                 onItemClick = {
+                    menuOption.route?.let { return@WrapListItem onEventSent(Event.SideMenu.RouteSelected(it)) } // grnetlab:H6
                     onEventSent(
                         Event.SideMenu.ItemClicked(itemType = menuOption.type)
                     )
                 }
             )
 
+            if (menuOption.endsGroup) HorizontalDivider(Modifier.padding(vertical = SPACING_MEDIUM.dp), 3.dp) else // grnetlab:H6
             if (index != sideMenuOptions.lastIndex) {
                 HorizontalDivider(
                     modifier = Modifier
