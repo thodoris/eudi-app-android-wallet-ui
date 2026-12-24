@@ -80,6 +80,7 @@ sealed class Event : ViewEvent {
     sealed class SideMenu : Event() {
         data object Open : SideMenu()
         data object Close : SideMenu()
+        data class RouteSelected(val route: String) : SideMenu() // grnetlab:H6
         data class ItemClicked(val itemType: SideMenuTypeUi) : SideMenu()
     }
 
@@ -155,6 +156,11 @@ class DashboardViewModel(
 
             is Event.SideMenu.ItemClicked -> {
                 handleSideMenuItemClicked(event.itemType)
+            }
+
+            is Event.SideMenu.RouteSelected -> { // grnetlab:H6
+                hideSideMenu()
+                setEffect { Effect.Navigation.SwitchScreen(screenRoute = event.route) }
             }
 
             is Event.SideMenu.Close -> {
@@ -252,6 +258,7 @@ class DashboardViewModel(
 
     private fun handleSideMenuItemClicked(itemType: SideMenuTypeUi) {
         when (itemType) {
+            SideMenuTypeUi.VARIANT -> Unit // grnetlab:H6 opened by its route
             SideMenuTypeUi.CHANGE_PIN -> {
                 val nextScreenRoute = generateComposableNavigationLink(
                     screen = CommonScreens.QuickPin,
