@@ -1,6 +1,6 @@
 # 0010. A profile that changes trust states all of it, as our own types
 
-- Status: accepted
+- Status: accepted; updated 2026-12-25 (at the end)
 - Date: 2026-12-16
 
 ## Context
@@ -103,3 +103,15 @@ wallet-core 1.0.0, the EU's trusted-list library 0.5.1-alpha.1 and ARF v3.0.0 (a
   for a category, without changing the rules.
 - **Certificates as files in a module's resources:** a unit test reads them from the module, and
   would not notice one missing from the app.
+
+## Update 2026-12-25: an issuer that offers no pushed authorization requests
+A profile's own issuers keep upstream's settings, with one exception that an issuer can state
+(`Issuer.pushedRequests`): `PushedRequestsChoice.IfSupported`. The ARF asks for pushed authorization
+requests (PAR) wherever the user is sent to the issuer's server (annex 2.02, ISSU_01: OpenID4VCI as HAIP
+1.0, section 4, profiles it). Upstream's `main` requires them (2026-12-25), and "Add document" then fails
+at an issuer whose server has none. One of the first pilot's two issuers is such a one.
+- It is a deviation from the ARF for that issuer only, stated in the pilot's profile and taken out when the
+  metadata of its authorization server names a PAR endpoint. Until then the whole request travels in the
+  browser's address, as it does there with upstream's setting at tag 44. When no issuer states the exception
+  any more, `PushedRequestsChoice` goes too.
+- Not for every issuer of a profile: the others would lose the requirement without a reason.
