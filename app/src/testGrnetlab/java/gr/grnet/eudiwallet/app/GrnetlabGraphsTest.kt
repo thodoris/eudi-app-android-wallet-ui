@@ -34,8 +34,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * Hook H4: MainActivity adds each contribution's graphs to upstream's. Settings navigates to the
- * setup menu, that one to its own screens and to each tool, and the splash to the blocking screen;
+ * Hook H4: MainActivity adds each contribution's graphs to upstream's. The menu and Settings
+ * navigate to our screens and to each tool, and the splash to the blocking screen;
  * a route missing from the graph ours adds crashes the app there, under an unknown profile at every
  * start.
  */
@@ -53,11 +53,12 @@ class GrnetlabGraphsTest {
     }
 
     @Test
-    fun theRoutesOfTheSetupScreensLeadToThem() {
+    fun theRoutesOfOurPlatformScreensLeadToThem() {
         listOf(
-            GrnetlabScreens.Setup,
             GrnetlabScreens.Profiles,
+            GrnetlabScreens.About,
             GrnetlabScreens.Language,
+            GrnetlabScreens.Advanced,
             GrnetlabScreens.Diagnostics,
         ).forEach { screen ->
             navController.navigate(screen.screenRoute)
@@ -68,7 +69,7 @@ class GrnetlabGraphsTest {
 
     @Test
     fun everyToolsRouteLeadsToAScreen() {
-        val tools = buildTools.sections.flatMap { it.tools }
+        val tools = buildTools.tools
         assertEquals(
             listOf(KnownDataScreens.LatestExplanation, KnownDataScreens.Parties, DemoScreens.All)
                 .map { it.screenRoute },

@@ -16,50 +16,43 @@
 
 package gr.grnet.eudiwallet.app
 
+import eu.europa.ec.uilogic.component.AppIcons
 import gr.grnet.eudiwallet.demos.navigation.DemoScreens
 import gr.grnet.eudiwallet.knowndata.navigation.KnownDataScreens
-import gr.grnet.eudiwallet.setup.ui.setup.model.SetupTool
-import gr.grnet.eudiwallet.setup.ui.setup.model.SetupTools
-import gr.grnet.eudiwallet.setup.ui.setup.model.ToolSection
+import gr.grnet.eudiwallet.setup.ui.menu.model.MenuTool
+import gr.grnet.eudiwallet.setup.ui.menu.model.MenuTools
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import gr.grnet.eudiwallet.demos.R as DemosR
 import gr.grnet.eudiwallet.knowndata.R as KnownDataR
-import gr.grnet.eudiwallet.setup.R as SetupR
 
 /**
- * The tools of this build, in the sections and the order the menu "Wallet setup" shows them. A tool
- * joins here, with one entry, because the setup screen may not name other screen modules (grnetlab/docs/adr/0013-*).
+ * The tools of this build, in the order the wallet's menu shows them, after the profile. A tool joins
+ * here, with one entry, because the menu's module may not name other screen modules. The menu has at
+ * most six entries, so the next tool joins or replaces one (grnetlab/docs/adr/0017-*).
  */
-internal val buildTools = SetupTools(
-    sections = listOf(
-        ToolSection(
-            title = SetupR.string.grnetlab_setup_my_data,
-            tools = listOf(
-                SetupTool(
-                    title = KnownDataR.string.grnetlab_explain_title,
-                    text = KnownDataR.string.grnetlab_explain_tool,
-                    route = KnownDataScreens.LatestExplanation.screenRoute,
-                ),
-                SetupTool(
-                    title = KnownDataR.string.grnetlab_known_data_title,
-                    text = KnownDataR.string.grnetlab_known_data_tool,
-                    route = KnownDataScreens.Parties.screenRoute,
-                ),
-            ),
+internal val buildTools = MenuTools(
+    tools = listOf(
+        MenuTool(
+            title = KnownDataR.string.grnetlab_explain_title,
+            text = KnownDataR.string.grnetlab_explain_tool,
+            icon = AppIcons.Transactions,
+            route = KnownDataScreens.LatestExplanation.screenRoute,
         ),
-        ToolSection(
-            title = DemosR.string.grnetlab_demos_section,
-            tools = listOf(
-                SetupTool(
-                    title = DemosR.string.grnetlab_demos_title,
-                    text = DemosR.string.grnetlab_demos_tool,
-                    route = DemoScreens.All.screenRoute,
-                ),
-            ),
+        MenuTool(
+            title = KnownDataR.string.grnetlab_known_data_title,
+            text = KnownDataR.string.grnetlab_known_data_tool,
+            icon = AppIcons.Documents,
+            route = KnownDataScreens.Parties.screenRoute,
+        ),
+        MenuTool(
+            title = DemosR.string.grnetlab_demos_menu,
+            text = DemosR.string.grnetlab_demos_title,
+            icon = AppIcons.Bookmark,
+            route = DemoScreens.All.screenRoute,
         ),
     ),
 )
 
-/** Binds [buildTools], which the setup screen reads. */
+/** Binds [buildTools], which the menu reads. */
 internal val buildToolsModule: Module = module { single { buildTools } }
