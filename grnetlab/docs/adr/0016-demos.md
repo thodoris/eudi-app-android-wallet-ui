@@ -26,8 +26,9 @@
   `Demo` and one entry in the app's `BuildDemos.kt`; a pilot's stands in that pilot's module.
 - **The profile and the documents are not steps** but what must be ready, so the wallet can check them.
 - **The wallet ticks only what it can check, from its state at that moment.** A document counts when it has the
-  details the demo asks for and a valid credential left, and is not revoked or suspended. In another profile the documents are "after the profile", since that
-  one's say nothing. A step has no tick.
+  details the demo asks for (their names, not their values) and a valid credential left, and is not revoked or
+  suspended. In another profile the documents say "profile first", since that one's say nothing about them. A step has
+  no tick.
 - **Nothing is stored**, and there is no "reset": each profile keeps its own documents, and deleting them for a demo would
   be a trap. The demo's screen says how to come back to it.
 - **A demo's texts stand with it, in both languages** (`LocalText`), not in Android's resources, where one demo would be
