@@ -22,7 +22,8 @@ import kotlinx.coroutines.sync.withLock
 import org.multipaz.context.initializeApplication
 import org.multipaz.crypto.Algorithm
 import org.multipaz.crypto.EcPublicKey
-import org.multipaz.crypto.EcSignature
+import org.multipaz.crypto.SecureByteString
+import org.multipaz.crypto.Signature
 import org.multipaz.prompt.Reason
 import org.multipaz.securearea.AndroidKeystoreSecureArea
 import org.multipaz.securearea.BatchCreateKeyResult
@@ -62,11 +63,14 @@ class TeeDpopSecureArea(private val makeInner: suspend () -> SecureArea) : Secur
 
     override suspend fun deleteKey(alias: String) = inner().deleteKey(alias)
 
-    override suspend fun sign(alias: String, dataToSign: ByteArray, unlockReason: Reason): EcSignature =
+    override suspend fun sign(alias: String, dataToSign: ByteArray, unlockReason: Reason): Signature =
         inner().sign(alias, dataToSign, unlockReason)
 
-    override suspend fun keyAgreement(alias: String, otherKey: EcPublicKey, unlockReason: Reason): ByteArray =
+    override suspend fun keyAgreement(alias: String, otherKey: EcPublicKey, unlockReason: Reason): SecureByteString =
         inner().keyAgreement(alias, otherKey, unlockReason)
+
+    override suspend fun kemDecapsulate(alias: String, ciphertext: ByteArray, unlockReason: Reason): SecureByteString =
+        inner().kemDecapsulate(alias, ciphertext, unlockReason)
 
     override suspend fun getKeyInfo(alias: String): KeyInfo = inner().getKeyInfo(alias)
 
@@ -76,7 +80,7 @@ class TeeDpopSecureArea(private val makeInner: suspend () -> SecureArea) : Secur
         inner().unlockKey(alias, unlockReason)
 
     companion object {
-        /** `DPopConfig.Default`'s storage file in `noBackupFilesDir` (wallet-core 1.0.0, DPopConfig.kt). */
+        /** `DPopConfig.Default`'s storage file in `noBackupFilesDir` (wallet-core 2.0.0, DPopConfig.kt). */
         const val STORAGE_FILE = "dpop_metadata"
 
         /** wallet-core's DPoP secure area, made as `DPopConfig.Default` makes it. */

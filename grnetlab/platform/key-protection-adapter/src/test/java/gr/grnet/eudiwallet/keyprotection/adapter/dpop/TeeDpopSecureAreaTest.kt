@@ -34,6 +34,7 @@ import org.multipaz.crypto.Algorithm
 import org.multipaz.crypto.EcCurve
 import org.multipaz.crypto.EcPublicKeyDoubleCoordinate
 import org.multipaz.crypto.EcSignature
+import org.multipaz.crypto.SecureByteString
 import org.multipaz.prompt.Reason
 import org.multipaz.securearea.BatchCreateKeyResult
 import org.multipaz.securearea.CreateKeySettings
@@ -67,11 +68,14 @@ class TeeDpopSecureAreaTest {
     fun `the inner area is made at the first suspend call, once, and every call is passed on`() = runTest {
         val batch = BatchCreateKeyResult(listOf(keyInfo), null)
         val reason = mock<Reason>()
+        val agreed = SecureByteString(byteArrayOf(2))
+        val decapsulated = SecureByteString(byteArrayOf(4))
         inner.stub {
             on { createKey(null, settings) } doReturn keyInfo
             on { batchCreateKey(2, settings) } doReturn batch
             on { sign("dpop-key", byteArrayOf(1), reason) } doReturn signature
-            on { keyAgreement("dpop-key", publicKey, reason) } doReturn byteArrayOf(2)
+            on { keyAgreement("dpop-key", publicKey, reason) } doReturn agreed
+            on { kemDecapsulate("dpop-key", byteArrayOf(3), reason) } doReturn decapsulated
             on { getKeyInfo("dpop-key") } doReturn keyInfo
             on { getKeyInvalidated("dpop-key") } doReturn true
             on { unlockKey("dpop-key", reason) } doReturn emptyList()
@@ -80,7 +84,8 @@ class TeeDpopSecureAreaTest {
         assertSame(keyInfo, area.createKey(null, settings))
         assertSame(batch, area.batchCreateKey(2, settings))
         assertSame(signature, area.sign("dpop-key", byteArrayOf(1), reason))
-        assertEquals(2.toByte(), area.keyAgreement("dpop-key", publicKey, reason).single())
+        assertSame(agreed, area.keyAgreement("dpop-key", publicKey, reason))
+        assertSame(decapsulated, area.kemDecapsulate("dpop-key", byteArrayOf(3), reason))
         assertSame(keyInfo, area.getKeyInfo("dpop-key"))
         assertTrue(area.getKeyInvalidated("dpop-key"))
         assertEquals(emptyList<Any>(), area.unlockKey("dpop-key", reason))

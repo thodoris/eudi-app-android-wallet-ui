@@ -22,7 +22,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -95,8 +94,8 @@ class TeeDpopConfigTest {
 
     @Test
     fun `without a signing algorithm no key settings are made`() {
-        assertThrows(IllegalArgumentException::class.java) {
-            ours.createKeySettingsBuilder(listOf(Algorithm.ES256))
-        }
+        val refusal = runCatching { ours.createKeySettingsBuilder(listOf(Algorithm.ES256)) }.exceptionOrNull()
+
+        assertTrue("$refusal", refusal is IllegalArgumentException)
     }
 }
