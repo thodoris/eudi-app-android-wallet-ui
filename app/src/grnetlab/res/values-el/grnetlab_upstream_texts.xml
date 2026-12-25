@@ -40,6 +40,7 @@
     <string name="generic_default_issuer_name">Εκδότης</string>
     <string name="generic_view_details">Προβολή λεπτομερειών</string>
     <string name="generic_hide_details">Απόκρυψη λεπτομερειών</string>
+    <string name="generic_no_details_requested">Δεν ζητήθηκαν στοιχεία</string>
     <string name="generic_deferred_success_text">Σε εξέλιξη!</string>
     <string name="generic_bottom_sheet_delete_title">Αφαίρεση εγγράφου;</string>
     <string name="generic_bottom_sheet_delete_subtitle">Το έγγραφο θα αφαιρεθεί από το πορτοφόλι σας και ίσως δεν μπορείτε πια να το χρησιμοποιήσετε σε υπηρεσίες.</string>
@@ -83,7 +84,7 @@
     <string name="content_description_error_filled_icon">Σφάλμα</string>
     <string name="content_description_delete_icon">Διαγραφή</string>
     <string name="content_description_delete_filled_icon">Διαγραφή</string>
-    <string name="content_description_touch_id_icon">Δακτυλικό αποτύπωμα</string>
+    <string name="content_description_touch_id_icon">Βιομετρικά</string>
     <string name="content_description_qr_icon">QR</string>
     <string name="content_description_qr_scanner_icon">Σαρωτής QR</string>
     <string name="content_description_nfc_icon">NFC</string>
@@ -110,6 +111,8 @@
     <string name="content_description_present_document_cross_device_icon">Επίδειξη εγγράφου διαδικτυακά</string>
     <string name="content_description_add_document_from_list_icon">Προσθήκη εγγράφου από λίστα</string>
     <string name="content_description_add_document_from_qr_icon">Προσθήκη εγγράφου με QR</string>
+    <string name="content_description_sign_document_from_device_icon">Υπογραφή εγγράφου από τη συσκευή</string>
+    <string name="content_description_sign_document_from_qr_icon">Υπογραφή εγγράφου με QR</string>
     <string name="content_description_bookmark_icon">Αγαπημένο</string>
     <string name="content_description_bookmark_filled_icon">Στα αγαπημένα</string>
     <string name="content_description_certified_icon">Πιστοποιημένο</string>
@@ -123,7 +126,7 @@
     <string name="content_description_wallet_activated_icon">Το πορτοφόλι ενεργοποιήθηκε</string>
     <string name="content_description_wallet_secured_icon">Το πορτοφόλι προστατεύεται</string>
     <string name="content_description_info_icon">Πληροφορίες</string>
-    <string name="content_description_issuer_icon">Εκδότης</string>
+    <string name="content_description_id_cards_icon">Ταυτότητες</string>
     <string name="content_description_issuer_logo_icon">Λογότυπο εκδότη</string>
     <string name="content_description_menu_icon">Μενού</string>
     <string name="content_description_signature_icon">Υπογραφή</string>
@@ -159,6 +162,7 @@
     <string name="quick_pin_weak">Αυτό το PIN μαντεύεται εύκολα. Αποφύγετε το ίδιο ψηφίο επαναλαμβανόμενο, διαδοχικά ψηφία όπως 123456 και συνηθισμένα PIN.</string>
     <string name="quick_pin_device_lock_missing">Αυτή η συσκευή δεν έχει κλείδωμα οθόνης. Ορίστε ένα στις ρυθμίσεις της συσκευής για να προστατεύσετε καλύτερα το πορτοφόλι σας.</string>
     <string name="quick_pin_device_lock_required">Ορίστε κλείδωμα οθόνης στις ρυθμίσεις της συσκευής για να χρησιμοποιήσετε το πορτοφόλι.</string>
+    <string name="quick_pin_attempt_not_saved">Το πορτοφόλι δεν μπόρεσε να αποθηκεύσει τα προστατευμένα δεδομένα του. Δοκιμάστε ξανά.</string>
     <plurals name="quick_pin_locked_out">
         <item quantity="one">Πληκτρολογήσατε λάθος PIN %1$d φορά στη σειρά.\nΠεριμένετε %2$s πριν δοκιμάσετε ξανά.</item>
         <item quantity="other">Πληκτρολογήσατε λάθος PIN %1$d φορές στη σειρά.\nΠεριμένετε %2$s πριν δοκιμάσετε ξανά.</item>
@@ -255,6 +259,7 @@
     <string name="request_transaction_aesqc">Προηγμένη ηλεκτρονική υπογραφή με εγκεκριμένο πιστοποιητικό</string>
     <string name="request_transaction_aesealqc">Προηγμένη ηλεκτρονική σφραγίδα με εγκεκριμένο πιστοποιητικό</string>
     <string name="request_combination_option_title">Επιλογή %1$d από %2$d</string>
+    <string name="request_credential_choice_title">Κοινοποίηση αυτού του εγγράφου</string>
     <string name="request_no_data">Το έγγραφο που ζητείται δεν υπάρχει στο πορτοφόλι σας. Για περισσότερες πληροφορίες, επικοινωνήστε με τον εξουσιοδοτημένο εκδότη.</string>
     <string name="request_sticky_button_text">Κοινοποίηση</string>
     <string name="request_bottom_sheet_warning_title">Προσοχή</string>
@@ -393,9 +398,12 @@
     <string name="document_sign_title">Υπογραφή εγγράφου</string>
     <string name="document_sign_subtitle">Επιλέξτε ένα έγγραφο από τη συσκευή σας για να το υπογράψετε ηλεκτρονικά.</string>
     <string name="document_sign_select_document">Επιλογή εγγράφου</string>
+    <string name="document_sign_open_failed">Δεν ήταν δυνατό να ανοίξει το έγγραφο. Επιλέξτε ένα άλλο ή αποθηκεύστε το πρώτα στη συσκευή σας.</string>
+    <string name="document_sign_selection_unavailable">Η συσκευή σας δεν έχει εφαρμογή για την επιλογή εγγράφου.</string>
     <!--endregion-->
     <!-- region Qr Scan -->
     <string name="qr_scan_permission_not_granted">Δεν έχει δοθεί άδεια χρήσης της κάμερας\nΆνοιγμα ρυθμίσεων εφαρμογής</string>
+    <string name="qr_scan_camera_unavailable">Η κάμερα δεν είναι διαθέσιμη.\nΚλείστε όποια άλλη εφαρμογή τη χρησιμοποιεί και ανοίξτε ξανά αυτή την οθόνη.</string>
     <string name="qr_scan_informative_text_presentation_flow">Δυσκολεύεστε να σαρώσετε τον κωδικό QR;\nΔοκιμάστε έναν άλλο τρόπο</string>
     <string name="qr_scan_informative_text_issuance_flow">Δυσκολεύεστε να σαρώσετε τον κωδικό QR;\nΔοκιμάστε έναν άλλο τρόπο</string>
     <string name="qr_scan_informative_text_signature_flow">Δυσκολεύεστε να σαρώσετε τον κωδικό QR;\nΔοκιμάστε έναν άλλο τρόπο</string>
@@ -422,6 +430,7 @@
     <string name="document_details_issuer_card_expired_text">Έληξε</string>
     <string name="document_details_issuer_card_expired_message_text">Αυτό το έγγραφο έχει λήξει. Μπορείτε να το επανεκδώσετε.</string>
     <string name="document_details_reissue_blocked_text">Ο εκδότης ανακάλεσε ή έθεσε σε αναστολή αυτό το έγγραφο, οπότε δεν μπορεί να επανεκδοθεί.</string>
+    <string name="document_details_reissue_type_changed_text">Ο εκδότης άλλαξε τον τύπο αυτού του εγγράφου, οπότε δεν μπορεί να επανεκδοθεί. Αν προσθέσετε ξανά το έγγραφο, θα εκδοθεί με τον νέο τύπο.</string>
     <string name="document_details_secondary_button_text">Αφαίρεση από το πορτοφόλι</string>
     <string name="document_details_bottom_sheet_bookmark_info_title">Αποθηκεύτηκε στα αγαπημένα</string>
     <string name="document_details_bottom_sheet_bookmark_info_message">Το έγγραφο προστέθηκε στα αγαπημένα σας.</string>
