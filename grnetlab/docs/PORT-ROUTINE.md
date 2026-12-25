@@ -178,6 +178,9 @@ A new, renamed, removed or reworded upstream text fails `IdentitySourcesTest`, w
 one: translate it in our flavour's Greek file and copy upstream's texts again, as
 `grnetlab/docs/greek.md`, "A new or changed upstream text", says (Patch id `greek-upstream`).
 
+In every port, `.github/README.md` gets the new release: the branch and the tag in "What works
+today", and the `git switch` in "Build it yourself" (Patch id `meta-devbox`). No check asks.
+
 ## Publish
 `publish` (by the copy, like every command from the move on) runs the proofs again, checks
 that origin's old release branch has not moved since the start, and prints the steps:
@@ -198,6 +201,8 @@ that origin's old release branch has not moved since the start, and prints the s
    - The merge gives its commits new ids, so `port/<version>-2` is the rest, moved onto them:
      `git fetch origin`, `git switch -c port/<version>-2 port/<version>`, then
      `git rebase --onto origin/grnetlab/<version> port/<version>-1`.
+   - The session's push hook asks for a reviewer's report for the tip of each half, as neither is
+     the commit reviewed in step 3: a short one, that its commits are those of `port/<version>`.
    - After both merges and a `git fetch origin`,
      `git diff port/<version> origin/grnetlab/<version>` shows nothing.
 5. **(maintainer)** Create the tag `grnetlab/<version>-r1`, switch the default branch, and set
