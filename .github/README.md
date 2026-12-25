@@ -9,8 +9,8 @@ official app and is not published in any app store.
 Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/](../wiki/).
 
 ## What works today
-- Branch `grnetlab/2026.12.44` is upstream's release `2026.12.44` (tag
-  `Wallet/Demo_Version=2026.12.44-Demo_Build=44`). Upstream's wallet behaves as in that release;
+- Branch `grnetlab/2026.12.45` is upstream's release `2026.12.45` (tag
+  `Wallet/Demo_Version=2026.12.45-Demo_Build=45`). Upstream's wallet behaves as in that release;
   marked hooks in upstream's wallet code let our flavour add its own Koin modules (H3),
   navigation graphs (H4), rows in Settings (H5) and items in the side menu (H6).
 - Its own flavour `grnetlab` (app ID `gr.grnet.eudiwallet.lab`, name "GRNET Wallet Lab", its own
@@ -149,7 +149,7 @@ git clone https://github.com/thodoris/eudi-app-android-wallet-ui.git
 cd eudi-app-android-wallet-ui
 ```
 ```bash
-git switch grnetlab/2026.12.44
+git switch grnetlab/2026.12.45
 ```
 
 Build the debug APK of our flavour:
