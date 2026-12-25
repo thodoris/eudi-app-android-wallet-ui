@@ -15,8 +15,9 @@
   - "Claims presented" are read from the answer itself, without the technical ones of an SD-JWT VC.
   - An entry is completed when the answer left the wallet. If recording the answer fails, it can be completed and have
     no claims presented.
-  - A refusal online is sent to the verifier (`declineRequest`, upstream's release after tag 44). Upstream ends the
-    session first, so the entry stays not completed, without claims presented, like any other refusal.
+  - A refusal of an OpenID4VP request, one that came by link or QR code, is sent to the verifier (`declineRequest`,
+    since upstream's tag 45); a website that asked through Android is not told this way. Upstream ends the session
+    first, so the entry stays not completed, without claims presented, like any other refusal.
   - An entry with claims presented and not completed had an error, was stopped, or lost its last event.
   - The type recorded for a requested document is the first one the request names, not always the one sent.
 - ARF v3.0.0: the wallet shows data only after the user approves (annex 2, RPA_07), and the log keeps no values
