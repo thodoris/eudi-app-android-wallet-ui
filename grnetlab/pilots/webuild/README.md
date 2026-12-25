@@ -147,7 +147,7 @@ In general:
 - Moldova's authorization server offers no pushed authorization requests (PAR): its metadata,
   `https://wallet.staging.egov.md/.well-known/oauth-authorization-server/sandbox`, names no
   `pushed_authorization_request_endpoint` (read 2026-12-25). The ARF asks for them (annex 2.02, ISSU_01:
-  OpenID4VCI as HAIP 1.0, section 4, profiles it), and upstream's `main` requires them (2026-12-25). For
+  OpenID4VCI as HAIP 1.0, section 4, profiles it), and upstream requires them since its tag 45. For
   this one issuer the profile says `PushedRequestsChoice.IfSupported`, so that "Add document" does not stop
   there for this reason. Once that metadata names the endpoint, the wallet uses it by itself; then take the
   exception out of `WeBuildProfiles.kt` and its test.
