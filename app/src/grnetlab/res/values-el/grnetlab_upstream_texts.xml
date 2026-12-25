@@ -430,7 +430,7 @@
     <string name="document_details_issuer_card_expired_text">Έληξε</string>
     <string name="document_details_issuer_card_expired_message_text">Αυτό το έγγραφο έχει λήξει. Μπορείτε να το επανεκδώσετε.</string>
     <string name="document_details_reissue_blocked_text">Ο εκδότης ανακάλεσε ή έθεσε σε αναστολή αυτό το έγγραφο, οπότε δεν μπορεί να επανεκδοθεί.</string>
-    <string name="document_details_reissue_type_changed_text">Ο εκδότης άλλαξε τον τύπο αυτού του εγγράφου, οπότε δεν μπορεί να επανεκδοθεί. Αν προσθέσετε ξανά το έγγραφο, θα εκδοθεί με τον νέο τύπο.</string>
+    <string name="document_details_reissue_type_changed_text">Ο εκδότης άλλαξε το είδος αυτού του εγγράφου, οπότε δεν μπορεί να επανεκδοθεί. Αν προσθέσετε ξανά το έγγραφο, θα εκδοθεί το νέο είδος.</string>
     <string name="document_details_secondary_button_text">Αφαίρεση από το πορτοφόλι</string>
     <string name="document_details_bottom_sheet_bookmark_info_title">Αποθηκεύτηκε στα αγαπημένα</string>
     <string name="document_details_bottom_sheet_bookmark_info_message">Το έγγραφο προστέθηκε στα αγαπημένα σας.</string>

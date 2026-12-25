@@ -30,6 +30,7 @@ module's English.
 | attribute, claim | στοιχείο | χαρακτηριστικό (43) |
 | attestation | ψηφιακή βεβαίωση | ηλεκτρονική βεβαίωση χαρακτηριστικών (44) |
 | document | έγγραφο | |
+| type (of a document, a signature, a transaction) | είδος | |
 | issuer; provider | εκδότης; πάροχος | |
 | wallet provider | πάροχος του πορτοφολιού | the same |
 | authenticate, authentication | ταυτοποιηθείτε, ταυτοποίηση | επαλήθευση ταυτότητας (5) |
