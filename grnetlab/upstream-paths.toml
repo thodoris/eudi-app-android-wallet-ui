@@ -174,7 +174,7 @@ ours = "a profile switch empties the list Android offers to websites, and the ne
 
 [[watch]]
 path = "storage-logic/src/main/java/eu/europa/ec/storagelogic/di/LogicStorageModule.kt"
-ours = "we call provideAppDatabase with a context that gives the open profile's file, and replace its binding (ADR-0012)"
+ours = "we call provideAppDatabase with a context that gives the open profile's file, and replace its binding (ADR-0012); we call provideRevokedDocumentDao and replace its binding (ADR-0019)"
 
 [[watch]]
 path = "storage-logic/src/main/java/eu/europa/ec/storagelogic/service/DatabaseService.kt"
@@ -318,7 +318,7 @@ ours = "it names the logos our art replaces (ADR-0009)"
 
 [[watch]]
 path = "ui-logic/src/main/java/eu/europa/ec/uilogic/container/EudiComponentActivity.kt"
-ours = "ADR-0007's open point: links and NFC taps while the blocking screen shows; each request for data ends at the home screen, which the demos' texts tell the presenter"
+ours = "ADR-0007's open point: links and NFC taps while the blocking screen shows; each request for data ends at the home screen, which the demos' texts tell the presenter; showOpenSigning reacts only to the launcher's ACTION_MAIN, which a tap on our notices sends (ADR-0019)"
 
 [[watch]]
 path = "ui-logic/src/main/java/eu/europa/ec/uilogic/container/EudiComponentActivityHelper.kt"
