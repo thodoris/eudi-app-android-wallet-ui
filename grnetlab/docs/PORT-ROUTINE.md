@@ -185,31 +185,38 @@ today", and the `git switch` in "Build it yourself" (Patch id `meta-devbox`). No
 
 ## Publish
 `publish` (by the copy, like every command from the move on) runs the proofs again, checks
-that origin's old release branch has not moved since the start, and prints the steps:
-1. Push the release tag to origin.
-2. **(maintainer)** Create the new release branch `grnetlab/<version>` at the tag (from the
-   tag, in the browser, if the push is refused).
-3. Run the reviewer agent, then push `port/<version>`.
-4. **(maintainer)** Merge the pull request from `port/<version>` into `grnetlab/<version>`
-   with the ruleset's bypass, after `build-and-test` and `guard-pr` pass and a phone check
-   (the APK of the `port/` branch's CI run). `guard-base` cannot pass on a port's pull request:
-   it runs the base branch's guard, and the new release branch, at upstream's tag, has none.
-   **More than 100 commits** (`git rev-list --count <tag>..port/<version>`): GitHub's "Rebase
+that origin's old release branch has not moved since the start, and prints the steps with their
+commands. The tag, the release branch and the merges cannot be deleted or rewritten under the
+rulesets, so they come after the build and the phone check; a `port/` branch can be deleted.
+1. Run the reviewer agent, then push `port/<version>`. CI builds and tests it, keeps its APK, and
+   runs the guard and detekt on the whole series (`port-guard`). The whole run must be green: a red
+   run may still have an APK, and it is not for the phone.
+2. **(maintainer)** The phone check, with that APK. First do "Before the phone check" below. From
+   here until the build after step 5 is green, install nothing else: the old release would go over
+   the new one, and between two halves the release branch holds half of our app.
+3. **(maintainer)** Push the release tag to origin.
+4. **(maintainer)** Create the new release branch `grnetlab/<version>` at the tag's commit with
+   `git push`; the ruleset takes a new branch (in the browser, from the tag, if it is refused).
+5. **(maintainer)** Merge the pull request from `port/<version>` into `grnetlab/<version>`
+   with the ruleset's bypass, after `build-and-test` and `guard-pr` pass. `guard-base` cannot
+   pass on a port's pull request: it runs the base branch's guard, and the new release branch, at
+   upstream's tag, has none.
+   **More than 100 commits** (`publish` counts them and prints the commands): GitHub's "Rebase
    and merge" stops at 100 (its documentation, "Repository limits"), and the ruleset allows no
-   other kind. Once CI, the phone check and `guard.py` pass on the whole `port/<version>`,
-   merge it as two pull requests, both with the bypass:
+   other kind. Merge it as two pull requests, one after the other, both with the bypass:
    - `port/<version>-1`, a branch at a commit near the middle. It need not build, and
-     `guard-pr` fails on it: its base file still names the old release.
+     `guard-pr` and `port-guard` fail on it: its base file still names the old release. Expect
+     GitHub's mail about the red run. Two halves are enough up to 200 commits.
    - The merge gives its commits new ids, so `port/<version>-2` is the rest, moved onto them:
      `git fetch origin`, `git switch -c port/<version>-2 port/<version>`, then
      `git rebase --onto origin/grnetlab/<version> port/<version>-1`.
    - The session's push hook asks for a reviewer's report for the tip of each half, as neither is
-     the commit reviewed in step 3: a short one, that its commits are those of `port/<version>`.
+     the commit reviewed in step 1: a short one, that its commits are those of `port/<version>`.
    - After both merges and a `git fetch origin`,
      `git diff port/<version> origin/grnetlab/<version>` shows nothing.
-5. **(maintainer)** Create the tag `grnetlab/<version>-r1`, switch the default branch, and set
+6. **(maintainer)** Create the annotated tag `grnetlab/<version>-r1`, switch the default branch, and set
    the branch rule of the environment `grnetlab-pr` (COMMITS.md).
-6. Run `check --late` (by the copy). It lists anything merged into the old release after the
+7. Run `check --late` (by the copy). It lists anything merged into the old release after the
    start and is not on the new release branch by content; move each onto the new release as a
    `feat/` branch. When nothing is missing and the new release branch on origin has the port
    commit, the port is finished: its state and the copy of the tools are removed. Before the
@@ -217,6 +224,33 @@ that origin's old release branch has not moved since the start, and prints the s
    merged together with a fix) stays listed, as the content differs: once you have checked
    that its change is on the new release, end the port by removing its folder,
    `rm -r .git/grnetlab-port`.
+
+## Before the phone check: can the new version read what the phone has?
+The app is installed over the one in use, and wallet-core may write its documents in a way the older
+version refuses. So compare how the two versions store data, in their sources, before anyone installs it.
+The proofs, the build and our tests do not see this.
+1. Get the published sources of both versions: `<library>-<version>-sources.jar` on Maven Central, for
+   wallet-core (its version is in `gradle/libs.versions.toml`) and for the document manager, openid4vci
+   and multipaz that each one's `.pom` names.
+2. Compare what is written to the phone. A field that is new needs a default, a name that changed needs
+   its old one still read:
+
+   | On the phone | Where to look |
+   | --- | --- |
+   | Documents, credentials, key records | multipaz: `AndroidStorageTable`, `CredentialLoader`, `KeyBoundMdocCredential`, `AndroidSecureAreaKeyMetadata` |
+   | How often a document is used | the document manager: `Extensions.kt`, the names of the credential policies |
+   | Renewal data, tokens, documents still waiting | wallet-core: `IssuanceMetadata`, `IssuanceMetadataStore`, `StoredTokens.kt`, `StoredDeferredContext`, `DeferredContext`, `ProcessDeferredOutcome`, `DataSealer` |
+   | DPoP and wallet attestation keys | wallet-core: `DPopConfig`, `SecureAreaDpopSigner`, `DefaultWalletKeyManager` |
+   | History entries | wallet-core: `TransactionLogCodec.kt`, `TransactionEntry`, and upstream's `WalletCoreTransactionLogController` |
+   | Database, preferences, PIN | upstream: `storage-logic` (entities, version, migrations, journal mode, SQLCipher's version) and `PrefsController`'s keys |
+3. Look for what deletes data that it cannot read (a destructive migration, an entry dropped when the list
+   is read), and whether the old version can read what the new one writes: usually there is no way back.
+4. Compare the defaults of `OpenId4VciManager.Config`, `DCAPIConfig` and `EudiWalletConfig` too: a new one
+   can stop an issuer that worked, and no test of ours names it.
+5. Give the phone check the result: safe or not, the way back or that there is none, and what to write down
+   first (each profile's documents and newest history entry: a document that cannot be read is missing
+   without a message). Each line of the check says which button, in which state to leave a switch, which
+   browser it needs and what to type.
 
 ## When something goes wrong
 - `abort` (by the copy) undoes the run here: the rebase, the local `port/` branch, the state

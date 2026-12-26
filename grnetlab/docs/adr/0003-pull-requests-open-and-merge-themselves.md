@@ -61,7 +61,7 @@ has it and can read secrets ("Events that trigger workflows", workflow_run).
   the current release branch may use, never code from a pull request. It acts as the
   maintainer, a bypass actor. Code holding it could: push to, create and delete branches the
   ruleset does not protect (`main`, `feat/*`, `port/*`), and such a push starts workflows;
-  create or delete tags outside `grnetlab/*`, publish releases, write files through the
+  create tags, and delete those outside `grnetlab/*` and `Wallet/*`, publish releases, write files through the
   contents API; open, change and merge pull requests, including past the rules. It cannot push
   to `grnetlab/*` (the bypass is for pull requests only) or change `.github/workflows/` (no
   Workflows permission). Only the opener holds it; the opener calls no merge itself, but the

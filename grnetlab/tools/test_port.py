@@ -40,6 +40,7 @@ port = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(port)
 gitio = importlib.import_module("portlib.gitio")  # port.py put HERE on sys.path
 state = importlib.import_module("portlib.state")
+steps = importlib.import_module("portlib.steps")
 ExitCode = port.ExitCode
 TidyPlan = importlib.import_module("portlib.model").TidyPlan
 
@@ -190,6 +191,10 @@ class PortTest(unittest.TestCase):
         self.git("checkout", "-q", RELEASE)
         return sha
 
+    def merge_the_port(self) -> None:
+        """What the maintainer's merge leaves: the new release branch with the port commit."""
+        self.git("push", "-q", "origin", f"{PORT_BRANCH}:refs/heads/grnetlab/2026.12.45")
+
     def copy_of_port(self) -> Path:
         """The running port's own copy of the tools (in the git folder)."""
         return self.work / ".git" / "grnetlab-port" / "tools" / "port.py"
@@ -237,6 +242,46 @@ class CleanMoveTest(PortTest):
         self.assertIn(f"git push origin 'refs/tags/{T45}'", out)
         self.assertIn(f"the pull request from {PORT_BRANCH} into grnetlab/2026.12.45", out)
         self.assertIn("origin is not on GitHub", out)  # a local folder here
+        # What cannot be undone comes after the port branch, its build and the phone check.
+        order = [f"git push -u origin {PORT_BRANCH}", "'Before the phone check'", f"'refs/tags/{T45}'",
+                 ":refs/heads/grnetlab/2026.12.45", "the pull request from", "git tag -a",
+                 f"from {RELEASE} to grnetlab/2026.12.45", "environment grnetlab-pr", "check --late"]
+        self.assertEqual(sorted(order, key=out.index), order, out)
+        # The tag's command, run as printed after the merge, marks the new release branch's tip.
+        self.merge_the_port()
+        tag = next(line for line in out.splitlines() if "git tag -a" in line)
+        for command in tag.split("the maintainer: ")[1].split(" && "):
+            self.git(*command.split()[1:])
+        self.assertEqual(self.git("rev-parse", "grnetlab/2026.12.45-r1^{commit}", cwd=self.origin),
+                         self.git("rev-parse", PORT_BRANCH))
+
+    def test_a_series_too_long_for_one_pull_request_is_published_as_two_halves(self):
+        self.make_series()
+        self.make_45(**{"core/Foo.kt": "class Foo(val x: Int)\n"})
+        self.assertEqual(self.port("start", T45)[0], ExitCode.DONE)
+        series = self.git("rev-list", "--reverse", f"{T45}..{PORT_BRANCH}").splitlines()
+        with mock.patch.object(steps, "MERGE_LIMIT", len(series)):
+            _, out = self.port("publish")
+        self.assertIn(f"the pull request from {PORT_BRANCH} into", out)
+        self.assertNotIn(f"{PORT_BRANCH}-1", out)
+
+        with mock.patch.object(steps, "MERGE_LIMIT", len(series) - 1):
+            code, out = self.port("publish")
+        self.assertEqual(code, ExitCode.DONE, out)
+        self.assertNotIn("the pull request from", out)
+        # The printed commands, run as they are with the merge that GitHub does in between.
+        commands = [line.strip().removeprefix("after that merge: ") for line in out.splitlines()]
+        cut = next(c for c in commands if c.startswith("git branch "))
+        move = next(c for c in commands if c.startswith("git fetch ") and "rebase --onto" in c)
+        self.git(*cut.split()[1:])
+        half = self.git("rev-list", "--count", f"{T45}..{PORT_BRANCH}-1")
+        self.assertEqual(int(half), len(series) // 2)
+        self.git("push", "-q", "origin", f"{PORT_BRANCH}-1:refs/heads/grnetlab/2026.12.45")
+        for command in move.split(" && "):
+            self.git(*command.split()[1:])
+        self.git("diff", "--exit-code", PORT_BRANCH, f"{PORT_BRANCH}-2")
+        rest = self.git("rev-list", "--count", f"origin/grnetlab/2026.12.45..{PORT_BRANCH}-2")
+        self.assertEqual(int(half) + int(rest), len(series))
 
     def test_watched_paths_and_the_summary_are_reported(self):
         self.make_series()
@@ -801,10 +846,6 @@ class OriginTest(PortTest):
         self.assertEqual(code, ExitCode.FAILED, out)
         self.assertIn("the port started from", out)
         self.assertNotIn("git push", out)
-
-    def merge_the_port(self) -> None:
-        """What the maintainer's merge leaves: the new release branch with the port commit."""
-        self.git("push", "-q", "origin", f"{PORT_BRANCH}:refs/heads/grnetlab/2026.12.45")
 
     def test_check_late_before_the_merge_is_not_a_pass(self):
         self.assertEqual(self.port("start", T45)[0], ExitCode.DONE)
