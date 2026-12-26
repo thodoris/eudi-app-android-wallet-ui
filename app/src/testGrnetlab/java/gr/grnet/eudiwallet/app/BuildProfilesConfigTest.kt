@@ -19,10 +19,12 @@ package gr.grnet.eudiwallet.app
 import android.app.Application
 import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.model.DocumentIdentifier
+import eu.europa.ec.eudi.openid4vci.CredentialResponseEncryptionPolicy
 import eu.europa.ec.eudi.wallet.issue.openid4vci.OpenId4VciManager.ClientAuthenticationType
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.IssuersChoice
 import gr.grnet.eudiwallet.profile.Profile
+import gr.grnet.eudiwallet.profile.ResponseEncryptionChoice
 import gr.grnet.eudiwallet.profile.WalletProviderHostChoice
 import gr.grnet.eudiwallet.upstream.config.ProfileWalletCoreConfig
 import gr.grnet.eudiwallet.webuild.WeBuildProfiles
@@ -91,6 +93,28 @@ class BuildProfilesConfigTest {
                     issuer.config.clientAuthenticationType,
                 )
             }
+        }
+    }
+
+    /**
+     * Upstream insists on encrypted answers, by wallet-core's default. When a port changes that, this
+     * fails: the exceptions that issuers state may then have no reason any more.
+     */
+    @Test
+    fun onlyAnIssuerThatSaysSoMayAnswerUnencrypted() {
+        WeBuildProfiles.ALL.forEach { profile ->
+            assertEquals(
+                profile.name,
+                (profile.issuers as IssuersChoice.Replace).issuers.associate { issuer ->
+                    issuer.identifier to when (issuer.responseEncryption) {
+                        ResponseEncryptionChoice.Inherit -> CredentialResponseEncryptionPolicy.REQUIRED
+                        ResponseEncryptionChoice.IfSupported -> CredentialResponseEncryptionPolicy.SUPPORTED
+                    }
+                },
+                configOf(profile).issuersConfig.associate { issuer ->
+                    issuer.issuerUrl to issuer.config.responseEncryptionConfig.credentialResponseEncryptionPolicy
+                },
+            )
         }
     }
 

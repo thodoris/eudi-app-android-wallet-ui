@@ -22,6 +22,7 @@ import gr.grnet.eudiwallet.profile.PidUseChoice
 import gr.grnet.eudiwallet.profile.Profile
 import gr.grnet.eudiwallet.profile.ProfileId
 import gr.grnet.eudiwallet.profile.PushedRequestsChoice
+import gr.grnet.eudiwallet.profile.ResponseEncryptionChoice
 import gr.grnet.eudiwallet.profile.TrustChoice
 import gr.grnet.eudiwallet.profile.WalletProviderHostChoice
 
@@ -38,8 +39,12 @@ object WeBuildProfiles {
         issuers = IssuersChoice.Replace(
             listOf(
                 Issuer(WeBuildServers.TEST_BED_ISSUER),
-                // Its server offers no pushed requests (README, "Limits").
-                Issuer(WeBuildServers.MOLDOVA_ISSUER, PushedRequestsChoice.IfSupported),
+                // Its servers offer neither pushed requests nor encrypted answers (README, "Limits").
+                Issuer(
+                    WeBuildServers.MOLDOVA_ISSUER,
+                    pushedRequests = PushedRequestsChoice.IfSupported,
+                    responseEncryption = ResponseEncryptionChoice.IfSupported,
+                ),
             ),
         ),
         walletProviderHost = WalletProviderHostChoice.Replace(WeBuildServers.GRNET_WALLET_PROVIDER),
