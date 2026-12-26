@@ -80,10 +80,8 @@ class ServerCheckImpl(
             ?: Verdict.Fits
     }
 
-    private suspend fun askProvider(): Verdict {
-        attestations.getWalletAttestation(temporaryKey()).getOrThrow()
-        return Verdict.Answers
-    }
+    private suspend fun askProvider(): Verdict =
+        attestations.getWalletAttestation(temporaryKey()).map { Verdict.Answers }.getOrThrow()
 
     companion object {
         /** For each server; the app's own limit for one request is longer. */

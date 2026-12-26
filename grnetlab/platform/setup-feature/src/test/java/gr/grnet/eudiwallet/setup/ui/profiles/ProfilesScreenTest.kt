@@ -103,7 +103,7 @@ class ProfilesScreenTest {
         showScreen()
 
         composeRule.onNodeWithText(context.getString(R.string.grnetlab_check)).assertIsEnabled().performClick()
-        interactor.answers.trySend(listOf(ServerUi("one.test", ServerMark.BAD, "Does not fit")))
+        interactor.answers.trySend(listOf(ServerUi("one.test", ServerMark.BAD, "Does not fit"))).getOrThrow()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("one.test").assertIsDisplayed()
