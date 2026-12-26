@@ -25,3 +25,4 @@ that keeps the decision (a budget set, a consequence seen in practice) is a date
 | [0015](0015-explain-a-request.md) | A request for data is explained in plain words, and no text says more than the history proves | accepted |
 | [0016](0016-demos.md) | A demo is data, and the wallet ticks only what it can check | accepted |
 | [0017](0017-menus.md) | The side menu holds what is used, Settings what is set; an item carries its route (H5, H6) | accepted |
+| [0018](0018-server-check.md) | The open profile's servers are checked by reading an offer, and nothing is kept | accepted |

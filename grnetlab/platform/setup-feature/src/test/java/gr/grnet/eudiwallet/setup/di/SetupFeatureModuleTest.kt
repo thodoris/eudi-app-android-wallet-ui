@@ -47,6 +47,7 @@ import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.profile.Profile
 import gr.grnet.eudiwallet.profile.ProfileCatalog
 import gr.grnet.eudiwallet.profile.ProfileId
+import gr.grnet.eudiwallet.servercheck.ServerCheck
 import gr.grnet.eudiwallet.setup.FakeAppLanguage
 import gr.grnet.eudiwallet.setup.FakeProfileSwitcher
 import gr.grnet.eudiwallet.setup.config.VariantConfigUILogic
@@ -95,6 +96,7 @@ class SetupFeatureModuleTest {
                 factory<ConfigLogic> { mock() }
                 factory<PrefKeys> { mock() }
                 single<StrongBoxCheck> { mock() }
+                factory<ServerCheck> { mock() }
                 single<ActiveProfile> { ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO) }
                 single { catalog }
                 single { MenuTools(emptyList()) }

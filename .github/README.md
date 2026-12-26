@@ -36,6 +36,8 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   app starts again with it (a few seconds later if a document is being renewed) and you unlock it as
   usual. Nothing is deleted: each profile keeps its own documents and history on the phone, and
   going back shows them again ([ADR-0012](../grnetlab/docs/adr/0012-a-wallet-for-each-profile.md)).
+  "Check", beside the open profile, asks its issuers and its wallet provider whether they answer and
+  fit the profile's settings; it keeps nothing ([ADR-0018](../grnetlab/docs/adr/0018-server-check.md)).
   A profile is empty the first time it is opened. The PIN and the settings are shared. "Reset
   wallet" deletes the documents of every profile. A closed profile's documents are not renewed or
   checked until it is opened. If the app is sent to the background during the switch, it closes and

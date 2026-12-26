@@ -30,6 +30,7 @@ import eu.europa.ec.corelogic.worker.ReIssuanceWorkManager
 import eu.europa.ec.corelogic.worker.RevocationWorkManager
 import eu.europa.ec.dashboardfeature.interactor.DashboardInteractor
 import eu.europa.ec.dashboardfeature.interactor.SettingsInteractor
+import eu.europa.ec.networklogic.repository.WalletAttestationRepository
 import eu.europa.ec.startupfeature.interactor.SplashInteractor
 import eu.europa.ec.storagelogic.dao.DeferredDocumentScheduleDao
 import eu.europa.ec.storagelogic.dao.FailedReIssuedDocumentDao
@@ -80,7 +81,8 @@ import kotlin.reflect.KClass
  * workers from upstream's own bindings; some of those lead to upstream's database (SQLCipher's
  * native library: the documents and history controllers and the workers' DAOs) and to its configuration's
  * preference reads (ConfigLogic, whose binding ours replaces: UpstreamAdapterModuleTest checks
- * that one). Upstream's own graph test (TestKoinGraphResolution) resolves
+ * that one). The wallet provider's repository leads to the app's web client, which reads the build
+ * type from that configuration. Upstream's own graph test (TestKoinGraphResolution) resolves
  * those with an in-memory database and preferences, which this module cannot build (Room is not
  * on its compile classpath), so here they are inert stand-ins: the test resolves our wiring of
  * upstream's pieces, not upstream's graph. Workers are made as WorkManager makes them, through
@@ -102,6 +104,7 @@ class CompositionTest {
                 factory<WalletCoreDocumentsController> { inert() }
                 single<WalletCoreTransactionLogController> { inert() }
                 single<ConfigLogic> { inert() }
+                factory<WalletAttestationRepository> { inert() }
                 single<RevokedDocumentDao> { inert() }
                 single<StatusRefreshFailureDao> { inert() }
                 single<FailedReIssuedDocumentDao> { inert() }

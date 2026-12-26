@@ -33,6 +33,8 @@ module's English.
 | type (of a document, a signature, a transaction) | είδος | |
 | issuer; provider | εκδότης; πάροχος | |
 | wallet provider | πάροχος του πορτοφολιού | the same |
+| wallet attestation | αποδεικτικό του πορτοφολιού | |
+| server | διακομιστής | |
 | authenticate, authentication | ταυτοποιηθείτε, ταυτοποίηση | επαλήθευση ταυτότητας (5) |
 | verify, verified (an issuer, a party) | επιβεβαιώνω, επιβεβαιωμένος | |
 | verification (a document's use) | επαλήθευση | επικύρωση (41) |

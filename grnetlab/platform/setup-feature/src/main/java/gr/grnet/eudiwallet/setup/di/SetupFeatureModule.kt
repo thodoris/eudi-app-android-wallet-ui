@@ -71,7 +71,13 @@ val setupFeatureModule = module {
     }
     single<ConfigUILogic> { VariantConfigUILogic(base = provideConfigUILogic()) }
     factory<ProfilesInteractor> {
-        ProfilesInteractorImpl(active = get(), profiles = get<ProfileCatalog>().profiles, switch = get())
+        ProfilesInteractorImpl(
+            active = get(),
+            profiles = get<ProfileCatalog>().profiles,
+            switch = get(),
+            serverCheck = get(),
+            resourceProvider = get(),
+        )
     }
     factory<LanguageInteractor> { LanguageInteractorImpl(appLanguage = get(), resourceProvider = get()) }
     factory<DiagnosticsInteractor> {
