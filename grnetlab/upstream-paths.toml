@@ -266,7 +266,7 @@ ours = "all profiles share these preferences, the database key and the PIN among
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/controller/WalletCoreDocumentsController.kt"
-ours = "it reads issuersConfig once per controller (when the DPoP choice and a profile's issuers take effect), refuses offers of issuers not in it, and applies documentIssuanceConfig, which a profile may change"
+ours = "it reads issuersConfig once per controller (when the DPoP choice and a profile's issuers take effect), refuses offers of issuers not in it, and applies documentIssuanceConfig, which a profile may change; it calls RevokedDocumentDao.delete only for documents that are gone, which removes their notice (ADR-0019)"
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/config/VciConfig.kt"
@@ -286,7 +286,11 @@ ours = "our tests implement it"
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/worker/RevocationWorkManager.kt"
-ours = "our worker binding makes it under a known profile only (ADR-0007)"
+ours = "our worker binding makes it under a known profile only (ADR-0007); it alone writes each change of a document's status through RevokedDocumentDao, which our notices tell (ADR-0019)"
+
+[[watch]]
+path = "storage-logic/src/main/java/eu/europa/ec/storagelogic/dao/RevokedDocumentDao.kt"
+ours = "our DAO wraps it and tells the user at store and delete (ADR-0019); a new way to write would not be told"
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/worker/ReIssuanceWorkManager.kt"
