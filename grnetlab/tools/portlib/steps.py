@@ -49,6 +49,7 @@ GITHUB_RE = re.compile(r"^(?:git@github\.com:|ssh://git@github\.com/|https://git
                        r"([^/]+/[^/]+?)(?:\.git)?/?$")
 RELEASE_RE = re.compile(r"^grnetlab/(\d{4})\.(\d{2})\.(\d+)$")
 PORT_PATCH = "upstream-base"
+MERGE_LIMIT = 100  # the most commits GitHub's "Rebase and merge" takes (its "Repository limits")
 ZERO = "0" * 40
 COMMIT_TIMEOUT = 600  # the port commit runs the commit hooks, which may set themselves up first
 
@@ -648,19 +649,61 @@ def publish(git: Git, opts: Options, say: Print) -> ExitCode:
         return report.exit_code
     release = Release.parse(st.target_tag)
     say("\n".join([
-        "Publish (grnetlab/docs/PORT-ROUTINE.md, 'Publish'):",
-        f"  1. git push {REMOTE} 'refs/tags/{release.tag}'",
-        f"  2. the new release branch {release.branch} at the tag (if a push is refused, "
-        f"the maintainer creates it from the tag in the browser):",
-        f"     git push {REMOTE} '{st.target}:refs/heads/{release.branch}'",
-        f"  3. the reviewer agent, then: git push -u {REMOTE} {st.port_branch}",
-        f"  4. the pull request from {st.port_branch} into {release.branch}, for the maintainer: "
-        + (compare_link(git.out("remote", "get-url", REMOTE), release.branch, st.port_branch)
-           or f"{REMOTE} is not on GitHub: open it there"),
-        "  5. after the bypass merge and the phone check: the tag, the default-branch switch, the "
-        f"environment rule, then `{command(git, 'check --late')}`",
+        "Publish (grnetlab/docs/PORT-ROUTINE.md, 'Publish'). Steps 1 and 2 leave nothing permanent on GitHub:",
+        f"  1. the reviewer agent, then: git push -u {REMOTE} {st.port_branch}",
+        "     CI builds it, runs the guard on the whole series and keeps the APK",
+        "     (the whole run must be green: a red one is not for the phone)",
+        "  2. 'Before the phone check' in PORT-ROUTINE: can the new version read what the phone has?",
+        "     Then the maintainer's phone check with that APK. What follows is permanent on GitHub:",
+        f"  3. the maintainer: git push {REMOTE} 'refs/tags/{release.tag}'",
+        f"  4. the maintainer, the new release branch at the tag: "
+        f"git push {REMOTE} {st.target}:refs/heads/{release.branch}",
+        "     until step 5 is done and its build is green, a build of the release branch is not for the phone",
+        *_merge_steps(git, st, release),
+        *_last_steps(git, st, release),
     ]))
     return ExitCode.DONE
+
+
+def _merge_steps(git: Git, st: PortState, release: Release) -> list[str]:
+    """Step 5 of `publish`: one pull request, or two halves when GitHub would refuse one."""
+    def link(head: str) -> str:
+        return (compare_link(git.out("remote", "get-url", REMOTE), release.branch, head)
+                or f"{REMOTE} is not on GitHub: open it there")
+
+    series = git.out("rev-list", "--reverse", f"{st.target}..{st.port_branch}").splitlines()
+    if len(series) <= MERGE_LIMIT:
+        return [f"  5. the maintainer, the pull request from {st.port_branch} into {release.branch}, "
+                f"with the bypass: {link(st.port_branch)}"]
+    middle = len(series) // 2
+    first, second = f"{st.port_branch}-1", f"{st.port_branch}-2"
+    return [
+        f"  5. {len(series)} commits, and GitHub merges at most {MERGE_LIMIT} in one pull request: two, one "
+        f"after the other, each with a short review and the bypass ('More than {MERGE_LIMIT} commits')",
+        f"     git branch {first} {series[middle - 1]}",
+        f"     git push -u {REMOTE} {first}",
+        f"     the maintainer: {link(first)}",
+        f"     after that merge: git fetch {REMOTE} && git switch -c {second} {st.port_branch} && "
+        f"git rebase --onto {REMOTE}/{release.branch} {first}",
+        f"     git push -u {REMOTE} {second}",
+        f"     the maintainer: {link(second)}",
+        f"     after both: git fetch {REMOTE} && git diff {st.port_branch} {REMOTE}/{release.branch} "
+        "shows nothing",
+    ]
+
+
+def _last_steps(git: Git, st: PortState, release: Release) -> list[str]:
+    """Steps 6 and 7 of `publish`: the result's tag, the two settings, and the end of the port."""
+    m = GITHUB_RE.match(git.out("remote", "get-url", REMOTE).strip())
+    settings = f"https://github.com/{m[1]}/settings" if m else "the repository's settings"
+    tag = f"{release.branch}-r1"
+    return [
+        f"  6. the maintainer: git fetch {REMOTE} && git tag -a {tag} -m {tag} "
+        f"{REMOTE}/{release.branch} && git push {REMOTE} refs/tags/{tag}",
+        f"     the default branch, from {st.old_branch} to {release.branch}: {settings}",
+        f"     the same change in the branch rule of the environment grnetlab-pr: {settings}/environments",
+        f"  7. {command(git, 'check --late')}",
+    ]
 
 
 def abort(git: Git, say: Print) -> ExitCode:

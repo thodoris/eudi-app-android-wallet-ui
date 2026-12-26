@@ -33,8 +33,8 @@ checks all of it (checks G2 and G8 in [ARCHITECTURE.md](ARCHITECTURE.md)).
 
 Nobody pushes to `grnetlab/*` directly: a GitHub ruleset refuses it, for everyone (the
 maintainer's bypass applies to pull requests only). Only rebase
-merges are allowed, force-pushes and deletions are refused, and tags `grnetlab/*` cannot be
-moved or deleted.
+merges are allowed, force-pushes and deletions are refused, and tags `grnetlab/*` and `Wallet/*`
+(upstream's releases) cannot be moved or deleted.
 
 `feat/*` and `port/*` branches may be rebased and force-pushed; `grnetlab/*` never.
 
