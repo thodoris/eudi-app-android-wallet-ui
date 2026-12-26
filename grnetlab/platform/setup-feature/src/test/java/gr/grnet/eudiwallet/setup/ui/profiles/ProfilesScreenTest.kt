@@ -18,7 +18,9 @@ package gr.grnet.eudiwallet.setup.ui.profiles
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -29,8 +31,11 @@ import androidx.test.core.app.ApplicationProvider
 import eu.europa.ec.uilogic.component.AppIcons
 import gr.grnet.eudiwallet.setup.R
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchPartialState
+import gr.grnet.eudiwallet.setup.ui.profiles.model.ServerMark
+import gr.grnet.eudiwallet.setup.ui.profiles.model.ServerUi
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,7 +63,7 @@ class ProfilesScreenTest {
         composeRule.setContent { ProfilesScreen(navController, viewModel) }
     }
 
-    /** The active profile's row is marked "In use" and cannot be selected. */
+    /** The active profile's row is marked "In use" and cannot be selected; its check can. */
     @Test
     fun `the active profile cannot be selected`() {
         showScreen()
@@ -90,5 +95,35 @@ class ProfilesScreenTest {
 
         assertEquals("endProcess", interactor.switch.calls.last())
         verifyNoInteractions(navController)
+    }
+
+    /** One button, on the open profile's row; the answers open under it and the note stays above the list. */
+    @Test
+    fun `the check is on the open profile's row and its answers open under it`() {
+        showScreen()
+
+        composeRule.onNodeWithText(context.getString(R.string.grnetlab_check)).assertIsEnabled().performClick()
+        interactor.answers.trySend(listOf(ServerUi("one.test", ServerMark.BAD, "Does not fit")))
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("one.test").assertIsDisplayed()
+        composeRule.onNodeWithText("Does not fit").assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.grnetlab_check_not_checked)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.grnetlab_check)).assertIsNotEnabled()
+        assertEquals(emptyList<String>(), interactor.switch.calls)
+
+        val note = composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_profiles_note))
+        val firstProfile = composeRule.onNodeWithText("First")
+        assertTrue(note.getBoundsInRoot().bottom <= firstProfile.getBoundsInRoot().top)
+    }
+
+    @Test
+    fun `the info icon opens the rest of the explanation`() {
+        showScreen()
+
+        composeRule.onNodeWithContentDescription(context.getString(AppIcons.Info.contentDescriptionId)).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(context.getString(R.string.grnetlab_setup_profiles_explanation)).assertExists()
     }
 }

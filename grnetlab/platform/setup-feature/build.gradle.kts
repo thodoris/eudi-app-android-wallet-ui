@@ -34,6 +34,8 @@ dependencies {
     implementation(project(":grnetlab-profile-core"))
     implementation(project(":grnetlab-key-protection-core"))
     implementation(project(":grnetlab-key-protection-adapter"))
+    // The check of the open profile's servers.
+    implementation(project(":grnetlab-server-check-adapter"))
     // The profile switch and the app's language.
     implementation(project(":grnetlab-upstream-adapter"))
     // The start gate wraps upstream's SplashInteractor, the menus its DashboardInteractor and

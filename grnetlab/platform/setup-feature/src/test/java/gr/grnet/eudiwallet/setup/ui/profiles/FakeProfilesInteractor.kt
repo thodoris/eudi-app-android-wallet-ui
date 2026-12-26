@@ -20,12 +20,24 @@ import gr.grnet.eudiwallet.setup.FakeSwitchInteractor
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractor
 import gr.grnet.eudiwallet.setup.interactor.ProfilesInteractor
 import gr.grnet.eudiwallet.setup.ui.profiles.model.ProfileUi
+import gr.grnet.eudiwallet.setup.ui.profiles.model.ServerUi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.consumeAsFlow
 
-/** The profiles screen's interactor for its tests; a switch goes to [switch]. */
+/** The profiles screen's interactor for its tests; a switch goes to [switch], a check shows [answers]. */
 class FakeProfilesInteractor(
     val switch: FakeSwitchInteractor = FakeSwitchInteractor(),
 ) : ProfilesInteractor, ProfileSwitchInteractor by switch {
+    val answers = Channel<List<ServerUi>>(Channel.UNLIMITED)
+    var checks = 0
+
     override fun getProfiles(): List<ProfileUi> = PROFILES
+
+    override fun checkServers(): Flow<List<ServerUi>> {
+        checks++
+        return answers.consumeAsFlow()
+    }
 
     companion object {
         val PROFILES = listOf(

@@ -16,15 +16,23 @@
 
 package gr.grnet.eudiwallet.setup.interactor
 
+import eu.europa.ec.resourceslogic.provider.ResourceProvider
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.Profile
+import gr.grnet.eudiwallet.servercheck.ServerCheck
 import gr.grnet.eudiwallet.setup.ui.profiles.model.ProfileUi
+import gr.grnet.eudiwallet.setup.ui.profiles.model.ServerUi
 import gr.grnet.eudiwallet.setup.ui.profiles.model.toUi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
-/** What the profiles screen shows, and the profile switch. */
+/** What the profiles screen shows, the profile switch and the check of the open profile's servers. */
 interface ProfilesInteractor : ProfileSwitchInteractor {
     /** The profiles of this build, in their order, the active one marked. */
     fun getProfiles(): List<ProfileUi>
+
+    /** The open profile's servers and their answers, again with each one that comes; it asks when collected. */
+    fun checkServers(): Flow<List<ServerUi>>
 }
 
 /** [profiles]: those compiled into the app; [active]: the one this process runs with. */
@@ -32,6 +40,11 @@ class ProfilesInteractorImpl(
     private val active: ActiveProfile,
     private val profiles: List<Profile>,
     switch: ProfileSwitchInteractor,
+    private val serverCheck: ServerCheck,
+    private val resourceProvider: ResourceProvider,
 ) : ProfilesInteractor, ProfileSwitchInteractor by switch {
     override fun getProfiles(): List<ProfileUi> = profiles.toUi(active)
+
+    override fun checkServers(): Flow<List<ServerUi>> =
+        serverCheck.run().map { answers -> answers.map { it.toUi(resourceProvider) } }
 }
