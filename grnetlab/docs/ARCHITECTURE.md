@@ -68,8 +68,8 @@ What a change is judged by besides the checks below; the reviewer agent reads it
   `app/src/grnetlab/res` (ADR-0009), and its `values-el` translates upstream's texts and plurals
   under upstream's names (ADR-0011); every other resource of ours is named `grnetlab_*`, so none
   replaces one of upstream's by accident. `IdentityResourcesTest` checks on the merged app that
-  ours win, `IdentitySourcesTest` checks the names, the translations against upstream's texts,
-  and that upstream has not reworded a text since it was translated.
+  ours win, `IdentitySourcesTest` checks the names, the translations against the English they
+  were made from, and that upstream's English is still that one.
 - Hook H1 includes our build logic (`grnetlab/build-logic`: our plugins) and applies
   `grnetlab/gradle/settings.gradle.kts`, which includes our modules, found by folder (ADR-0004).
 - Libraries we add go in our own version list `grnetlab/gradle/grnetlab.versions.toml`, made
@@ -319,7 +319,8 @@ upstream release tag under it as its base; before the port commit it stops and s
 port is in progress (the routine's `check` proves the branch then). CI builds and tests
 `port/` branches and keeps their APK. The weekly drift job (`.github/workflows/grnetlab-drift.yml`)
 rehearses the next port: the routine's dry run onto upstream's `main`, then CI's build and tests
-(`grnetlab/ci/build-and-test.sh`) on the result, with a read-only token and no secrets.
+(`grnetlab/ci/build-and-test.sh`) on the result, with a read-only token and no secrets. There
+upstream's new texts are listed for the next port and are no failure (ADR-0011).
 
 Claude Code sessions in this repository run hooks (`.claude/settings.json`,
 `.claude/hooks/grnetlab_hooks.py`; `--help` lists each one) that apply the same rules while the
