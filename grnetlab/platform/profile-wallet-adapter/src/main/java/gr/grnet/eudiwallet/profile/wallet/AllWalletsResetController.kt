@@ -31,11 +31,20 @@ import kotlinx.coroutines.withContext
 class AllWalletsResetController(
     private val eraseClosedWallets: suspend () -> Unit,
     private val upstream: () -> WalletCoreResetController,
+    private val removeNotices: () -> Unit,
     private val resourceProvider: ResourceProvider,
     private val logController: LogController,
 ) : WalletCoreResetController {
     /** Like upstream's, a reset that has started is not cancelled. */
     override suspend fun resetWallet(): ResetWalletPartialState = withContext(NonCancellable) {
+        try {
+            deleteWallets()
+        } finally {
+            removeNoticesOrLog()
+        }
+    }
+
+    private suspend fun deleteWallets(): ResetWalletPartialState =
         runCatching { eraseClosedWallets() }.fold(
             onSuccess = { upstream().resetWallet() },
             onFailure = { error ->
@@ -45,5 +54,11 @@ class AllWalletsResetController(
                 ResetWalletPartialState.Failure(resourceProvider.getString(R.string.grnetlab_reset_closed_failed))
             },
         )
+
+    /** Last, and whatever the result: no notice names a document that may be gone. */
+    private fun removeNoticesOrLog() = runCatching(removeNotices).getOrElse { error ->
+        logController.e {
+            "grnetlab: the notices about documents could not be removed: ${error.stackTraceToString()}"
+        }
     }
 }

@@ -42,6 +42,7 @@ import eu.europa.ec.uilogic.config.ConfigUILogicImpl
 import eu.europa.ec.uilogic.di.logicUiModule
 import eu.europa.ec.uilogic.serializer.UiSerializer
 import gr.grnet.eudiwallet.keyprotection.adapter.check.StrongBoxCheck
+import gr.grnet.eudiwallet.notices.adapter.NoticesSwitch
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.BuiltInProfiles
 import gr.grnet.eudiwallet.profile.Profile
@@ -57,6 +58,8 @@ import gr.grnet.eudiwallet.setup.interactor.DiagnosticsInteractor
 import gr.grnet.eudiwallet.setup.interactor.DiagnosticsInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.LanguageInteractor
 import gr.grnet.eudiwallet.setup.interactor.LanguageInteractorImpl
+import gr.grnet.eudiwallet.setup.interactor.NotificationsInteractor
+import gr.grnet.eudiwallet.setup.interactor.NotificationsInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractor
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractor
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractorImpl
@@ -97,6 +100,7 @@ class SetupFeatureModuleTest {
                 factory<PrefKeys> { mock() }
                 single<StrongBoxCheck> { mock() }
                 factory<ServerCheck> { mock() }
+                single<NoticesSwitch> { mock() }
                 single<ActiveProfile> { ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO) }
                 single { catalog }
                 single { MenuTools(emptyList()) }
@@ -175,7 +179,8 @@ class SetupFeatureModuleTest {
     }
 
     @Test
-    fun `the language, advanced and diagnostics screens have their interactors`() {
+    fun `the notifications, language, advanced and diagnostics screens have their interactors`() {
+        assertTrue(app.koin.get<NotificationsInteractor>() is NotificationsInteractorImpl)
         assertTrue(app.koin.get<AdvancedInteractor>() is AdvancedInteractorImpl)
         assertTrue(app.koin.get<LanguageInteractor>() is LanguageInteractorImpl)
         assertTrue(app.koin.get<DiagnosticsInteractor>() is DiagnosticsInteractorImpl)

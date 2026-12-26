@@ -37,6 +37,8 @@ class VariantSettingsInteractorTest {
     private val language = FakeAppLanguage()
     private val resources = mock<ResourceProvider> {
         on { getString(UpstreamR.string.dashboard_side_menu_option_change_pin) } doReturn "Change PIN"
+        on { getString(R.string.grnetlab_notifications) } doReturn "Notifications"
+        on { getString(R.string.grnetlab_notifications_note) } doReturn "what for"
         on { getString(R.string.grnetlab_setup_language) } doReturn "Language"
         on { getString(R.string.grnetlab_setup_language_phone) } doReturn "The phone's language"
         on { getString(R.string.grnetlab_advanced_title) } doReturn "Advanced"
@@ -73,6 +75,7 @@ class VariantSettingsInteractorTest {
             listOf(
                 "Change PIN" to null,
                 "BIOMETRICS_AUTHENTICATION" to "instead of the PIN",
+                "Notifications" to "what for",
                 "Language" to "The phone's language",
                 "Advanced" to "for tests",
                 "RESET_WALLET" to "every profile",
@@ -87,6 +90,7 @@ class VariantSettingsInteractorTest {
             listOf(
                 SettingsMenuItemType.VARIANT to "QUICK_PIN?pinFlow=UPDATE",
                 SettingsMenuItemType.BIOMETRICS_AUTHENTICATION to null,
+                SettingsMenuItemType.VARIANT to "GRNETLAB_NOTIFICATIONS",
                 SettingsMenuItemType.VARIANT to "GRNETLAB_LANGUAGE",
                 SettingsMenuItemType.VARIANT to "GRNETLAB_ADVANCED",
                 SettingsMenuItemType.RESET_WALLET to null,
@@ -107,7 +111,7 @@ class VariantSettingsInteractorTest {
         language.translated = emptyList()
 
         assertEquals(
-            listOf("Change PIN", "BIOMETRICS_AUTHENTICATION", "Advanced", "RESET_WALLET"),
+            listOf("Change PIN", "BIOMETRICS_AUTHENTICATION", "Notifications", "Advanced", "RESET_WALLET"),
             rowsOf(interactor()).map { it.title },
         )
     }
@@ -115,7 +119,7 @@ class VariantSettingsInteractorTest {
     @Test
     fun `without upstream's rows ours are still there`() = runTest {
         assertEquals(
-            listOf("Change PIN", "Language", "Advanced"),
+            listOf("Change PIN", "Notifications", "Language", "Advanced"),
             rowsOf(interactor(types = emptyList())).map { it.title },
         )
     }
