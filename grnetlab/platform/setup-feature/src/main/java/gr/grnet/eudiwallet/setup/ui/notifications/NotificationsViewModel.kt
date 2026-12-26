@@ -26,7 +26,7 @@ import gr.grnet.eudiwallet.setup.interactor.NotificationsInteractor
 data class State(
     /** Null until the page has read it. */
     val notices: NoticesState? = null,
-    /** Android answered for the user, without asking: only the phone's settings are left. */
+    /** Android will not ask the user again: only the phone's settings are left. */
     val isAskingOver: Boolean = false,
 ) : ViewState {
     val canAsk: Boolean get() = notices == NoticesState.NOT_ALLOWED && !isAskingOver
@@ -38,11 +38,8 @@ sealed class Event : ViewEvent {
 
     data object ButtonTapped : Event()
 
-    /**
-     * [wasRefusedOnce], [isRefusedOnce]: Android's `shouldShowRequestPermissionRationale` before and
-     * after its question, true only between a first refusal and the final one.
-     */
-    data class Answered(val isAllowed: Boolean, val wasRefusedOnce: Boolean, val isRefusedOnce: Boolean) : Event()
+    /** [canAskAgain]: Android's `shouldShowRequestPermissionRationale` now, true only after a first refusal. */
+    data class Answered(val isAllowed: Boolean, val canAskAgain: Boolean) : Event()
 
     data object Pop : Event()
 }
@@ -69,10 +66,9 @@ class NotificationsViewModel(
                 if (viewState.value.canAsk) Effect.AskAndroid else Effect.OpenPhoneSettings
             }
             is Event.Answered -> {
-                // Never refused before or after, and still a no: Android did not show its question. A
-                // question swiped away looks the same, so this lasts only until the page is left.
-                val wasNotShown = !event.isAllowed && !event.wasRefusedOnce && !event.isRefusedOnce
-                setState { copy(isAskingOver = wasNotShown) }
+                // Refused for good, now or earlier. A question swiped away looks the same, so this lasts
+                // only until the page is left.
+                setState { copy(isAskingOver = !event.isAllowed && !event.canAskAgain) }
                 showState()
             }
             Event.Pop -> setEffect { Effect.Navigation.Pop }

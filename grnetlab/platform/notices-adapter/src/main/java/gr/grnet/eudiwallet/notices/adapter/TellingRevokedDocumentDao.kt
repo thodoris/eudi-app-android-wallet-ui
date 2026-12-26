@@ -41,7 +41,6 @@ import kotlinx.coroutines.CancellationException
 class TellingRevokedDocumentDao(
     private val upstream: RevokedDocumentDao,
     private val nameOf: (documentId: String) -> String?,
-    private val isResetting: () -> Boolean,
     private val notices: StatusNotices,
     private val logController: LogController,
 ) : RevokedDocumentDao by upstream {
@@ -56,7 +55,6 @@ class TellingRevokedDocumentDao(
     }
 
     private suspend fun tell(documentId: String, after: DocumentBlock?) {
-        if (isResetting()) return
         runCatching { tellOrRemove(documentId, after) }.getOrElse { error ->
             if (error is CancellationException) throw error
             logController.e {

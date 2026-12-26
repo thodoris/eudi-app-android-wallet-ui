@@ -46,7 +46,8 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
 - **Notifications** (Settings): the phone tells you when an issuer revokes or suspends one of your documents, and when you
   can use it again, with the document's name (a phone that hides private content on its locked screen hides it there). On
   Android 13 and later they are off until you tap "Turn on". Only the open profile's documents are checked, about every
-  15 minutes; if the wallet was not opened for about a week, Android allows about one check a day, and after some months none
+  15 minutes while you use the wallet often; if it was not opened for about a week, Android allows at most about one check a
+  day, perhaps without a network, and after some months none
   ([ADR-0019](../grnetlab/docs/adr/0019-status-notices.md)).
 - **Language** (Settings; Android 13 and later): English, Greek or the phone's language. It
   is the setting Android itself shows for the app (Android Settings, Apps, the wallet, Language).

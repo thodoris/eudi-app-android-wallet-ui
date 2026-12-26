@@ -31,7 +31,7 @@ extensions.configure<LibraryExtension>("android") {
 dependencies {
     implementation(project(":grnetlab-notices-core"))
     implementation(project(":grnetlab-profile-core"))
-    // The documents, and whether "Reset wallet" is running.
+    // The documents, for their names.
     implementation(project(":core-logic"))
     // Upstream's records of blocked documents; core-logic does not pass them on.
     implementation(project(":storage-logic"))

@@ -37,10 +37,8 @@ class AllWalletsResetController(
 ) : WalletCoreResetController {
     /** Like upstream's, a reset that has started is not cancelled. */
     override suspend fun resetWallet(): ResetWalletPartialState = withContext(NonCancellable) {
-        try {
-            deleteWallets()
-        } finally {
-            removeNoticesOrLog()
+        deleteWallets().also { result ->
+            if (result == ResetWalletPartialState.Success) removeNoticesOrLog()
         }
     }
 
@@ -55,7 +53,10 @@ class AllWalletsResetController(
             },
         )
 
-    /** Last, and whatever the result: no notice names a document that may be gone. */
+    /**
+     * Only once every document is gone. After a reset that stopped, a removed notice about a document that is
+     * still there would never be told again; the next reset removes what is left.
+     */
     private fun removeNoticesOrLog() = runCatching(removeNotices).getOrElse { error ->
         logController.e {
             "grnetlab: the notices about documents could not be removed: ${error.stackTraceToString()}"

@@ -94,24 +94,21 @@ class NotificationsViewModelTest {
         viewModel.handleEvents(Event.Shown)
         interactor.current = NoticesState.ON
 
-        viewModel.handleEvents(Event.Answered(isAllowed = true, wasRefusedOnce = false, isRefusedOnce = false))
+        viewModel.handleEvents(Event.Answered(isAllowed = true, canAskAgain = false))
 
         assertEquals(NoticesState.ON, viewModel.viewState.value.notices)
     }
 
     /** Android shows its question once more after a first refusal, and not after a second. */
     @Test
-    fun `after a refusal it can ask again until Android answers without asking`() = coroutineRule.runTest {
+    fun `it can ask again after a first refusal, not after a second`() = coroutineRule.runTest {
         viewModel.handleEvents(Event.Shown)
 
-        viewModel.handleEvents(Event.Answered(isAllowed = false, wasRefusedOnce = false, isRefusedOnce = true))
+        viewModel.handleEvents(Event.Answered(isAllowed = false, canAskAgain = true))
         assertTrue("after the first refusal", viewModel.viewState.value.canAsk)
 
-        viewModel.handleEvents(Event.Answered(isAllowed = false, wasRefusedOnce = true, isRefusedOnce = false))
-        assertTrue("after the second, which the user did see", viewModel.viewState.value.canAsk)
-
-        viewModel.handleEvents(Event.Answered(isAllowed = false, wasRefusedOnce = false, isRefusedOnce = false))
-        assertFalse("after an answer without a question", viewModel.viewState.value.canAsk)
+        viewModel.handleEvents(Event.Answered(isAllowed = false, canAskAgain = false))
+        assertFalse("after the second", viewModel.viewState.value.canAsk)
         assertEquals(Effect.OpenPhoneSettings, effectOf(Event.ButtonTapped))
     }
 

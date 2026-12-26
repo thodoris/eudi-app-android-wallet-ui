@@ -122,7 +122,7 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
   wallet-core's configuration with those settings, and `TrustedCas`, the source it gives.
 - `:grnetlab-profile-wallet-adapter` (ADR-0012): the files of each profile's wallet
   (`WalletFolder`), upstream's database opened from them (`ProfileDatabaseContext`), wallet-core's
-  configuration pointed at them (`keepWalletIn`), and "Reset wallet" for every profile
+  configuration pointed at them (`keepWalletIn`), and "Reset wallet" for every profile, which also removes the notices
   (`WalletEraser`, `AllWalletsResetController`). `profileWalletAdapterModule` replaces upstream's
   `DatabaseService` and `WalletCoreResetController` bindings.
 - `:grnetlab-upstream-adapter`: our `WalletCoreConfig` wrapper (delegation), our `ConfigLogic`

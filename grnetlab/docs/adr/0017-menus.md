@@ -15,7 +15,7 @@
 ## Decision
 - **The side menu:** Profile (with the open profile's name), "Explain what just happened", "What
   they know about me", Demos; a stronger line; Settings, "About EUDI Wallet".
-- **Settings:** Change PIN, biometrics, Language, Advanced, Reset wallet. Where Android keeps no
+- **Settings:** Change PIN, biometrics, Notifications (since 2026-12-26, ADR-0019), Language, Advanced, Reset wallet. Where Android keeps no
   language per app (before Android 13) there is no Language.
 - **Advanced** (`GRNETLAB_ADVANCED`): upstream's switches for registration certificates, for requests
   from apps and websites and for the batch counter, then Diagnostics, which has the log. The switches

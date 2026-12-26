@@ -30,7 +30,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.core.app.ActivityOptionsCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import androidx.test.core.app.ApplicationProvider
 import gr.grnet.eudiwallet.notices.adapter.NoticesState
@@ -76,10 +80,21 @@ class NotificationsScreenTest {
     @After
     fun after() = store.clear()
 
+    /** The page's own, so that a test can send it to the background and back. */
+    private val page = object : LifecycleOwner {
+        override val lifecycle = LifecycleRegistry(this)
+    }
+
+    private fun moveTo(state: Lifecycle.State) = composeRule.runOnUiThread { page.lifecycle.currentState = state }
+
     private fun showScreen() {
+        moveTo(Lifecycle.State.RESUMED)
         val viewModel = NotificationsViewModel(interactor).also { store.put("notifications", it) }
         composeRule.setContent {
-            CompositionLocalProvider(LocalActivityResultRegistryOwner provides android) {
+            CompositionLocalProvider(
+                LocalActivityResultRegistryOwner provides android,
+                LocalLifecycleOwner provides page,
+            ) {
                 NotificationsScreen(navController, viewModel)
             }
         }
@@ -116,6 +131,31 @@ class NotificationsScreenTest {
         assertEquals(listOf<Any?>(Manifest.permission.POST_NOTIFICATIONS), asked)
         node(R.string.grnetlab_notifications_on).assertExists()
         node(R.string.grnetlab_notifications_open_settings).assertExists()
+    }
+
+    @Test
+    fun `after a first refusal Turn on stays, as Android asks once more`() {
+        shadowOf(application.packageManager)
+            .setShouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS, true)
+        showScreen()
+
+        tap(R.string.grnetlab_notifications_turn_on)
+
+        assertEquals(1, asked.size)
+        node(R.string.grnetlab_notifications_turn_on).assertExists()
+    }
+
+    @Test
+    fun `back from the phone's settings, the page says what was chosen there`() {
+        showScreen()
+        node(R.string.grnetlab_notifications_off).assertExists()
+
+        moveTo(Lifecycle.State.STARTED)
+        interactor.current = NoticesState.ON
+        moveTo(Lifecycle.State.RESUMED)
+        composeRule.waitForIdle()
+
+        node(R.string.grnetlab_notifications_on).assertExists()
     }
 
     @Test

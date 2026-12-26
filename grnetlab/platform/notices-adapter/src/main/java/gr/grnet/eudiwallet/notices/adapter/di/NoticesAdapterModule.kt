@@ -17,7 +17,6 @@
 package gr.grnet.eudiwallet.notices.adapter.di
 
 import eu.europa.ec.corelogic.controller.WalletCoreDocumentsController
-import eu.europa.ec.corelogic.controller.WalletResetStatus
 import eu.europa.ec.corelogic.extension.localizedName
 import eu.europa.ec.resourceslogic.provider.ResourceProvider
 import eu.europa.ec.storagelogic.dao.RevokedDocumentDao
@@ -45,14 +44,12 @@ val noticesAdapterModule = module {
     }
     single<NoticesSwitch> { AndroidNoticesSwitch(androidContext()) }
     single<RevokedDocumentDao> {
-        val resetStatus = get<WalletResetStatus>()
         TellingRevokedDocumentDao(
             upstream = provideRevokedDocumentDao(get()),
             nameOf = { documentId ->
                 get<WalletCoreDocumentsController>().getDocumentById(documentId)
                     ?.localizedName(get<ResourceProvider>().getLocale())
             },
-            isResetting = { resetStatus.isResetting.value },
             notices = get(),
             logController = get(),
         )
