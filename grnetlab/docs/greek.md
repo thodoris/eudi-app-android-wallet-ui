@@ -57,13 +57,22 @@ module's English.
 | GDPR | ΓΚΠΔ (Γενικός Κανονισμός για την Προστασία Δεδομένων) | |
 
 ## A new or changed upstream text
-After a port, `IdentitySourcesTest` names each upstream text or plural that has no Greek one, each
-Greek one upstream no longer has, and each text upstream has reworded since the Greek was made.
+In a port, `IdentitySourcesTest` fails and names each text or plural that upstream has added,
+removed or reworded since the Greek was made. Between ports only the weekly drift job sees them: it
+lists them in its summary and does not fail, since nothing is wrong yet.
+
+Whoever makes the port translates them, and nobody has to approve a text one by one: a second reader
+compares the new Greek with the English and with this page, and the maintainer gets the list with
+the phone check.
+
 For each: read where the screen uses it (the text's name, then `git grep R.string.<name>`),
 translate it in its region of the file with the terms above, and keep its placeholders (`%1$s`,
-`%d`) and its `\n`. A text that only points to another (`@string/...`) needs nothing. Then copy
-upstream's texts as the test's new reference, without the `tools:ignore` attributes that the
-guard's G3 would read as ours (from the repository's root):
+`%d`) and its `\n`. A text that only points to another (`@string/...`) needs no Greek: delete the
+one it had. For a text named as removed, first run `git grep 'name="<name>"'`: if upstream moved it to
+another module, keep its Greek, have the test read that folder too (`UPSTREAM_TEXTS`) and copy its
+English along with the rest. Then copy
+upstream's texts as the English the test holds the Greek to, without the `tools:ignore`
+attributes that the guard's G3 would read as ours (from the repository's root):
 
     sed 's/ tools:ignore="[^"]*"//' resources-logic/src/main/res/values/strings.xml > app/src/testGrnetlab/upstream-english/strings.xml
 

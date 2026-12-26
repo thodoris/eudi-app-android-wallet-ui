@@ -1,6 +1,6 @@
 # 0011. Greek for upstream's screens, from our flavour
 
-- Status: accepted
+- Status: accepted; updated 2026-12-26 (at the end)
 - Date: 2026-12-18
 
 ## Context
@@ -68,3 +68,22 @@ Read at upstream's tag 44 (`267e08b`).
   decides (ADR-0009, Alternatives); the flavour always wins.
 - Translating only the screens seen most: every port would leave a mix of languages, and no
   check could tell a forgotten text from an intended one.
+
+## Update 2026-12-26: a new upstream text fails a port, not the weekly rehearsal
+Upstream changes texts in most releases (15 lines of its file at tag 45, 98 at 44, 146 at 43). The
+weekly drift job failed for each one, and GitHub mailed the maintainer, although nothing was wrong: the
+phone shows English for a text without Greek, and only a port can translate it.
+- `IdentitySourcesTest` holds the Greek to the English it was made from (`upstream-english/`), not to
+  upstream's current file, so a mistake of ours fails everywhere and a change of upstream's does not
+  show up as one. That upstream's English is still that copy is the other test. Where both pass, the Greek
+  matches upstream's file, as before.
+- Only that second test knows the rehearsal: when `GRNETLAB_TEXTS_REPORT` names a file, it adds the
+  changed texts there and passes (`NewUpstreamTexts`). The drift workflow alone sets it, to the
+  run's summary. In a pull request and on a `port/` branch the test fails as before, so no release has
+  a mix of languages.
+- The weekly run can still fail on a text: `BuildDemosTest` and `IdentityResourcesTest` name a few of
+  upstream's by their exact English: the buttons our demos tell the presenter to press, and samples
+  that show which language wins.
+- Not done: translating ahead of a port (the Greek of a text that the release does not have is refused,
+  rightly), and a job that translates and merges by itself (a credential and a merge for minutes of
+  the port's work).
