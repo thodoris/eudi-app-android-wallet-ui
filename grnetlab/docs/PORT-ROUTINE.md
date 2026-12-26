@@ -13,7 +13,8 @@ result. Steps marked **(maintainer)** need the repository owner's rights.
   `main`, then CI's build and tests (`grnetlab/ci/build-and-test.sh`) on the result. It
   changes nothing and pushes nothing. A failed scheduled run is mailed to the maintainer; it
   shows early what the next port will meet: a conflict, a proof that fails, a build or a test
-  that fails. Its summary also lists the watched paths that changed on upstream's `main`.
+  that fails. Its summary also lists the watched paths that changed on upstream's `main`, and
+  upstream's new texts that wait for a translation, which are no failure there.
   A green run is not mailed, so "Port due" shows only in the Actions tab. To be mailed each
   new release: **(maintainer, optional)** on upstream's repository, Watch, Custom, Releases.
 - **(maintainer)** GitHub keeps scheduled workflows off in a fork until they are turned on:
@@ -176,7 +177,8 @@ commits after it: CI builds and tests them, the proofs do not.
 
 A new, renamed, removed or reworded upstream text fails `IdentitySourcesTest`, which names each
 one: translate it in our flavour's Greek file and copy upstream's texts again, as
-`grnetlab/docs/greek.md`, "A new or changed upstream text", says (Patch id `greek-upstream`).
+`grnetlab/docs/greek.md`, "A new or changed upstream text", says (Patch id `greek-upstream`). It
+also says who reads the new Greek; the list goes with the phone check.
 
 In every port, `.github/README.md` gets the new release: the branch and the tag in "What works
 today", and the `git switch` in "Build it yourself" (Patch id `meta-devbox`). No check asks.

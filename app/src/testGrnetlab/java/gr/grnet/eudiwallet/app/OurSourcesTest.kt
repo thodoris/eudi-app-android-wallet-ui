@@ -23,7 +23,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 
 /**
- * [OurSources] and [ResourceMistakes] on folders made for each case, so every source check of
+ * [OurSources], [ResourceMistakes] and [NewUpstreamTexts] on folders made for each case, so every source check of
  * `IdentitySourcesTest` is seen finding the mistakes it is there for, and its scans are seen
  * reading what they should and nothing else.
  */
@@ -196,6 +196,21 @@ class OurSourcesTest {
         assertEquals(
             listOf("texts: [a, b, c, d]", "plurals: [p]"),
             ResourceMistakes.changedSince(translatedFrom, upstream),
+        )
+    }
+
+    @Test
+    fun changedUpstreamTextsAreMistakesUnlessTheRehearsalListsThem() {
+        val changes = listOf("texts: [a]", "plurals: [p]")
+        val report = temporary.newFile("summary.md").apply { writeText("before") }
+
+        assertEquals(changes, NewUpstreamTexts.mistakesIn(changes, report = null))
+        assertEquals(emptyList<String>(), NewUpstreamTexts.mistakesIn(emptyList(), report))
+        assertEquals("before", report.readText())
+        assertEquals(emptyList<String>(), NewUpstreamTexts.mistakesIn(changes, report))
+        assertEquals(
+            listOf("before", "", "### Texts to translate at the next port", "", "- texts: [a]", "- plurals: [p]"),
+            report.readLines(),
         )
     }
 

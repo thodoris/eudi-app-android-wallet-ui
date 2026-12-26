@@ -22,11 +22,11 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Our identity's sources (ADR-0009, ADR-0011): every translation matches English, our flavour's
- * translating upstream's texts too, every resource of ours is named ours unless it replaces one
- * of upstream's, and upstream still has each one we replace. Each scan first checks that it found
- * something; `OurSourcesTest` shows each check finding the mistakes it is there for. What the
- * scans do not read: [OurSources].
+ * Our identity's sources (ADR-0009, ADR-0011): every translation matches the English it was made
+ * from, our flavour's translating upstream's texts too, and upstream's English is still that one;
+ * every resource of ours is named ours unless it replaces one of upstream's, and upstream still has
+ * each one we replace. Each scan first checks that it found something; `OurSourcesTest` shows each
+ * check finding the mistakes it is there for. What the scans do not read: [OurSources].
  */
 class IdentitySourcesTest {
 
@@ -37,32 +37,36 @@ class IdentitySourcesTest {
             "no translation found in our modules; the scan looked in $folders",
             OurSources.languagesIn(folders).isNotEmpty(),
         )
-        val upstream = OurSources.textsIn(File(OurSources.repository, UPSTREAM_TEXTS))
+        val translatedFrom = OurSources.textsIn(File(OurSources.repository, TRANSLATED_FROM))
         assertTrue(
-            "no upstream texts or plurals found in $UPSTREAM_TEXTS: if upstream moved them, change UPSTREAM_TEXTS",
-            upstream.strings.isNotEmpty() && upstream.plurals.isNotEmpty(),
+            "no texts or plurals found in $TRANSLATED_FROM, the copy of upstream's",
+            translatedFrom.strings.isNotEmpty() && translatedFrom.plurals.isNotEmpty(),
         )
         val flavour = File(OurSources.repository, OUR_FLAVOUR_RES)
 
         assertEquals(
             "mistakes in our translations; for upstream's texts, $OUR_FLAVOUR_RES/values-<lang> must have " +
-                "every text and plural of $UPSTREAM_TEXTS (a new one after a port: translate it) and no other",
+                "every text and plural of $TRANSLATED_FROM (translate the ones a port copied there) and no other",
             emptyList<String>(),
-            ResourceMistakes.inTranslations(folders, mapOf(flavour to upstream)),
+            ResourceMistakes.inTranslations(folders, mapOf(flavour to translatedFrom)),
         )
     }
 
     @Test
     fun upstreamsEnglishIsTheOneOurTranslationsWereMadeFrom() {
         val translatedFrom = OurSources.textsIn(File(OurSources.repository, TRANSLATED_FROM))
-        assertTrue("no copy of upstream's texts found in $TRANSLATED_FROM", !translatedFrom.isEmpty())
         val upstream = OurSources.textsIn(File(OurSources.repository, UPSTREAM_TEXTS))
+        assertTrue(
+            "no upstream texts or plurals found in $UPSTREAM_TEXTS: if upstream moved them, change UPSTREAM_TEXTS",
+            upstream.strings.isNotEmpty() && upstream.plurals.isNotEmpty(),
+        )
+        val changes = ResourceMistakes.changedSince(translatedFrom, upstream)
 
         assertEquals(
             "upstream changed these texts since our translations were made from $TRANSLATED_FROM: " +
                 "check the Greek of each one, then copy $UPSTREAM_TEXTS/strings.xml there (grnetlab/docs/greek.md)",
             emptyList<String>(),
-            ResourceMistakes.changedSince(translatedFrom, upstream),
+            NewUpstreamTexts.mistakesIn(changes, report = System.getenv(TEXTS_REPORT)?.let(::File)),
         )
     }
 

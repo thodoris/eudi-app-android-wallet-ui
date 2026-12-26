@@ -3,7 +3,8 @@
 # does (grnetlab/ci/build-and-test.sh). It warns early: a conflict, a proof that fails, a
 # changed watched path, a build or test that fails, and "Port due" when upstream has released
 # a tag newer than our base. The report is the run's summary; GitHub mails the maintainer when
-# a scheduled run fails.
+# a scheduled run fails. Texts of upstream's that wait for a translation are no failure here: the
+# summary lists them for the next port (ADR-0011).
 #
 # It builds upstream code nobody here has reviewed, so it gets as little as possible: a
 # read-only token that is not kept in the clone, no secrets, no APK kept, and setup-gradle
@@ -77,7 +78,8 @@ jobs:
 
       - name: Build and test the result
         working-directory: ${{ runner.temp }}/port
-        run: bash grnetlab/ci/build-and-test.sh all
+        # The variable has IdentitySourcesTest list upstream's new texts there instead of failing.
+        run: GRNETLAB_TEXTS_REPORT="$GITHUB_STEP_SUMMARY" bash grnetlab/ci/build-and-test.sh all
 
       - name: Test reports
         if: failure()
