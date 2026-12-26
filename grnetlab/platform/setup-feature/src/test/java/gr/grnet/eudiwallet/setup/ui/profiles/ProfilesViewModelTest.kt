@@ -130,11 +130,11 @@ class ProfilesViewModelTest {
         val server = ServerUi("one.test", ServerMark.GOOD, "Answers")
         viewModel.handleEvents(Event.CheckServers)
 
-        interactor.answers.trySend(listOf(server.copy(mark = ServerMark.ASKING)))
+        interactor.answers.trySend(listOf(server.copy(mark = ServerMark.ASKING))).getOrThrow()
         coroutineRule.testScope.runCurrent()
         assertEquals(listOf(ServerMark.ASKING), viewModel.viewState.value.servers.map { it.mark })
 
-        interactor.answers.trySend(listOf(server))
+        interactor.answers.trySend(listOf(server)).getOrThrow()
         interactor.answers.close()
         coroutineRule.testScope.runCurrent()
         assertEquals(listOf(server), viewModel.viewState.value.servers)
