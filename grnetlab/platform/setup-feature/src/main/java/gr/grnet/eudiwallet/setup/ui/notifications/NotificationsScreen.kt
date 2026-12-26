@@ -30,9 +30,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -58,9 +55,8 @@ fun NotificationsScreen(
     val state: State by viewModel.viewState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val activity = LocalActivity.current
-    var refusedBefore by rememberSaveable { mutableStateOf(false) }
     val question = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isAllowed ->
-        viewModel.setEvent(Event.Answered(isAllowed, refusedBefore, isRefusedOnce = activity.wasRefusedOnce()))
+        viewModel.setEvent(Event.Answered(isAllowed, canAskAgain = activity.canAskAgain()))
     }
 
     ContentScreen(
@@ -90,10 +86,7 @@ fun NotificationsScreen(
     LaunchedEffect(Unit) {
         viewModel.effect.collect { effect ->
             when (effect) {
-                Effect.AskAndroid -> {
-                    refusedBefore = activity.wasRefusedOnce()
-                    question.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
+                Effect.AskAndroid -> question.launch(Manifest.permission.POST_NOTIFICATIONS)
                 Effect.OpenPhoneSettings -> context.openNotificationSettings()
                 Effect.Navigation.Pop -> navController.popBackStack()
             }
@@ -105,7 +98,7 @@ fun NotificationsScreen(
     }
 }
 
-private fun Activity?.wasRefusedOnce(): Boolean =
+private fun Activity?.canAskAgain(): Boolean =
     this?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == true
 
 /** The phone's page of this app's notifications, with each kind of them. */

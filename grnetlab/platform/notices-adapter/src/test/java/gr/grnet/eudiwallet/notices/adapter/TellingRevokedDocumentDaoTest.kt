@@ -50,12 +50,10 @@ class TellingRevokedDocumentDaoTest {
     private val notices = RecordingNotices(events)
     private val logController = mock<LogController>()
     private var name: String? = "PID"
-    private var isResetting = false
 
     private val dao = TellingRevokedDocumentDao(
         upstream = upstream,
         nameOf = { id -> name.takeIf { id == ID } },
-        isResetting = { isResetting },
         notices = notices,
         logController = logController,
     )
@@ -109,17 +107,6 @@ class TellingRevokedDocumentDaoTest {
         val line = argumentCaptor<() -> String>()
         verify(logController).w(line.capture())
         assertEquals("grnetlab: not told, the document was not found: REVOKED", line.firstValue())
-    }
-
-    @Test
-    fun `during Reset wallet nothing is told`() = runTest {
-        given(RevocationStatus.SUSPENDED)
-        isResetting = true
-
-        store(RevocationStatus.INVALID)
-        dao.delete(ID)
-
-        assertEquals(listOf("stored INVALID", "deleted"), events)
     }
 
     /** The record is what keeps the document from being used. */

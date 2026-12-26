@@ -68,6 +68,16 @@ class AllWalletsResetControllerTest {
         assertEquals(upstreamResult, controller.resetWallet())
     }
 
+    /** Its documents may all still be there, and a change is told only once. */
+    @Test
+    fun `when upstream's reset fails the notices stay`() = runTest {
+        upstreamResult = ResetWalletPartialState.Failure("upstream's text")
+
+        assertEquals(upstreamResult, controller.resetWallet())
+
+        assertEquals(listOf("closed wallets", "upstream"), events)
+    }
+
     /** They are only what the phone shows: the wallet's reset is what counts. */
     @Test
     fun `notices that cannot be removed are logged and change nothing of the result`() = runTest {
@@ -85,8 +95,7 @@ class AllWalletsResetControllerTest {
 
         assertEquals(ResetWalletPartialState.Failure("stopped"), controller.resetWallet())
 
-        // Some closed wallets may be gone already, so the notices go here too.
-        assertEquals(listOf("closed wallets", "notices"), events)
+        assertEquals(listOf("closed wallets"), events)
         assertTrue(loggedLine().contains("keystore busy"))
     }
 

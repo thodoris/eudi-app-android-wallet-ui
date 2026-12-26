@@ -24,22 +24,33 @@
 - **The permission is asked only from our page in Settings, "Notifications"** (`GRNETLAB_NOTIFICATIONS`). Android's is the only
   switch. The row in Settings says what they are for and not whether they are on, since upstream's Settings reads its rows once.
 - **A tap uses the launcher's own intent.** Upstream shows an open signing again only for that one (`showOpenSigning`).
-- **"Reset wallet" removes the notices last, whatever its result**, and nothing is told while upstream's reset runs.
+- **"Reset wallet" removes the notices last, and only when it succeeded.** After one that stopped, documents may still be there, and
+  a change is told only once; the next reset removes what is left.
+- **After an answer "no" the page offers Android's question once more only where Android would show it**
+  (`shouldShowRequestPermissionRationale`), and otherwise the phone's settings.
+- **The kind of notification is made when the page is read and before each notice**, not at each start: its name in the phone's
+  settings follows a change of language only then.
 
 ## Consequences
+- **VCR_19 is met in part:** for the open profile's documents, and only once notifications are on. From Android 13 on they are off
+  until the user turns them on in Settings. The maintainer accepted this, as asking earlier needs a hook.
 - No hook, no new library, and no list or setting of ours to clean when a profile changes or goes.
 - One more upstream binding is replaced (`CompositionTest`). That test puts a stand-in over it, so `NoticesAdapterModuleTest` checks
   the real wiring, and `TellingRevokedDocumentDaoTest` runs upstream's own worker through it.
-- New code of upstream's that calls `store` or `delete` would be told too: the two callers and the DAO are watched files.
-- Limits: only the open profile is checked. An app that was not opened for about a week gets about one check a day, and after some
-  months none, with its permission taken back (Android's app standby and hibernation). Changes found while notices are off are
-  never told. When an update recreates upstream's database, old revocations are told once more.
+- New code of upstream's that calls `store` or `delete` would be told too: the two callers and the DAO are watched files, and so is
+  the activity with `showOpenSigning`.
+- Limits: only the open profile is checked, about every 15 minutes while the app is used often. One that was not opened for about a
+  week gets at most about one check a day, and after some months none, with its permission taken back (Android's app standby and
+  hibernation). Upstream's check does not wait for a network (`Constraints.NONE`), and Android may give a rarely used app none.
+- Changes found while notices are off are never told, nor is one of a document that wallet-core could not read at that moment (it is
+  logged). When an update recreates upstream's database, old revocations are told once more. "You can use it again" follows the
+  issuer's status alone: a document may have expired meanwhile.
 - Whether the wallet itself, its keys or their hardware were revoked, which VCR_19 also names, is not checked: upstream does not.
 - With the home screen open, upstream's own message shows beside the notice.
-- To take it out: `:grnetlab-notices-core`, `:grnetlab-notices-adapter` and its line in `GrnetlabContribution`; `removeNotices` in
+- To take it out (the compiler finds the rest): `:grnetlab-notices-core`, `:grnetlab-notices-adapter` and its line in `GrnetlabContribution`; `removeNotices` in
   `AllWalletsResetController`; in `:grnetlab-setup-feature` the package `ui/notifications`, `NotificationsInteractor`, the row in
-  `VariantSettingsInteractor` and the texts `grnetlab_notifications*`; `RevokedDocumentDao` in `CompositionTest` and
-  `upstream-paths.toml`; its lines in ARCHITECTURE and the README. On phones Android keeps the kind "Status of your documents" in the
+  `VariantSettingsInteractor`, the route in `GrnetlabScreens` and the texts `grnetlab_notifications*`; `RevokedDocumentDao` in `CompositionTest` and
+  `upstream-paths.toml`; its lines in ARCHITECTURE, ADR-0017, greek.md and the README. On phones Android keeps the kind "Status of your documents" in the
   app's settings until the app is installed anew.
 
 ## Alternatives

@@ -21,7 +21,6 @@ import android.app.Notification
 import android.app.NotificationManager
 import eu.europa.ec.businesslogic.controller.log.LogController
 import eu.europa.ec.corelogic.controller.WalletCoreDocumentsController
-import eu.europa.ec.corelogic.controller.WalletResetStatus
 import eu.europa.ec.eudi.wallet.document.IssuedDocument
 import eu.europa.ec.resourceslogic.provider.ResourceProvider
 import eu.europa.ec.resourceslogic.provider.ResourceProviderImpl
@@ -67,7 +66,6 @@ class NoticesAdapterModuleTest {
             module {
                 single<RevokedDocumentDao> { error("upstream's own binding is replaced") }
                 single<DatabaseService> { database }
-                single { WalletResetStatus() }
                 single<ActiveProfile> { ActiveProfile.Known(BuiltInProfiles.UPSTREAM_DEMO) }
                 factory<LogController> { mock() }
                 factory<ResourceProvider> { ResourceProviderImpl(application) }

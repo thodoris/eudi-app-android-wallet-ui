@@ -93,7 +93,7 @@ class AndroidStatusNoticesTest {
         tell(news = StatusNews.WORKS_AGAIN)
 
         assertEquals(
-            "Μπορείτε να το χρησιμοποιήσετε ξανά.",
+            "Μπορείτε να χρησιμοποιήσετε ξανά το έγγραφο.",
             shown.single().notification.text(Notification.EXTRA_TEXT),
         )
     }
@@ -144,7 +144,7 @@ class AndroidStatusNoticesTest {
         tell()
 
         val tap = shadowOf(shown.single().notification.contentIntent)
-        assertTrue(tap.isActivityIntent)
+        assertTrue(tap.isActivity)
         assertTrue(tap.isImmutable)
         assertEquals(Intent.ACTION_MAIN, tap.savedIntent.action)
         assertEquals(launcher, tap.savedIntent.component)
