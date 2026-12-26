@@ -205,6 +205,7 @@ class CompositionTest {
             WalletCoreLogController::class to null,
             WalletCoreResetController::class to null,
             UPSTREAM_DATABASE to null,
+            RevokedDocumentDao::class to null,
             SplashInteractor::class to null,
             DashboardInteractor::class to null,
             SettingsInteractor::class to null,

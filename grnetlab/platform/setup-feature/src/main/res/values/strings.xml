@@ -32,6 +32,15 @@
     <string name="grnetlab_setup_profiles_explanation">When you switch, the app starts again and you unlock it. Each profile keeps its own documents and history; the PIN and the settings are shared. \"Reset wallet\" deletes the documents of every profile.\n\nThe check asks the issuers of the profile in use, and its wallet provider, whether they answer and fit the profile. It does not ask the signing service or the websites you show documents to. It keeps nothing.</string>
     <string name="grnetlab_setup_in_use">In use</string>
 
+    <string name="grnetlab_notifications">Notifications</string>
+    <string name="grnetlab_notifications_note">When a document is revoked or suspended</string>
+    <string name="grnetlab_notifications_what">The wallet tells you when an issuer revokes or suspends one of your documents, and when you can use it again.</string>
+    <string name="grnetlab_notifications_limits">Only the documents of the profile in use are checked: about every 15 minutes while you use the wallet often, less often when you do not. If you have not opened it for about a week, Android allows at most about one check a day, perhaps without a network; after some months none, and it turns notifications off.\n\nYou are told only of what changes after you turn them on. A document\'s name shows on the locked screen too, unless your phone hides private content there.</string>
+    <string name="grnetlab_notifications_on">Notifications are on</string>
+    <string name="grnetlab_notifications_off">Notifications are off</string>
+    <string name="grnetlab_notifications_turn_on">Turn on</string>
+    <string name="grnetlab_notifications_open_settings">Open the phone\'s settings</string>
+
     <string name="grnetlab_setup_language">Language</string>
     <string name="grnetlab_setup_language_phone">The phone\'s language</string>
     <string name="grnetlab_setup_language_note">Tap a language to change to it: the app starts again and you unlock it. Nothing is deleted. Some texts stay in English, and so may what issuers wrote in your documents.</string>

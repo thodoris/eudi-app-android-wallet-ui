@@ -5,12 +5,13 @@ own architecture is described in its [README](../../README.md) and [wiki](../../
 covers only what this fork adds. Decisions are in [adr/](adr/); commit and PR rules in
 [COMMITS.md](COMMITS.md).
 
-**State (2026-12-24):** the flavour `grnetlab`, its icon and logos, Greek for our screens and
+**State (2026-12-26):** the flavour `grnetlab`, its icon and logos, Greek for our screens and
 upstream's (ADR-0011), our build rules, hooks H1 to H6, the wiring point, the first platform
 modules, key protection (ADR-0006), the menus (ADR-0017), the stop for a
 stored profile this build does not have (ADR-0007), a wallet for each profile and the switch
 between them (ADR-0012), "What they know about me" (ADR-0013), "Explain what just happened"
-(ADR-0015), the demos (ADR-0016), the check of the open profile's servers (ADR-0018), the app's language and diagnostics (ADR-0014), "Upstream dev"
+(ADR-0015), the demos (ADR-0016), the check of the open profile's servers (ADR-0018), the
+notifications about a revoked or suspended document (ADR-0019), the app's language and diagnostics (ADR-0014), "Upstream dev"
 (ADR-0008), the trust modules and the choices of a profile that is a context of its own
 (ADR-0010), the first pilot's profile, "WE BUILD", which uses them, and the port routine exist;
 the default profile, "Upstream demo", changes nothing of upstream's configuration but the place
@@ -121,7 +122,7 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
   wallet-core's configuration with those settings, and `TrustedCas`, the source it gives.
 - `:grnetlab-profile-wallet-adapter` (ADR-0012): the files of each profile's wallet
   (`WalletFolder`), upstream's database opened from them (`ProfileDatabaseContext`), wallet-core's
-  configuration pointed at them (`keepWalletIn`), and "Reset wallet" for every profile
+  configuration pointed at them (`keepWalletIn`), and "Reset wallet" for every profile, which also removes the notices
   (`WalletEraser`, `AllWalletsResetController`). `profileWalletAdapterModule` replaces upstream's
   `DatabaseService` and `WalletCoreResetController` bindings.
 - `:grnetlab-upstream-adapter`: our `WalletCoreConfig` wrapper (delegation), our `ConfigLogic`
@@ -160,6 +161,10 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
   leads to upstream's "Add document", to a web page and to our screens.
 - `:grnetlab-server-check-adapter` (ADR-0018): whether the open profile's issuers and wallet provider answer and fit its
   settings (`ServerCheck`), read from the wallet's own configuration; it keeps nothing.
+- `:grnetlab-notices-core` (ADR-0019): what the user is told when an issuer changes a document's status (`noticeStep`).
+- `:grnetlab-notices-adapter` (ADR-0019): Android's notifications about it (`StatusNotices`), told where upstream records the change
+  (`TellingRevokedDocumentDao`), and whether the phone shows them (`NoticesSwitch`). `noticesAdapterModule` replaces upstream's
+  `RevokedDocumentDao` binding.
 - `:grnetlab-setup-feature`: our platform screens. Built: the start gate
   (`StartGateSplashInteractor`, which replaces upstream's `SplashInteractor` binding: key
   protection's first-start wait, ADR-0006, and the stop for an unknown stored profile, ADR-0007);
@@ -167,7 +172,7 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
   and its Settings (`VariantSettingsInteractor`, hook H5), which replace upstream's
   `DashboardInteractor` and `SettingsInteractor` bindings; the screens they lead to: the profiles,
   where tapping one switches to it and "Check" asks the open one's servers (`GRNETLAB_PROFILES`), "About EUDI Wallet" (`GRNETLAB_ABOUT`),
-  the app's language (`GRNETLAB_LANGUAGE`, ADR-0014), Advanced (`GRNETLAB_ADVANCED`), and from there
+  the notifications (`GRNETLAB_NOTIFICATIONS`, ADR-0019), the app's language (`GRNETLAB_LANGUAGE`, ADR-0014), Advanced (`GRNETLAB_ADVANCED`), and from there
   the log with the card "About this wallet" and "Check again" (`GRNETLAB_DIAGNOSTICS`); the blocking
   screen
   `GRNETLAB_PROFILE_BLOCKED`; and `VariantConfigUILogic`, which replaces upstream's
@@ -218,7 +223,7 @@ Settings entries) have an explicit order and names; our routes start with `GRNET
 composition test (A5, `CompositionTest` in `app/src/testGrnetlab/`) starts the graph through
 upstream's `setupKoin` with H3, checks that our modules are loaded and resolve, and lists the
 exact upstream bindings we replace (now `WalletCoreConfig`, `ConfigLogic`,
-`WalletCoreLogController`, `WalletCoreResetController`, `DatabaseService`, `SplashInteractor`,
+`WalletCoreLogController`, `WalletCoreResetController`, `DatabaseService`, `RevokedDocumentDao`, `SplashInteractor`,
 `DashboardInteractor`, `SettingsInteractor`, `ConfigUILogic` and each worker's `ListenableWorker`); any other fails it,
 and so does an upstream worker that no binding of ours covers. Where our wrappers reach upstream's
 database (SQLCipher, which cannot load there) or its encrypted preferences, it uses inert

@@ -29,8 +29,8 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   are unchanged.
 - **The menus** (our flavour only; [ADR-0017](../grnetlab/docs/adr/0017-menus.md)). The side menu:
   Profile, "Explain what just happened", "What they know about me", Demos, then Settings and "About
-  EUDI Wallet" (the Trust Mark and the changelog). Settings: Change PIN, biometrics, Language,
-  Advanced, "Reset wallet". Advanced: upstream's switches for registration certificates, for
+  EUDI Wallet" (the Trust Mark and the changelog). Settings: Change PIN, biometrics, Notifications,
+  Language, Advanced, "Reset wallet". Advanced: upstream's switches for registration certificates, for
   requests from apps and websites and for the batch counter, and Diagnostics.
 - **Profile** (the menu) names the open profile and lists them all. Tap another one to switch: the
   app starts again with it (a few seconds later if a document is being renewed) and you unlock it as
@@ -43,6 +43,12 @@ Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/]
   checked until it is opened. If the app is sent to the background during the switch, it closes and
   opens with the new profile the next time it is shown. If a switch fails, the screen says so and
   closing it closes the app.
+- **Notifications** (Settings): the phone tells you when an issuer revokes or suspends one of your documents, and when you
+  can use it again, with the document's name (a phone that hides private content on its locked screen hides it there). On
+  Android 13 and later they are off until you tap "Turn on". Only the open profile's documents are checked, about every
+  15 minutes while you use the wallet often; if it was not opened for about a week, Android allows at most about one check a
+  day, perhaps without a network, and after some months none
+  ([ADR-0019](../grnetlab/docs/adr/0019-status-notices.md)).
 - **Language** (Settings; Android 13 and later): English, Greek or the phone's language. It
   is the setting Android itself shows for the app (Android Settings, Apps, the wallet, Language).
   The app starts again in the new language, as after a switch of profile (a few seconds later if a

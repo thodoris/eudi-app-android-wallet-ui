@@ -30,6 +30,8 @@ extensions.configure<LibraryExtension>("android") {
 
 dependencies {
     implementation(project(":grnetlab-profile-core"))
+    // "Reset wallet" removes the notices about its documents.
+    implementation(project(":grnetlab-notices-adapter"))
     // wallet-core, which passes multipaz on, and upstream's reset.
     implementation(project(":core-logic"))
     // Upstream's database and what its reset is made from; core-logic does not pass them on.

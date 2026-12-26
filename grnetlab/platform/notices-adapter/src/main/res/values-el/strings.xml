@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (c) 2026 GRNET
+  ~
+  ~ Licensed under the EUPL, Version 1.2 or - as soon they will be approved by the European
+  ~ Commission - subsequent versions of the EUPL (the "Licence"); You may not use this work
+  ~ except in compliance with the Licence.
+  ~
+  ~ You may obtain a copy of the Licence at:
+  ~ https://joinup.ec.europa.eu/software/page/eupl
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software distributed under
+  ~ the Licence is distributed on an "AS IS" basis, WITHOUT WARRANTIES OR CONDITIONS OF
+  ~ ANY KIND, either express or implied. See the Licence for the specific language
+  ~ governing permissions and limitations under the Licence.
+  -->
+<!-- In Greek; the app's resource test checks the names. -->
+<resources>
+    <string name="grnetlab_notices_channel">Κατάσταση των εγγράφων σας</string>
+    <string name="grnetlab_notices_revoked">Ο εκδότης ανακάλεσε το έγγραφο. Δεν μπορείτε πλέον να το χρησιμοποιήσετε.</string>
+    <string name="grnetlab_notices_suspended">Ο εκδότης έθεσε το έγγραφο σε αναστολή. Προς το παρόν δεν μπορείτε να το χρησιμοποιήσετε.</string>
+    <string name="grnetlab_notices_unrecognised">Ο εκδότης έδωσε μια κατάσταση που το πορτοφόλι δεν αναγνωρίζει. Προς το παρόν δεν μπορείτε να χρησιμοποιήσετε το έγγραφο.</string>
+    <string name="grnetlab_notices_works_again">Μπορείτε να χρησιμοποιήσετε ξανά το έγγραφο.</string>
+    <string name="grnetlab_notices_locked">Άλλαξε η κατάσταση ενός εγγράφου στο πορτοφόλι σας</string>
+</resources>
