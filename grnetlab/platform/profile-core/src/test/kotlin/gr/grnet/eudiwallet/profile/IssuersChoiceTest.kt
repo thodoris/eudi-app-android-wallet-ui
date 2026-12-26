@@ -71,7 +71,10 @@ class IssuersChoiceTest {
     }
 
     @Test
-    fun `an issuer that states nothing sends its requests as upstream does`() {
-        assertEquals(PushedRequestsChoice.Inherit, Issuer("https://a.example").pushedRequests)
+    fun `an issuer that states nothing is treated as upstream treats its own`() {
+        val issuer = Issuer("https://a.example")
+
+        assertEquals(PushedRequestsChoice.Inherit, issuer.pushedRequests)
+        assertEquals(ResponseEncryptionChoice.Inherit, issuer.responseEncryption)
     }
 }

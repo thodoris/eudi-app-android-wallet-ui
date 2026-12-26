@@ -30,13 +30,21 @@ reset.
 | | What happens on a wallet already set up | Check first |
 | --- | --- | --- |
 | Wallet provider | The next document is issued with the new one. The wallet asks it at each issuance and stores nothing from it; documents stay. | Its certificate is on WE BUILD's list of wallet providers (below). It signs for the wallet's client id, `eudiw-abca` (upstream's; `BuildProfilesConfigTest` holds it), and for the wallet name on the list, "GRNET Wallet", which the test bed compares. |
-| Issuer | Documents from the old address stay and can be shown, but the wallet cannot renew them. One still waiting there never arrives. Offers from an issuer that the profile does not list are refused. | Its metadata is signed with an access certificate under one of the five access CAs, and its `credential_issuer` is our line letter by letter; otherwise its documents are missing from "Add document" without a message while the other issuer answers. Its authorization server takes wallet attestations: its metadata names `attest_jwt_client_auth` and, for the attestation and for its proof, the signing algorithms, with the wallet's among them (both issuers: ES256); otherwise issuing fails. That server's metadata also names a `pushed_authorization_request_endpoint`, or the profile states the exception ("Limits"). |
+| Issuer | Documents from the old address stay and can be shown, but the wallet cannot renew them. One still waiting there never arrives. Offers from an issuer that the profile does not list are refused. | Its metadata is signed with an access certificate under one of the five access CAs, and its `credential_issuer` is our line letter by letter; otherwise its documents are missing from "Add document" without a message while the other issuer answers. Its authorization server takes wallet attestations: its metadata names `attest_jwt_client_auth` and, for the attestation and for its proof, the signing algorithms, with the wallet's among them (both issuers: ES256); otherwise issuing fails. That server's metadata also names a `pushed_authorization_request_endpoint`, and the issuer's own a `credential_response_encryption` with a `credential_request_encryption`, or the profile states the exception (next). |
 
 **One issuer more**, after the same checks: its address in `WeBuildServers.kt`, one more entry in the
-profile's `issuers` (the order is the one the wallet shows; `PushedRequestsChoice.IfSupported` only
-for a server without PAR, see "Limits"), a rule for each of its types or a place among
+profile's `issuers` (the order is the one the wallet shows), a rule for each of its types or a place among
 those without (next section), and for the tests a file in `issuers/`, a line in `IssuerMetadata.kt` and its
 name in the two tests that use those.
+
+**What an issuer may do without** is stated beside its address in `WeBuildProfiles.kt`, for each issuer by
+itself. Left out, upstream's strict setting holds. Only for an issuer whose metadata lacks the field, and
+taken out again once it is there; `WeBuildProfilesTest` names the same.
+
+| In the profile | The wallet then | For metadata without |
+| --- | --- | --- |
+| `pushedRequests = PushedRequestsChoice.IfSupported` | sends its request in the browser's address | `pushed_authorization_request_endpoint` (authorization server) |
+| `responseEncryption = ResponseEncryptionChoice.IfSupported` | takes the document under https alone | `credential_response_encryption` and `credential_request_encryption` (issuer) |
 
 **A second server beside the first**, for example one wallet provider for WE BUILD and another for a
 different list. A profile has one wallet provider, so the second is a second profile: an address in
@@ -151,6 +159,12 @@ In general:
   this one issuer the profile says `PushedRequestsChoice.IfSupported`, so that "Add document" does not stop
   there for this reason. Once that metadata names the endpoint, the wallet uses it by itself; then take the
   exception out of `WeBuildProfiles.kt` and its test.
+- Moldova's issuer offers no encrypted answers: its metadata,
+  `https://wallet.staging.egov.md/.well-known/openid-credential-issuer/sandbox`, has no
+  `credential_response_encryption` and no `credential_request_encryption` (read 2026-12-26), and wallet-core
+  insists on them by default. For this one issuer the profile says `ResponseEncryptionChoice.IfSupported`:
+  the document then travels under https alone. Take it out once that metadata has both fields; with only the
+  first, the wallet refuses the issuer either way. No document has been issued there yet, so what comes after the sign-in is not known.
 - A participant whose own certificate is on a list without the CA that issued it is not trusted. Each list
   but the one for non-qualified attestations had one or two of those on 2026-12-16, among them one verifier.
 - A verifier whose access certificate leads to none of the five CAs is refused. A nearby reader (NFC,

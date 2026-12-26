@@ -20,6 +20,7 @@ import eu.europa.ec.corelogic.config.DocumentIssuanceConfig
 import eu.europa.ec.corelogic.config.VciConfig
 import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.model.DocumentIdentifier
+import eu.europa.ec.eudi.openid4vci.CredentialResponseEncryptionPolicy
 import eu.europa.ec.eudi.wallet.EudiWalletConfig
 import eu.europa.ec.eudi.wallet.issue.openid4vci.OpenId4VciManager
 import gr.grnet.eudiwallet.profile.ActiveProfile
@@ -28,6 +29,7 @@ import gr.grnet.eudiwallet.profile.Issuer
 import gr.grnet.eudiwallet.profile.IssuersChoice
 import gr.grnet.eudiwallet.profile.PidUseChoice
 import gr.grnet.eudiwallet.profile.PushedRequestsChoice
+import gr.grnet.eudiwallet.profile.ResponseEncryptionChoice
 import gr.grnet.eudiwallet.profile.TrustChoice
 import gr.grnet.eudiwallet.profile.WalletProviderHostChoice
 import gr.grnet.eudiwallet.profile.wallet.WalletFiles
@@ -101,7 +103,9 @@ class ProfileWalletCoreConfig(
         return issuers.mapIndexed { order, issuer ->
             settings.copy(
                 issuerUrl = issuer.identifier,
-                config = settings.config.withPushedRequests(issuer.pushedRequests),
+                config = settings.config
+                    .withPushedRequests(issuer.pushedRequests)
+                    .withResponseEncryption(issuer.responseEncryption),
                 order = order,
                 logoOrigins = emptyList(),
             )
@@ -112,6 +116,19 @@ class ProfileWalletCoreConfig(
         when (choice) {
             PushedRequestsChoice.Inherit -> this
             PushedRequestsChoice.IfSupported -> copy(parUsage = OpenId4VciManager.Config.ParUsage.IF_SUPPORTED)
+        }
+
+    /** Only whether the wallet insists: the keys and algorithms it offers stay upstream's. */
+    private fun OpenId4VciManager.Config.withResponseEncryption(
+        choice: ResponseEncryptionChoice,
+    ): OpenId4VciManager.Config =
+        when (choice) {
+            ResponseEncryptionChoice.Inherit -> this
+            ResponseEncryptionChoice.IfSupported -> copy(
+                responseEncryptionConfig = responseEncryptionConfig.copy(
+                    credentialResponseEncryptionPolicy = CredentialResponseEncryptionPolicy.SUPPORTED,
+                ),
+            )
         }
 
     private fun DocumentIssuanceConfig.withPidsAsOtherDocuments(): DocumentIssuanceConfig =

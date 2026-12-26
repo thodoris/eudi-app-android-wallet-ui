@@ -19,6 +19,7 @@ package gr.grnet.eudiwallet.webuild
 import gr.grnet.eudiwallet.profile.Issuer
 import gr.grnet.eudiwallet.profile.IssuersChoice
 import gr.grnet.eudiwallet.profile.PushedRequestsChoice
+import gr.grnet.eudiwallet.profile.ResponseEncryptionChoice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -29,12 +30,16 @@ class WeBuildProfilesTest {
     }
 
     @Test
-    fun `the issuers are at the addresses that they state for themselves, and only Moldova's may do without PAR`() {
+    fun `the issuers are at the addresses that they state for themselves, and only Moldova's states exceptions`() {
         assertEquals(
             IssuersChoice.Replace(
                 listOf(
                     Issuer(IssuerMetadata.TEST_BED.address),
-                    Issuer(IssuerMetadata.MOLDOVA.address, PushedRequestsChoice.IfSupported),
+                    Issuer(
+                        IssuerMetadata.MOLDOVA.address,
+                        pushedRequests = PushedRequestsChoice.IfSupported,
+                        responseEncryption = ResponseEncryptionChoice.IfSupported,
+                    ),
                 ),
             ),
             WeBuildProfiles.WE_BUILD.issuers,

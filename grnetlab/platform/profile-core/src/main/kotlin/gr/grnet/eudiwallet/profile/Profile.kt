@@ -70,6 +70,7 @@ sealed interface IssuersChoice {
 data class Issuer(
     val identifier: String,
     val pushedRequests: PushedRequestsChoice = PushedRequestsChoice.Inherit,
+    val responseEncryption: ResponseEncryptionChoice = ResponseEncryptionChoice.Inherit,
 ) {
     init {
         require(IDENTIFIER.matches(identifier)) {
@@ -93,6 +94,22 @@ sealed interface PushedRequestsChoice {
      * address, against the ARF (grnetlab/docs/adr/0010-*).
      */
     data object IfSupported : PushedRequestsChoice
+}
+
+/**
+ * Whether the issuer has to encrypt the answer that carries the document (OpenID4VCI 1.0, sections
+ * 8.2 and 10), on top of the https connection it travels in.
+ */
+sealed interface ResponseEncryptionChoice {
+    /** Upstream's setting for its own issuers. */
+    data object Inherit : ResponseEncryptionChoice
+
+    /**
+     * Encrypted where the issuer offers it with an algorithm the wallet has, and under https alone
+     * where it does not, even when upstream requires it. For an issuer that offers none: the wallet
+     * otherwise stops before the user signs in there (grnetlab/docs/adr/0010-*).
+     */
+    data object IfSupported : ResponseEncryptionChoice
 }
 
 /** The wallet provider the wallet registers with. */

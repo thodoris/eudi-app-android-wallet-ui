@@ -1,6 +1,6 @@
 # 0010. A profile that changes trust states all of it, as our own types
 
-- Status: accepted; updated 2026-12-25 (at the end)
+- Status: accepted; updated 2026-12-25 and 2026-12-26 (at the end)
 - Date: 2026-12-16
 
 ## Context
@@ -105,8 +105,8 @@ wallet-core 1.0.0, the EU's trusted-list library 0.5.1-alpha.1 and ARF v3.0.0 (a
   would not notice one missing from the app.
 
 ## Update 2026-12-25: an issuer that offers no pushed authorization requests
-A profile's own issuers keep upstream's settings, with one exception that an issuer can state
-(`Issuer.pushedRequests`): `PushedRequestsChoice.IfSupported`. The ARF asks for pushed authorization
+A profile's own issuers keep upstream's settings, with exceptions that an issuer can state. The first
+(`Issuer.pushedRequests`) is `PushedRequestsChoice.IfSupported`. The ARF asks for pushed authorization
 requests (PAR) wherever the user is sent to the issuer's server (annex 2.02, ISSU_01: OpenID4VCI as HAIP
 1.0, section 4, profiles it). Upstream requires them since its tag 45, and "Add document" then fails
 at an issuer whose server has none. One of the first pilot's two issuers is such a one.
@@ -115,3 +115,22 @@ at an issuer whose server has none. One of the first pilot's two issuers is such
   browser's address, as it does there with upstream's setting at tag 44. When no issuer states the exception
   any more, `PushedRequestsChoice` goes too.
 - Not for every issuer of a profile: the others would lose the requirement without a reason.
+
+## Update 2026-12-26: an issuer that offers no encrypted answers
+The second exception (`Issuer.responseEncryption`) is `ResponseEncryptionChoice.IfSupported`. An issuer
+can encrypt the answer that carries the document, on top of https. wallet-core insists on it unless told
+otherwise, upstream leaves that as it is, and the wallet then refuses an issuer that offers none before the
+user signs in there. The first pilot's same issuer is such a one, as a phone showed.
+- It is no deviation from the ARF: annex 2.02, ISSU_01, asks for OpenID4VCI as HAIP 1.0 profiles it.
+  OpenID4VCI 1.0 (section 8.2) leaves an encrypted answer to the issuer's offer, and neither HAIP 1.0 nor
+  ETSI TS 119 472-3 V1.1.1 names it. It is less than upstream asks.
+- What is given up, for that issuer only: whatever ends the https connection in front of the issuer can
+  read the document, and a debug build's log, which holds the answers, then shows it in the clear. The
+  document stays signed by its issuer and bound to the wallet's key.
+- Whether the issuer offers encryption is in its metadata, which the wallet takes only signed (above), so
+  nobody on the way can take the offer out. Where it is offered with an algorithm the wallet has, the wallet
+  still asks for it. An issuer that offers it has to take encrypted requests too (section 8.2): one that
+  offers only the answer is refused, with this exception as without.
+- In the profile, not a switch in the wallet's settings: it depends on the issuer, and a user has no way to
+  judge it. It goes when that issuer's metadata names both `credential_response_encryption` and
+  `credential_request_encryption`; when no issuer states it any more, `ResponseEncryptionChoice` goes too.
