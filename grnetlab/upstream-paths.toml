@@ -391,3 +391,7 @@ ours = "known-data's adapter reads the history through it (ADR-0013, ADR-0015)"
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/model/TransactionLogDomain.kt"
 ours = "known-data's adapter turns it into requests and sharings (ADR-0013, ADR-0015)"
+
+[[watch]]
+path = "core-logic/src/main/java/eu/europa/ec/corelogic/provider/WalletCoreAttestationProvider.kt"
+ours = "the check of the servers asks the wallet provider through it (ADR-0018)"
