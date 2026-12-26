@@ -24,18 +24,26 @@ import eu.europa.ec.uilogic.mvi.ViewState
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchPartialState
 import gr.grnet.eudiwallet.setup.interactor.ProfilesInteractor
 import gr.grnet.eudiwallet.setup.ui.profiles.model.ProfileUi
+import gr.grnet.eudiwallet.setup.ui.profiles.model.ServerUi
 import kotlinx.coroutines.launch
 
 data class State(
     val profiles: List<ProfileUi>,
     val isSwitching: Boolean = false,
     val switchError: String? = null,
+    /** The open profile's servers, once their check was asked for. */
+    val servers: List<ServerUi> = emptyList(),
+    val isChecking: Boolean = false,
+    val isExplained: Boolean = false,
 ) : ViewState
 
 sealed class Event : ViewEvent {
     data object Pop : Event()
     data class ProfileSelected(val profile: ProfileUi) : Event()
     data object SwitchErrorClosed : Event()
+    data object CheckServers : Event()
+    data object ExplanationOpened : Event()
+    data object ExplanationClosed : Event()
 }
 
 sealed class Effect : ViewSideEffect {
@@ -46,7 +54,8 @@ sealed class Effect : ViewSideEffect {
 
 /**
  * The profiles of this build. Selecting another profile switches to it at once: a switch deletes
- * nothing, and the app starts again locked. When it fails, closing the error ends the app.
+ * nothing, and the app starts again locked. When it fails, closing the error ends the app. The check
+ * runs when asked for and stops when the screen is left; its answers are kept nowhere.
  */
 class ProfilesViewModel(
     private val interactor: ProfilesInteractor,
@@ -59,6 +68,9 @@ class ProfilesViewModel(
             Event.Pop -> if (!viewState.value.isSwitching) setEffect { Effect.Navigation.Pop }
             is Event.ProfileSelected -> if (!event.profile.isActive) switchTo(event.profile)
             Event.SwitchErrorClosed -> interactor.endProcess()
+            Event.CheckServers -> checkServers()
+            Event.ExplanationOpened -> setState { copy(isExplained = true) }
+            Event.ExplanationClosed -> setState { copy(isExplained = false) }
         }
     }
 
@@ -71,6 +83,15 @@ class ProfilesViewModel(
                 is ProfileSwitchPartialState.Failure ->
                     setState { copy(isSwitching = false, switchError = result.error) }
             }
+        }
+    }
+
+    private fun checkServers() {
+        if (viewState.value.isChecking || viewState.value.isSwitching) return
+        setState { copy(isChecking = true) }
+        viewModelScope.launch {
+            interactor.checkServers().collect { answers -> setState { copy(servers = answers) } }
+            setState { copy(isChecking = false) }
         }
     }
 }

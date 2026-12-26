@@ -10,7 +10,7 @@ upstream's (ADR-0011), our build rules, hooks H1 to H6, the wiring point, the fi
 modules, key protection (ADR-0006), the menus (ADR-0017), the stop for a
 stored profile this build does not have (ADR-0007), a wallet for each profile and the switch
 between them (ADR-0012), "What they know about me" (ADR-0013), "Explain what just happened"
-(ADR-0015), the demos (ADR-0016), the app's language and diagnostics (ADR-0014), "Upstream dev"
+(ADR-0015), the demos (ADR-0016), the check of the open profile's servers (ADR-0018), the app's language and diagnostics (ADR-0014), "Upstream dev"
 (ADR-0008), the trust modules and the choices of a profile that is a context of its own
 (ADR-0010), the first pilot's profile, "WE BUILD", which uses them, and the port routine exist;
 the default profile, "Upstream demo", changes nothing of upstream's configuration but the place
@@ -158,13 +158,15 @@ Platform modules (Kotlin package `gr.grnet.eudiwallet`):
 - `:grnetlab-demos-adapter`: the open profile and the documents that can be shown now (`WalletState`).
 - `:grnetlab-demos-feature`: the list of demos (`GRNETLAB_DEMOS`) and one demo (`GRNETLAB_DEMO`), which
   leads to upstream's "Add document", to a web page and to our screens.
+- `:grnetlab-server-check-adapter` (ADR-0018): whether the open profile's issuers and wallet provider answer and fit its
+  settings (`ServerCheck`), read from the wallet's own configuration; it keeps nothing.
 - `:grnetlab-setup-feature`: our platform screens. Built: the start gate
   (`StartGateSplashInteractor`, which replaces upstream's `SplashInteractor` binding: key
   protection's first-start wait, ADR-0006, and the stop for an unknown stored profile, ADR-0007);
   the two menus (ADR-0017): what upstream's side menu lists (`VariantDashboardInteractor`, hook H6)
   and its Settings (`VariantSettingsInteractor`, hook H5), which replace upstream's
   `DashboardInteractor` and `SettingsInteractor` bindings; the screens they lead to: the profiles,
-  where tapping one switches to it (`GRNETLAB_PROFILES`), "About EUDI Wallet" (`GRNETLAB_ABOUT`),
+  where tapping one switches to it and "Check" asks the open one's servers (`GRNETLAB_PROFILES`), "About EUDI Wallet" (`GRNETLAB_ABOUT`),
   the app's language (`GRNETLAB_LANGUAGE`, ADR-0014), Advanced (`GRNETLAB_ADVANCED`), and from there
   the log with the card "About this wallet" and "Check again" (`GRNETLAB_DIAGNOSTICS`); the blocking
   screen
@@ -175,6 +177,16 @@ Pilots, derived features and lab follow the same rule: a core part and, only if 
 upstream or wallet-core, an adapter part. Built:
 - `:grnetlab-webuild-core`: the profile "WE BUILD", as data only: its servers, the CAs on its
   lists, its attestation rules ([its document](../pilots/webuild/README.md)).
+
+To remove a pilot, in one pull request (`feat/` branch):
+- its folder `grnetlab/pilots/<unit>/`, its line in the app's `BuildProfiles.kt`, and its demos in `BuildDemos.kt` if it has any;
+- the tests that name it, which fail until then: `BuildProfilesTest`, `BuildProfilesConfigTest`;
+- what no test notices: this file's paragraph on what exists (its start) and the entry above, and its paragraph in
+  [the README](../../.github/README.md);
+- an exception type that no issuer states any more (`PushedRequestsChoice`, `ResponseEncryptionChoice`, ADR-0010).
+
+On phones its documents stay, closed, until "Reset wallet" (ADR-0012). A phone that has it open stops at
+the blocking screen until another profile is chosen there (ADR-0007).
 
 ### Dependency directions
 Our build logic fails the build on any other dependency (`ModuleRules.kt`, ADR-0004):

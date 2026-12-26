@@ -29,20 +29,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import eu.europa.ec.uilogic.component.utils.SPACING_MEDIUM
+import eu.europa.ec.uilogic.component.utils.SPACING_SMALL
 import gr.grnet.eudiwallet.setup.R
 
-/** One of several choices, of which the active one is marked and cannot be selected again. */
+/**
+ * One of several choices, of which the active one is marked and cannot be selected again. [action]: a
+ * button at the end of the row, for what can be done with this choice.
+ */
 @Composable
-internal fun ChoiceRow(name: String, isActive: Boolean, onSelect: () -> Unit) {
+internal fun ChoiceRow(
+    name: String,
+    isActive: Boolean,
+    onSelect: () -> Unit,
+    action: (@Composable () -> Unit)? = null,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = !isActive, onClick = onSelect)
             .padding(SPACING_MEDIUM.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(SPACING_SMALL.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
+            modifier = Modifier.weight(1f),
             text = name,
             style = MaterialTheme.typography.bodyLarge,
         )
@@ -53,5 +63,6 @@ internal fun ChoiceRow(name: String, isActive: Boolean, onSelect: () -> Unit) {
                 color = MaterialTheme.colorScheme.primary,
             )
         }
+        action?.invoke()
     }
 }

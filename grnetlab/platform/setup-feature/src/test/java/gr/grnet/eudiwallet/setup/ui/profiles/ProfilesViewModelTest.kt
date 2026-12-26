@@ -22,6 +22,8 @@ import eu.europa.ec.testlogic.extension.runTest
 import eu.europa.ec.testlogic.rule.CoroutineTestRule
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchPartialState
 import gr.grnet.eudiwallet.setup.ui.profiles.FakeProfilesInteractor.Companion.PROFILES
+import gr.grnet.eudiwallet.setup.ui.profiles.model.ServerMark
+import gr.grnet.eudiwallet.setup.ui.profiles.model.ServerUi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import org.junit.After
@@ -109,5 +111,62 @@ class ProfilesViewModelTest {
 
         viewModel.handleEvents(Event.SwitchErrorClosed)
         assertEquals(listOf("switchTo second", "endProcess"), interactor.switch.calls)
+    }
+
+    @Test
+    fun `nothing is asked until the check is, and then once at a time`() {
+        coroutineRule.testScope.runCurrent()
+        assertEquals(0, interactor.checks)
+
+        repeat(2) { viewModel.handleEvents(Event.CheckServers) }
+        coroutineRule.testScope.runCurrent()
+
+        assertEquals(1, interactor.checks)
+        assertTrue(viewModel.viewState.value.isChecking)
+    }
+
+    @Test
+    fun `the answers show as they come, and stay when the check has ended`() {
+        val server = ServerUi("one.test", ServerMark.GOOD, "Answers")
+        viewModel.handleEvents(Event.CheckServers)
+
+        interactor.answers.trySend(listOf(server.copy(mark = ServerMark.ASKING)))
+        coroutineRule.testScope.runCurrent()
+        assertEquals(listOf(ServerMark.ASKING), viewModel.viewState.value.servers.map { it.mark })
+
+        interactor.answers.trySend(listOf(server))
+        interactor.answers.close()
+        coroutineRule.testScope.runCurrent()
+        assertEquals(listOf(server), viewModel.viewState.value.servers)
+        assertFalse(viewModel.viewState.value.isChecking)
+    }
+
+    @Test
+    fun `leaving the screen stops the check`() {
+        viewModel.handleEvents(Event.CheckServers)
+        coroutineRule.testScope.runCurrent()
+
+        store.clear()
+        coroutineRule.testScope.runCurrent()
+
+        assertTrue(interactor.answers.trySend(emptyList()).isClosed)
+    }
+
+    @Test
+    fun `no check starts while a switch runs`() {
+        viewModel.handleEvents(Event.ProfileSelected(PROFILES[1]))
+        viewModel.handleEvents(Event.CheckServers)
+        coroutineRule.testScope.runCurrent()
+
+        assertEquals(0, interactor.checks)
+    }
+
+    @Test
+    fun `the explanation opens and closes`() {
+        viewModel.handleEvents(Event.ExplanationOpened)
+        assertTrue(viewModel.viewState.value.isExplained)
+
+        viewModel.handleEvents(Event.ExplanationClosed)
+        assertFalse(viewModel.viewState.value.isExplained)
     }
 }

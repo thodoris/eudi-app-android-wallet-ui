@@ -16,21 +16,41 @@
 
 package gr.grnet.eudiwallet.setup.interactor
 
+import eu.europa.ec.resourceslogic.provider.ResourceProvider
 import gr.grnet.eudiwallet.profile.ActiveProfile
 import gr.grnet.eudiwallet.profile.Profile
 import gr.grnet.eudiwallet.profile.ProfileId
+import gr.grnet.eudiwallet.servercheck.ServerAnswer
+import gr.grnet.eudiwallet.servercheck.ServerCheck
+import gr.grnet.eudiwallet.servercheck.Verdict
 import gr.grnet.eudiwallet.setup.FakeSwitchInteractor
+import gr.grnet.eudiwallet.setup.R
 import gr.grnet.eudiwallet.setup.ui.profiles.model.ProfileUi
+import gr.grnet.eudiwallet.setup.ui.profiles.model.ServerMark
+import gr.grnet.eudiwallet.setup.ui.profiles.model.ServerUi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 class ProfilesInteractorImplTest {
     private val first = Profile(id = ProfileId("first"), name = "First")
     private val second = Profile(id = ProfileId("second"), name = "Second")
     private val switch = FakeSwitchInteractor()
 
-    private fun interactor(active: ActiveProfile) = ProfilesInteractorImpl(active, listOf(first, second), switch)
+    private val resources = mock<ResourceProvider>()
+    private val serverCheck = object : ServerCheck {
+        override fun run() = flowOf(
+            listOf(ServerAnswer("https://one.test/a", Verdict.Asking)),
+            listOf(ServerAnswer("https://one.test/a", Verdict.Fits)),
+        )
+    }
+
+    private fun interactor(active: ActiveProfile) =
+        ProfilesInteractorImpl(active, listOf(first, second), switch, serverCheck, resources)
 
     @Test
     fun `the profiles keep their order and only the active one is marked`() {
@@ -57,5 +77,19 @@ class ProfilesInteractorImplTest {
             interactor(ActiveProfile.Known(first)).switchTo("second"),
         )
         assertEquals(listOf("switchTo second"), switch.calls)
+    }
+
+    @Test
+    fun `the check's answers reach the screen in words, one after the other`() = runTest {
+        whenever(resources.getString(R.string.grnetlab_check_asking)).thenReturn("asking")
+        whenever(resources.getString(R.string.grnetlab_check_fits)).thenReturn("fits")
+
+        assertEquals(
+            listOf(
+                listOf(ServerUi("one.test/a", ServerMark.ASKING, "asking")),
+                listOf(ServerUi("one.test/a", ServerMark.GOOD, "fits")),
+            ),
+            interactor(ActiveProfile.Known(first)).checkServers().toList(),
+        )
     }
 }

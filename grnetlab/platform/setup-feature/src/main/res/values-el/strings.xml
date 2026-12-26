@@ -30,7 +30,8 @@
     <string name="grnetlab_settings_biometrics_note">Δακτυλικό αποτύπωμα ή πρόσωπο αντί για το PIN</string>
     <string name="grnetlab_settings_reset_note">Διαγράφει τα έγγραφα όλων των προφίλ</string>
     <string name="grnetlab_setup_profiles">Προφίλ</string>
-    <string name="grnetlab_setup_profiles_note">Πατήστε ένα προφίλ για να μεταβείτε σε αυτό: η εφαρμογή ξεκινά ξανά και την ξεκλειδώνετε. Κάθε προφίλ κρατά τα δικά του έγγραφα και το δικό του ιστορικό. Το PIN και οι ρυθμίσεις είναι κοινά. Η «Επαναφορά πορτοφολιού» διαγράφει τα έγγραφα όλων των προφίλ.</string>
+    <string name="grnetlab_setup_profiles_note">Πατήστε ένα προφίλ για να μεταβείτε σε αυτό· η εφαρμογή ξεκινά ξανά. Ο «Έλεγχος» ρωτά τους διακομιστές του προφίλ σε χρήση.</string>
+    <string name="grnetlab_setup_profiles_explanation">Όταν αλλάζετε προφίλ, η εφαρμογή ξεκινά ξανά και την ξεκλειδώνετε. Κάθε προφίλ κρατά τα δικά του έγγραφα και το δικό του ιστορικό. Το PIN και οι ρυθμίσεις είναι κοινά. Η «Επαναφορά πορτοφολιού» διαγράφει τα έγγραφα όλων των προφίλ.\n\nΟ έλεγχος ρωτά τους εκδότες του προφίλ σε χρήση, και τον πάροχο πορτοφολιού του, αν απαντούν και αν ταιριάζουν με το προφίλ. Δεν ρωτά την υπηρεσία υπογραφής ούτε τους ιστοτόπους στους οποίους δείχνετε έγγραφα. Δεν κρατά τίποτα.</string>
     <string name="grnetlab_setup_in_use">Σε χρήση</string>
 
     <string name="grnetlab_setup_language">Γλώσσα</string>
@@ -70,4 +71,21 @@
 
     <string name="grnetlab_switch_refused">Αυτό το προφίλ δεν μπορεί να επιλεγεί. Κλείστε την εφαρμογή και ανοίξτε την ξανά.</string>
     <string name="grnetlab_switch_not_saved">Το προφίλ δεν άλλαξε. Δεν διαγράφηκε τίποτα. Κλείστε την εφαρμογή και ανοίξτε την ξανά.</string>
+
+    <string name="grnetlab_check">Έλεγχος</string>
+    <string name="grnetlab_check_wallet_provider">Πάροχος πορτοφολιού: %1$s</string>
+    <string name="grnetlab_check_asking">Γίνεται έλεγχος…</string>
+    <string name="grnetlab_check_fits">Απαντά και ταιριάζει με αυτό το προφίλ</string>
+    <string name="grnetlab_check_answers">Απαντά</string>
+    <string name="grnetlab_check_no_answer">Δεν απάντησε. Ελέγξτε το δίκτυο και δοκιμάστε ξανά</string>
+    <string name="grnetlab_check_does_not_fit">Δεν ταιριάζει με αυτό το προφίλ: %1$s.</string>
+    <string name="grnetlab_check_could_not_tell">Ο έλεγχος δεν ολοκληρώθηκε: %1$s</string>
+    <string name="grnetlab_check_reason_trust">τα υπογεγραμμένα στοιχεία του δεν επιβεβαιώθηκαν με όσους εμπιστεύεται αυτό το προφίλ</string>
+    <string name="grnetlab_check_reason_plain_answers">στέλνει τα έγγραφα χωρίς κρυπτογράφηση, κάτι που αυτό το προφίλ δεν δέχεται</string>
+    <string name="grnetlab_check_reason_pushed_requests">δεν δέχεται το αίτημα με τον τρόπο που το στέλνει αυτό το προφίλ (pushed requests)</string>
+    <string name="grnetlab_check_reason_wallet_attestation">δεν δέχεται το αποδεικτικό του πορτοφολιού (wallet attestation)</string>
+    <string name="grnetlab_check_reason_registration">δεν έχει πιστοποιητικό εγγραφής που να δέχεται το πορτοφόλι, και έχετε ενεργοποιήσει αυτόν τον έλεγχο στις Ρυθμίσεις, Για προχωρημένους</string>
+    <string name="grnetlab_check_documents_stop">Η προσθήκη εγγράφου θα σταματήσει.</string>
+    <string name="grnetlab_check_a_document_may_stop">Η προσθήκη εγγράφου ίσως σταματήσει: εξαρτάται από το έγγραφο.</string>
+    <string name="grnetlab_check_not_checked">Δεν ελέγχεται αν ο εκδότης δέχεται αυτό το πορτοφόλι, ούτε η ταυτοποίησή σας σε αυτόν και όσα ακολουθούν. Κάποιοι εκδότες δίνουν έγγραφα μόνο από τη δική τους σελίδα: ανοίξτε την και, στα Έγγραφα, επιλέξτε «Προσθήκη εγγράφου», «Σάρωση QR».</string>
 </resources>
