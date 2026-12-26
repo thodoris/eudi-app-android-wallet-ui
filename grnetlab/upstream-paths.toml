@@ -174,7 +174,7 @@ ours = "a profile switch empties the list Android offers to websites, and the ne
 
 [[watch]]
 path = "storage-logic/src/main/java/eu/europa/ec/storagelogic/di/LogicStorageModule.kt"
-ours = "we call provideAppDatabase with a context that gives the open profile's file, and replace its binding (ADR-0012)"
+ours = "we call provideAppDatabase with a context that gives the open profile's file, and replace its binding (ADR-0012); we call provideRevokedDocumentDao and replace its binding (ADR-0019)"
 
 [[watch]]
 path = "storage-logic/src/main/java/eu/europa/ec/storagelogic/service/DatabaseService.kt"
@@ -266,7 +266,7 @@ ours = "all profiles share these preferences, the database key and the PIN among
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/controller/WalletCoreDocumentsController.kt"
-ours = "it reads issuersConfig once per controller (when the DPoP choice and a profile's issuers take effect), refuses offers of issuers not in it, and applies documentIssuanceConfig, which a profile may change"
+ours = "it reads issuersConfig once per controller (when the DPoP choice and a profile's issuers take effect), refuses offers of issuers not in it, and applies documentIssuanceConfig, which a profile may change; it calls RevokedDocumentDao.delete only for documents that are gone, which removes their notice (ADR-0019)"
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/config/VciConfig.kt"
@@ -286,7 +286,11 @@ ours = "our tests implement it"
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/worker/RevocationWorkManager.kt"
-ours = "our worker binding makes it under a known profile only (ADR-0007)"
+ours = "our worker binding makes it under a known profile only (ADR-0007); it alone writes each change of a document's status through RevokedDocumentDao, which our notices tell (ADR-0019)"
+
+[[watch]]
+path = "storage-logic/src/main/java/eu/europa/ec/storagelogic/dao/RevokedDocumentDao.kt"
+ours = "our DAO wraps it and tells the user at store and delete (ADR-0019); a new way to write would not be told"
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/worker/ReIssuanceWorkManager.kt"
@@ -314,7 +318,7 @@ ours = "it names the logos our art replaces (ADR-0009)"
 
 [[watch]]
 path = "ui-logic/src/main/java/eu/europa/ec/uilogic/container/EudiComponentActivity.kt"
-ours = "ADR-0007's open point: links and NFC taps while the blocking screen shows; each request for data ends at the home screen, which the demos' texts tell the presenter"
+ours = "ADR-0007's open point: links and NFC taps while the blocking screen shows; each request for data ends at the home screen, which the demos' texts tell the presenter; showOpenSigning reacts only to the launcher's ACTION_MAIN, which a tap on our notices sends (ADR-0019)"
 
 [[watch]]
 path = "ui-logic/src/main/java/eu/europa/ec/uilogic/container/EudiComponentActivityHelper.kt"

@@ -20,6 +20,7 @@ import eu.europa.ec.corelogic.controller.WalletCoreResetController
 import eu.europa.ec.corelogic.di.provideWalletCoreResetController
 import eu.europa.ec.storagelogic.di.provideAppDatabase
 import eu.europa.ec.storagelogic.service.DatabaseService
+import gr.grnet.eudiwallet.notices.adapter.StatusNotices
 import gr.grnet.eudiwallet.profile.wallet.AllWalletsResetController
 import gr.grnet.eudiwallet.profile.wallet.ProfileDatabaseContext
 import gr.grnet.eudiwallet.profile.wallet.WalletEraser
@@ -58,6 +59,7 @@ val profileWalletAdapterModule = module {
                     androidContext(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
                 )
             },
+            removeNotices = { get<StatusNotices>().removeAll() },
             resourceProvider = get(),
             logController = get(),
         )

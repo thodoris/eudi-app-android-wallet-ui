@@ -46,6 +46,7 @@ module's English.
 | intermediary | διαμεσολαβητής | the same (Art. 5b) |
 | revoked, suspended | ανακλήθηκε, σε αναστολή | ανάκληση, αναστολή |
 | expired | έληξε, ληγμένο | |
+| notification | ειδοποίηση | |
 | share, sharing | κοινοποιώ, κοινοποίηση | |
 | selective disclosure | see Tone | επιλεκτική γνωστοποίηση (recital 59) |
 | request | αίτημα | |

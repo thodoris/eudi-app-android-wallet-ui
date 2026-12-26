@@ -26,3 +26,4 @@ that keeps the decision (a budget set, a consequence seen in practice) is a date
 | [0016](0016-demos.md) | A demo is data, and the wallet ticks only what it can check | accepted |
 | [0017](0017-menus.md) | The side menu holds what is used, Settings what is set; an item carries its route (H5, H6) | accepted |
 | [0018](0018-server-check.md) | The open profile's servers are checked by reading an offer, and nothing is kept | accepted |
+| [0019](0019-status-notices.md) | The user is told of a revoked or suspended document where upstream records it | accepted |

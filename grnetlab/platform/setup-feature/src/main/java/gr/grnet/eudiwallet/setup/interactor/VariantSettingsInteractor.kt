@@ -53,6 +53,7 @@ class VariantSettingsInteractor(
         return buildList {
             add(changePin())
             addAll(others)
+            add(notifications())
             if (appLanguage.translated().isNotEmpty()) add(language())
             add(advanced())
             addAll(reset)
@@ -73,6 +74,14 @@ class VariantSettingsInteractor(
         title = UpstreamR.string.dashboard_side_menu_option_change_pin,
         note = null,
         icon = AppIcons.ChangePin,
+    )
+
+    /** The note is what they are for, not whether they are on: Settings reads its rows only once. */
+    private fun notifications() = ourItem(
+        route = GrnetlabScreens.Notifications.screenRoute,
+        title = R.string.grnetlab_notifications,
+        note = text(R.string.grnetlab_notifications_note),
+        icon = AppIcons.Notifications,
     )
 
     private fun language() = ourItem(

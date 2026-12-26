@@ -57,6 +57,7 @@ class GrnetlabGraphsTest {
         listOf(
             GrnetlabScreens.Profiles,
             GrnetlabScreens.About,
+            GrnetlabScreens.Notifications,
             GrnetlabScreens.Language,
             GrnetlabScreens.Advanced,
             GrnetlabScreens.Diagnostics,
