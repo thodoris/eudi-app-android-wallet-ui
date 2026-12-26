@@ -15,6 +15,10 @@
 # installed PC build. A feat/* APK lets a change be tried on a phone before it is merged; a
 # port/* APK, a port (grnetlab/docs/PORT-ROUTINE.md).
 #
+# On a port/* push the job port-guard runs the guard and detekt on the whole series. The pull
+# request's guard cannot show that when a long port goes in as two halves; here a fault makes the
+# run red. The APK is kept all the same, as the jobs are independent: a red run's is not for the phone.
+#
 # On a feat/* push, a change that touches only files the app build never reads (documentation,
 # ADRs, the guard and its Python tests, the session hooks, the other grnetlab workflows; the
 # list is in grnetlab/tools/build_needed.py) skips Gradle: the job still
@@ -113,3 +117,41 @@ jobs:
           name: test-reports
           path: "**/build/reports/tests/"
           retention-days: 14
+
+  port-guard:
+    if: startsWith(github.ref, 'refs/heads/port/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: pre-commit (for G7)
+        run: python3 -m pip install --quiet "pre-commit==4.7.0"
+
+      # The base is the release that the port commit names. The guard's own default looks for the
+      # release's tag, which origin gets only after the phone check.
+      - name: Guard, the whole series
+        run: |
+          base="$(python3 -c 'import tomllib; print(tomllib.load(open("grnetlab/upstream-base.toml", "rb"))["base_commit_id"])')"
+          python3 grnetlab/tools/guard.py --base "$base" --summary "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/grnetlab-detekt
+          key: grnetlab-detekt-${{ hashFiles('grnetlab/tools/detekt.sh') }}
+
+      - name: detekt (S1)
+        shell: bash  # with pipefail, so tee cannot hide a failure
+        run: grnetlab/tools/detekt.sh | tee -a "$GITHUB_STEP_SUMMARY"
