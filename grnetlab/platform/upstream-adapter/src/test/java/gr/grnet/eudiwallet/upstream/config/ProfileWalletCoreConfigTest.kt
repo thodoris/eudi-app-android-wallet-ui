@@ -22,6 +22,7 @@ import eu.europa.ec.corelogic.config.ReaderAuthenticationEnforcement
 import eu.europa.ec.corelogic.config.VciConfig
 import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.model.DocumentIdentifier
+import eu.europa.ec.eudi.openid4vci.CredentialResponseEncryptionPolicy
 import eu.europa.ec.eudi.wallet.EudiWalletConfig
 import eu.europa.ec.eudi.wallet.document.CreateDocumentSettings.CredentialPolicy
 import eu.europa.ec.eudi.wallet.issue.openid4vci.OpenId4VciManager
@@ -34,6 +35,7 @@ import gr.grnet.eudiwallet.profile.PidUseChoice
 import gr.grnet.eudiwallet.profile.Profile
 import gr.grnet.eudiwallet.profile.ProfileId
 import gr.grnet.eudiwallet.profile.PushedRequestsChoice
+import gr.grnet.eudiwallet.profile.ResponseEncryptionChoice
 import gr.grnet.eudiwallet.profile.TrustChoice
 import gr.grnet.eudiwallet.profile.WalletProviderHostChoice
 import gr.grnet.eudiwallet.profile.wallet.WalletFiles
@@ -157,6 +159,48 @@ class ProfileWalletCoreConfigTest {
 
         assertEquals(
             listOf(required, required.copy(parUsage = OpenId4VciManager.Config.ParUsage.IF_SUPPORTED)),
+            issuers.map { it.config },
+        )
+    }
+
+    @Test
+    fun `an unencrypted answer is taken only where the profile says so, and nothing else of the setting changes`() {
+        val required = OpenId4VciManager.Config(
+            clientAuthenticationType = OpenId4VciManager.ClientAuthenticationType.None("client"),
+            authFlowRedirectionURI = "app://return",
+            parUsage = OpenId4VciManager.Config.ParUsage.REQUIRED,
+        )
+        val encryption = required.responseEncryptionConfig
+        val upstream = mock<WalletCoreConfig> {
+            on { issuersConfig } doReturn listOf(VciConfig("https://a", required, order = 0))
+        }
+        val replaced = IssuersChoice.Replace(
+            listOf(
+                Issuer("https://pilot.example"),
+                Issuer("https://other.example", responseEncryption = ResponseEncryptionChoice.IfSupported),
+                Issuer(
+                    "https://both.example",
+                    pushedRequests = PushedRequestsChoice.IfSupported,
+                    responseEncryption = ResponseEncryptionChoice.IfSupported,
+                ),
+            ),
+        )
+
+        val issuers = ProfileWalletCoreConfig(upstream, active(issuers = replaced)) { throw it }.issuersConfig
+
+        assertEquals(CredentialResponseEncryptionPolicy.REQUIRED, encryption.credentialResponseEncryptionPolicy)
+        val ifSupported = encryption.copy(
+            credentialResponseEncryptionPolicy = CredentialResponseEncryptionPolicy.SUPPORTED,
+        )
+        assertEquals(
+            listOf(
+                required,
+                required.copy(responseEncryptionConfig = ifSupported),
+                required.copy(
+                    parUsage = OpenId4VciManager.Config.ParUsage.IF_SUPPORTED,
+                    responseEncryptionConfig = ifSupported,
+                ),
+            ),
             issuers.map { it.config },
         )
     }
