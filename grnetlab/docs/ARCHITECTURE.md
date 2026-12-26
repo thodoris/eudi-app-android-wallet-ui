@@ -317,7 +317,8 @@ changed. It runs git only, and its tests (`grnetlab/tools/test_port.py`,
 `test_port_plan.py`) work on throwaway repositories. On a `port/` branch the guard takes the
 upstream release tag under it as its base; before the port commit it stops and says that a
 port is in progress (the routine's `check` proves the branch then). CI builds and tests
-`port/` branches and keeps their APK. The weekly drift job (`.github/workflows/grnetlab-drift.yml`)
+`port/` branches, runs the guard and detekt on the whole series (`port-guard`), and keeps their
+APK. The weekly drift job (`.github/workflows/grnetlab-drift.yml`)
 rehearses the next port: the routine's dry run onto upstream's `main`, then CI's build and tests
 (`grnetlab/ci/build-and-test.sh`) on the result, with a read-only token and no secrets. There
 upstream's new texts are listed for the next port and are no failure (ADR-0011).
