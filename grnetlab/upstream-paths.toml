@@ -181,6 +181,10 @@ path = "storage-logic/src/main/java/eu/europa/ec/storagelogic/service/DatabaseSe
 ours = "DATABASE_NAME names every profile's database (ADR-0012)"
 
 [[watch]]
+path = "storage-logic/src/main/java/eu/europa/ec/storagelogic/extension/DatabaseBuilderExtensions.kt"
+ours = "the journal mode and settings of every profile's database; a file written by the version before meets a change at its first opening (ADR-0012)"
+
+[[watch]]
 path = "business-logic/src/main/java/eu/europa/ec/businesslogic/config/ConfigLogic.kt"
 ours = "ProfileConfigLogic wraps it by delegation; a new setting passes through with its demo value; forcePidActivation must stay off, or an empty profile could not reach Settings to switch back (ADR-0012)"
 
@@ -195,6 +199,10 @@ ours = "VariantConfigUILogic adds the blocking screen to its loginScreens"
 [[watch]]
 path = "assembly-logic/src/main/AndroidManifest.xml"
 ours = "our manifest replaces the app name and adds localeConfig; the icons it names are the ones our art replaces (ADR-0009); link schemes shared with the official app"
+
+[[watch]]
+path = "assembly-logic/src/debug/AndroidManifest.xml"
+ours = "our debug builds, the ones on the phones, get every permission it adds"
 
 [[watch]]
 path = "dashboard-feature/src/main/java/eu/europa/ec/dashboardfeature/di/FeatureDashboardModule.kt"
@@ -311,6 +319,10 @@ ours = "ADR-0007's open point: links and NFC taps while the blocking screen show
 [[watch]]
 path = "ui-logic/src/main/java/eu/europa/ec/uilogic/container/EudiComponentActivityHelper.kt"
 ours = "getStateToRestore: a new process restores no screens, which the profile switch's restart relies on"
+
+[[watch]]
+path = "ui-logic/src/main/java/eu/europa/ec/uilogic/container/IncomingIntentAction.kt"
+ours = "ADR-0007's open point, with EudiComponentActivity: what a link or a website's request does, also while the blocking screen shows"
 
 [[watch]]
 path = "dashboard-feature/src/main/java/eu/europa/ec/dashboardfeature/interactor/SettingsInteractor.kt"
