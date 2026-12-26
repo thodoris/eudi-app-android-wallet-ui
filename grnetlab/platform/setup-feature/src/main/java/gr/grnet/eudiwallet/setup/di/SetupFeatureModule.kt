@@ -32,6 +32,8 @@ import gr.grnet.eudiwallet.setup.interactor.DiagnosticsInteractor
 import gr.grnet.eudiwallet.setup.interactor.DiagnosticsInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.LanguageInteractor
 import gr.grnet.eudiwallet.setup.interactor.LanguageInteractorImpl
+import gr.grnet.eudiwallet.setup.interactor.NotificationsInteractor
+import gr.grnet.eudiwallet.setup.interactor.NotificationsInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractor
 import gr.grnet.eudiwallet.setup.interactor.ProfileBlockedInteractorImpl
 import gr.grnet.eudiwallet.setup.interactor.ProfileSwitchInteractor
@@ -46,6 +48,7 @@ import gr.grnet.eudiwallet.setup.ui.advanced.AdvancedViewModel
 import gr.grnet.eudiwallet.setup.ui.blocked.ProfileBlockedViewModel
 import gr.grnet.eudiwallet.setup.ui.diagnostics.DiagnosticsViewModel
 import gr.grnet.eudiwallet.setup.ui.language.LanguageViewModel
+import gr.grnet.eudiwallet.setup.ui.notifications.NotificationsViewModel
 import gr.grnet.eudiwallet.setup.ui.profiles.ProfilesViewModel
 import org.koin.core.module.dsl.new
 import org.koin.core.module.dsl.viewModelOf
@@ -79,6 +82,7 @@ val setupFeatureModule = module {
             resourceProvider = get(),
         )
     }
+    factory<NotificationsInteractor> { NotificationsInteractorImpl(switch = get()) }
     factory<LanguageInteractor> { LanguageInteractorImpl(appLanguage = get(), resourceProvider = get()) }
     factory<DiagnosticsInteractor> {
         DiagnosticsInteractorImpl(
@@ -114,6 +118,7 @@ val setupFeatureModule = module {
     viewModelOf(::ProfilesViewModel)
     viewModelOf(::AboutViewModel)
     viewModelOf(::AdvancedViewModel)
+    viewModelOf(::NotificationsViewModel)
     viewModelOf(::LanguageViewModel)
     viewModelOf(::DiagnosticsViewModel)
     viewModelOf(::ProfileBlockedViewModel)

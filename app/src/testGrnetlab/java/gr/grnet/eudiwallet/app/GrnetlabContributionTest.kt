@@ -22,6 +22,7 @@ import gr.grnet.eudiwallet.demos.di.demosFeatureModule
 import gr.grnet.eudiwallet.keyprotection.adapter.di.keyProtectionAdapterModule
 import gr.grnet.eudiwallet.knowndata.adapter.di.knownDataAdapterModule
 import gr.grnet.eudiwallet.knowndata.di.knownDataFeatureModule
+import gr.grnet.eudiwallet.notices.adapter.di.noticesAdapterModule
 import gr.grnet.eudiwallet.profile.wallet.di.profileWalletAdapterModule
 import gr.grnet.eudiwallet.servercheck.di.serverCheckAdapterModule
 import gr.grnet.eudiwallet.setup.di.setupFeatureModule
@@ -49,6 +50,7 @@ class GrnetlabContributionTest {
                 buildDemosModule,
                 upstreamAdapterModule,
                 profileWalletAdapterModule,
+                noticesAdapterModule,
                 keyProtectionAdapterModule,
                 knownDataAdapterModule,
                 demosAdapterModule,

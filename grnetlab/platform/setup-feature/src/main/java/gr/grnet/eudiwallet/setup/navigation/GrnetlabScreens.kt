@@ -29,7 +29,9 @@ sealed class GrnetlabScreens {
     /** Between the menu's "About EUDI Wallet" and upstream's page of the Trust Mark. */
     data object About : Screen(name = "GRNETLAB_ABOUT")
 
-    /** From Settings, as is [Advanced], which leads to [Diagnostics]. */
+    /** From Settings, as are [Language] and [Advanced], which leads to [Diagnostics]. */
+    data object Notifications : Screen(name = "GRNETLAB_NOTIFICATIONS")
+
     data object Language : Screen(name = "GRNETLAB_LANGUAGE")
 
     data object Advanced : Screen(name = "GRNETLAB_ADVANCED")

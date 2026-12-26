@@ -32,6 +32,7 @@ import org.mockito.kotlin.verify
 class AllWalletsResetControllerTest {
     private val events = mutableListOf<String>()
     private var closedFailure: Exception? = null
+    private var noticesFailure: Exception? = null
     private var upstreamResult: ResetWalletPartialState = ResetWalletPartialState.Success
     private val logController = mock<LogController>()
 
@@ -48,6 +49,10 @@ class AllWalletsResetControllerTest {
                 }
             }
         },
+        removeNotices = {
+            events += "notices"
+            noticesFailure?.let { throw it }
+        },
         resourceProvider = mock<ResourceProvider> {
             on { getString(R.string.grnetlab_reset_closed_failed) } doReturn "stopped"
         },
@@ -55,12 +60,22 @@ class AllWalletsResetControllerTest {
     )
 
     @Test
-    fun `the closed wallets go first, then upstream resets the open one, and its result counts`() = runTest {
+    fun `the closed wallets go first, then upstream resets the open one, then the notices go`() = runTest {
         assertEquals(ResetWalletPartialState.Success, controller.resetWallet())
-        assertEquals(listOf("closed wallets", "upstream"), events)
+        assertEquals(listOf("closed wallets", "upstream", "notices"), events)
 
         upstreamResult = ResetWalletPartialState.Failure("upstream's text")
         assertEquals(upstreamResult, controller.resetWallet())
+    }
+
+    /** They are only what the phone shows: the wallet's reset is what counts. */
+    @Test
+    fun `notices that cannot be removed are logged and change nothing of the result`() = runTest {
+        noticesFailure = IllegalStateException("no notices")
+
+        assertEquals(ResetWalletPartialState.Success, controller.resetWallet())
+
+        assertTrue(loggedLine().contains("no notices"))
     }
 
     /** Upstream's reset removes the PIN, which must stay while another wallet is left. */
@@ -70,9 +85,14 @@ class AllWalletsResetControllerTest {
 
         assertEquals(ResetWalletPartialState.Failure("stopped"), controller.resetWallet())
 
-        assertEquals(listOf("closed wallets"), events)
+        // Some closed wallets may be gone already, so the notices go here too.
+        assertEquals(listOf("closed wallets", "notices"), events)
+        assertTrue(loggedLine().contains("keystore busy"))
+    }
+
+    private fun loggedLine(): String {
         val line = argumentCaptor<() -> String>()
         verify(logController).e(line.capture())
-        assertTrue(line.firstValue().contains("keystore busy"))
+        return line.firstValue()
     }
 }
