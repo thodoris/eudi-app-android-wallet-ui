@@ -88,7 +88,7 @@ class VariantSettingsInteractor(
         route = GrnetlabScreens.Language.screenRoute,
         title = R.string.grnetlab_setup_language,
         note = appLanguage.chosen()?.ownName ?: text(R.string.grnetlab_setup_language_phone),
-        icon = AppIcons.User,
+        icon = AppIcons.Edit,
     )
 
     private fun advanced() = ourItem(

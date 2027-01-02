@@ -55,7 +55,7 @@
 - The Language row is read when Settings opens. After a change in Android's own settings while
   Settings is open, it shows the old language until Settings is opened again (ADR-0014).
 - Upstream draws a row's icon in one colour, so a drawing with a filled background becomes a block:
-  our items take only icons of one shape.
+  our items take only icons of one colour. `MenuIconsTest` checks those in the side menu and Settings.
 
 ## Alternatives
 - **Only our own order inside "Wallet setup":** what is used most stays three taps away.
