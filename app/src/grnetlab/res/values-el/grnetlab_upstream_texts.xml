@@ -133,7 +133,7 @@
     <string name="content_description_expanded">Αναπτυγμένο</string>
     <string name="content_description_collapsed">Συμπτυγμένο</string>
     <string name="content_description_filters_active">Ενεργά</string>
-    <string name="content_description_hidden_value">Κρυφό</string>
+    <string name="content_description_hidden_value">Κρυμμένο</string>
     <!--endregion-->
     <!-- region Biometric prompt -->
     <string name="biometric_prompt_title">Ταυτοποίηση με βιομετρικά</string>
