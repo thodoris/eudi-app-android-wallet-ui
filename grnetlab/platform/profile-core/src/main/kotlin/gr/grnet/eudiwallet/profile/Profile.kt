@@ -182,8 +182,8 @@ object BuiltInProfiles {
 
     /**
      * Upstream's dev servers in the demo build: the addresses in which upstream's dev flavour
-     * differs from its demo flavour (`core-logic/src/dev` and `business-logic/src/dev`, both
-     * watched in upstream-paths.toml).
+     * differs from its demo flavour (`AppFlavor.DEV` in upstream's `WalletCoreConfigImpl` and
+     * `RQESConfigImpl`, both watched in upstream-paths.toml).
      * Everything else is demo's, including its PID batch (dev asks for 60 credentials, demo for
      * 10; an issuer accepts fewer).
      */

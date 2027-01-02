@@ -120,7 +120,7 @@ val upstreamAdapterModule = module {
         val place = get<WalletPlace>()
         keyProtected(
             ProfileWalletCoreConfig(
-                base = provideWalletCoreConfig(get(), get()),
+                base = provideWalletCoreConfig(get(), get(), get()),
                 active = get(),
                 ownFiles = if (place is WalletPlace.Own) get<WalletFolder>().of(place) else null,
             ) { error ->

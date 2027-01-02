@@ -48,15 +48,16 @@ import java.lang.reflect.InvocationTargetException
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
 class BuiltInProfilesConfigTest {
+    private val upstreamApp = provideConfigLogic(RuntimeEnvironment.getApplication(), mock<RqesSigningLogger>())
+
     private val upstream = newUpstream()
 
     /** A profile may change the one instance that upstream's configuration holds, so each gets its own. */
     private fun newUpstream() = provideWalletCoreConfig(
+        configLogic = upstreamApp,
         registrationCheckProvider = RegistrationCheckOff(),
         resourceProvider = ResourceProviderImpl(RuntimeEnvironment.getApplication()),
     )
-
-    private val upstreamApp = provideConfigLogic(RuntimeEnvironment.getApplication(), mock<RqesSigningLogger>())
 
     private val settings = WalletCoreConfig::class.java.methods.filter { it.parameterCount == 0 }
 
