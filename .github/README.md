@@ -9,8 +9,8 @@ official app and is not published in any app store.
 Upstream's own documentation is unchanged: [README.md](../README.md) and [wiki/](../wiki/).
 
 ## What works today
-- Branch `grnetlab/2026.12.45` is upstream's release `2026.12.45` (tag
-  `Wallet/Demo_Version=2026.12.45-Demo_Build=45`). Upstream's wallet behaves as in that release;
+- Branch `grnetlab/2026.12.46` is upstream's release `2026.12.46` (tag
+  `Wallet/Demo_Version=2026.12.46-Demo_Build=46`). Upstream's wallet behaves as in that release;
   marked hooks in upstream's wallet code let our flavour add its own Koin modules (H3),
   navigation graphs (H4), rows in Settings (H5) and items in the side menu (H6).
 - Its own flavour `grnetlab` (app ID `gr.grnet.eudiwallet.lab`, name "GRNET Wallet Lab", its own
@@ -144,7 +144,8 @@ changes in upstream files, listed in [grnetlab/upstream-paths.toml](../grnetlab/
 
 ## Build it yourself
 You need:
-- JDK 17 (the build also uses JDK 21 for unit tests; Gradle downloads it if missing).
+- JDK 17 or newer to start Gradle. Gradle itself and the unit tests run on JDK 21, which Gradle
+  downloads if it is missing.
 - The Android SDK with command-line tools; Gradle installs the platform it needs when the SDK
   licences are accepted (`sdkmanager --licenses`).
 - About 10 GB of free RAM: the project asks Gradle for 8 GB (`gradle.properties`).
@@ -157,7 +158,7 @@ git clone https://github.com/thodoris/eudi-app-android-wallet-ui.git
 cd eudi-app-android-wallet-ui
 ```
 ```bash
-git switch grnetlab/2026.12.45
+git switch grnetlab/2026.12.46
 ```
 
 Build the debug APK of our flavour:
