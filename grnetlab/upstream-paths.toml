@@ -149,12 +149,8 @@ path = "business-logic/src/main/java/eu/europa/ec/businesslogic/controller/log/L
 ours = "it drops the causes of exceptions (ADR-0005); when it logs them, drop our wrapper; the diagnostics screen uses shouldWriteLogFile and retrieveLogFileUris()"
 
 [[watch]]
-path = "core-logic/src/demo"
-ours = "the 'Upstream demo' profile. Trust (ADR-0010): a profile that replaces trust restates every trust block set here, the registration policy inside configureIssuerTrust included, and relies on demo naming no CAs for registration certificates; new issuers take their settings from the ones here. Key protection: strongBox = IfSupported and DPopConfig.Default"
-
-[[watch]]
-path = "core-logic/src/dev"
-ours = "the 'Upstream dev' profile copies these values"
+path = "core-logic/src/main/java/eu/europa/ec/corelogic/config/WalletCoreConfigImpl.kt"
+ours = "both flavours' values, chosen by ConfigLogic.appFlavor. DEMO is the 'Upstream demo' profile; the 'Upstream dev' profile copies DEV's addresses. Trust (ADR-0010): a profile that replaces trust restates every trust block set here, the registration policy inside configureIssuerTrust included, and relies on demo naming no CAs for registration certificates; new issuers take their settings from the ones here. Key protection: strongBox = IfSupported and DPopConfig.Default"
 
 [[watch]]
 path = "business-logic/src/demo"
@@ -162,7 +158,11 @@ ours = "ConfigLogic values our profiles inherit"
 
 [[watch]]
 path = "business-logic/src/dev"
-ours = "the 'Upstream dev' profile copies the signing service endpoint"
+ours = "what upstream's dev flavour sets in ConfigLogic: a new difference from demo is one for the 'Upstream dev' profile"
+
+[[watch]]
+path = "business-logic/src/main/java/eu/europa/ec/businesslogic/config/RQESConfigImpl.kt"
+ours = "the 'Upstream dev' profile copies the signing service endpoint of AppFlavor.DEV"
 
 [[watch]]
 path = "core-logic/src/main/java/eu/europa/ec/corelogic/controller/WalletCoreResetController.kt"
@@ -314,7 +314,7 @@ ours = "it shows an error instead of the content; the effect collectors of our s
 
 [[watch]]
 path = "ui-logic/src/main/java/eu/europa/ec/uilogic/component/AppIcons.kt"
-ours = "it names the logos our art replaces (ADR-0009)"
+ours = "it names the logos our art replaces (ADR-0009), and has the icons of our rows: upstream removes those that its own screens no longer show"
 
 [[watch]]
 path = "ui-logic/src/main/java/eu/europa/ec/uilogic/container/EudiComponentActivity.kt"
