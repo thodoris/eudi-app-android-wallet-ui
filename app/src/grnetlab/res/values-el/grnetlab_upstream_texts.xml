@@ -26,7 +26,6 @@
     <string name="generic_error_message">Ωχ! Κάτι πήγε στραβά</string>
     <string name="generic_error_description">Αν το πρόβλημα συνεχιστεί, επικοινωνήστε με την υποστήριξη</string>
     <string name="generic_error_button_retry">ΔΟΚΙΜΑΣΤΕ ΞΑΝΑ</string>
-    <string name="generic_network_error_message">Δεν είστε συνδεδεμένοι στο διαδίκτυο</string>
     <string name="generic_error_retry">Δοκιμάστε ξανά</string>
     <string name="generic_cancel">Ακύρωση</string>
     <string name="generic_cancel_capitalized">ΑΚΥΡΩΣΗ</string>
@@ -85,12 +84,10 @@
     <string name="content_description_delete_icon">Διαγραφή</string>
     <string name="content_description_delete_filled_icon">Διαγραφή</string>
     <string name="content_description_touch_id_icon">Βιομετρικά</string>
-    <string name="content_description_qr_icon">QR</string>
     <string name="content_description_qr_scanner_icon">Σαρωτής QR</string>
     <string name="content_description_nfc_icon">NFC</string>
     <string name="content_description_user_icon">Χρήστης</string>
     <string name="content_description_id_icon">Ταυτότητα</string>
-    <string name="content_description_id_stroke_icon">Ταυτότητα</string>
     <string name="content_description_logo_icon">Λογότυπο</string>
     <string name="content_description_logo_icon_and_text">Λογότυπο και όνομα</string>
     <string name="content_description_arrow_up_icon">Βέλος πάνω</string>
@@ -100,7 +97,6 @@
     <string name="content_description_add_icon">Προσθήκη</string>
     <string name="content_description_edit_icon">Επεξεργασία</string>
     <string name="content_description_verified_icon">Επιβεβαιωμένο</string>
-    <string name="content_description_message_icon">Μήνυμα</string>
     <string name="content_description_success_icon">Επιτυχία</string>
     <string name="content_description_clock_timer_icon">Χρονόμετρο</string>
     <string name="content_description_arrow_right_icon">Βέλος δεξιά</string>
@@ -113,15 +109,13 @@
     <string name="content_description_add_document_from_qr_icon">Προσθήκη εγγράφου με QR</string>
     <string name="content_description_sign_document_from_device_icon">Υπογραφή εγγράφου από τη συσκευή</string>
     <string name="content_description_sign_document_from_qr_icon">Υπογραφή εγγράφου με QR</string>
+    <string name="content_description_sign_icon">Υπογραφή εγγράφου</string>
     <string name="content_description_bookmark_icon">Αγαπημένο</string>
     <string name="content_description_bookmark_filled_icon">Στα αγαπημένα</string>
-    <string name="content_description_certified_icon">Πιστοποιημένο</string>
     <string name="content_description_documents_icon">Έγγραφα</string>
-    <string name="content_description_download_icon">Λήψη</string>
     <string name="content_description_filters_icon">Φίλτρα</string>
     <string name="content_description_home_icon">Αρχική</string>
     <string name="content_description_in_progress_icon">Σε εξέλιξη</string>
-    <string name="content_description_notifications_icon">Ειδοποιήσεις</string>
     <string name="content_description_transactions_icon">Ιστορικό</string>
     <string name="content_description_wallet_activated_icon">Το πορτοφόλι ενεργοποιήθηκε</string>
     <string name="content_description_wallet_secured_icon">Το πορτοφόλι προστατεύεται</string>
@@ -136,6 +130,10 @@
     <string name="content_description_date_range_icon">Επιλογή εύρους ημερομηνιών</string>
     <string name="content_description_settings_icon">Ρυθμίσεις</string>
     <string name="content_description_batch_issuance_counter_icon">Μετρητής αντιτύπων</string>
+    <string name="content_description_expanded">Αναπτυγμένο</string>
+    <string name="content_description_collapsed">Συμπτυγμένο</string>
+    <string name="content_description_filters_active">Ενεργά</string>
+    <string name="content_description_hidden_value">Κρυφό</string>
     <!--endregion-->
     <!-- region Biometric prompt -->
     <string name="biometric_prompt_title">Ταυτοποίηση με βιομετρικά</string>
