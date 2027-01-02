@@ -16,18 +16,27 @@
 
 package gr.grnet.eudiwallet.app
 
+import eu.europa.ec.businesslogic.config.AppFlavor
+import eu.europa.ec.businesslogic.config.ConfigLogic
 import eu.europa.ec.corelogic.config.WalletCoreConfig
 import eu.europa.ec.corelogic.di.provideWalletCoreConfig
 import eu.europa.ec.corelogic.provider.RegistrationCheckProvider
 import eu.europa.ec.resourceslogic.provider.ResourceProviderImpl
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
 import org.robolectric.RuntimeEnvironment
 
 /**
  * Upstream's configuration of this build (its demo flavour), made as upstream's module makes it, with
  * the user's check of registration certificates off, as it starts. A new one at each call: a profile
  * may change the one instance that upstream's configuration holds. Needs Robolectric.
+ *
+ * Upstream picks its servers by the flavour that ConfigLogic names. The real one needs the signing library,
+ * which is not on this module's compile classpath; that it names demo in this build is checked by
+ * BuiltInProfilesConfigTest, which reads demo's addresses through it.
  */
 internal fun upstreamConfiguration(): WalletCoreConfig = provideWalletCoreConfig(
+    configLogic = mock<ConfigLogic> { on { appFlavor } doReturn AppFlavor.DEMO },
     registrationCheckProvider = RegistrationCheckOff(),
     resourceProvider = ResourceProviderImpl(RuntimeEnvironment.getApplication()),
 )
