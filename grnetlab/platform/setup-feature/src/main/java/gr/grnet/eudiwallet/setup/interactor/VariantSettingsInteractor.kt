@@ -81,14 +81,14 @@ class VariantSettingsInteractor(
         route = GrnetlabScreens.Notifications.screenRoute,
         title = R.string.grnetlab_notifications,
         note = text(R.string.grnetlab_notifications_note),
-        icon = AppIcons.Notifications,
+        icon = AppIcons.Info,
     )
 
     private fun language() = ourItem(
         route = GrnetlabScreens.Language.screenRoute,
         title = R.string.grnetlab_setup_language,
         note = appLanguage.chosen()?.ownName ?: text(R.string.grnetlab_setup_language_phone),
-        icon = AppIcons.Message,
+        icon = AppIcons.User,
     )
 
     private fun advanced() = ourItem(

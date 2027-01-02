@@ -41,7 +41,7 @@ class VariantDashboardInteractorTest {
     private val tool = MenuTool(
         title = R.string.grnetlab_setup_log,
         text = R.string.grnetlab_setup_about,
-        icon = AppIcons.Message,
+        icon = AppIcons.Search,
         route = "TOOL_ROUTE",
     )
     private val resources = mock<ResourceProvider> {
